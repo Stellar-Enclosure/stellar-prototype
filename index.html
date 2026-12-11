@@ -635,6 +635,234 @@
     .dropdown-item:hover { background: var(--egon-color-background); }
     .dropdown-item.danger { color: #CF1322; }
     .dropdown-divider { height: 1px; background: var(--egon-color-border); margin: 4px 0; }
+    .dropdown-submenu-wrap { position: relative; }
+    .dropdown-submenu {
+      position: absolute;
+      right: calc(100% + 6px);
+      top: 0;
+      min-width: 150px;
+      background: #fff;
+      border: 1px solid var(--egon-color-border);
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+      padding: 4px;
+      display: none;
+      z-index: 65;
+    }
+    .dropdown-submenu.open { display: block; }
+
+    /* AntD-style toast message */
+    .ant-toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      border: 1px solid var(--egon-color-border);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 300;
+    }
+    .ant-toast.show { display: inline-flex; }
+
+    /* Profile Form + Descriptions (exact portal/src/pages/PortalProfilePage.tsx) */
+    .portal-profile-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .portal-profile-heading h3 { margin: 0; font-size: 20px; font-weight: 600; }
+    .portal-profile-details { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+    .ant-form-item { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .ant-form-label { font-size: 13px; color: var(--egon-color-text); }
+    .ant-form-label.required::before { content: "* "; color: #FF4D4F; }
+    .ant-desc-row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      padding: 10px 0;
+      border-bottom: 1px solid #F0F3F8;
+      font-size: 13px;
+    }
+    .ant-desc-row:last-child { border-bottom: none; }
+    .ant-desc-label { color: var(--egon-color-text-secondary); }
+
+    /* ===== Real Stellar Unified Identity Login Overlay (tianquan-shoubing-web/src/auth/stellar-login.css) ===== */
+    .stellar-login-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      place-items: center;
+      overflow: auto;
+      padding: clamp(1rem, 5vw, 3.5rem);
+      color-scheme: dark;
+      color: #f1efff;
+      background:
+        radial-gradient(ellipse at 48% 88%, #221442 0, transparent 61%),
+        radial-gradient(ellipse at 85% 6%, #101f3b 0, transparent 48%),
+        #070918;
+    }
+    .stellar-login-overlay.open { display: grid; }
+    .stellar-aurora {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .stellar-aurora i {
+      position: absolute;
+      width: 80vw;
+      height: 24vw;
+      min-height: 11rem;
+      border-radius: 45%;
+      filter: blur(64px);
+      opacity: .5;
+    }
+    .stellar-aurora i:nth-child(1) {
+      top: 4%; left: -20%;
+      background: linear-gradient(102deg, transparent 3%, #41368d 30%, #8553d2 55%, #134a72 78%, transparent);
+      transform: rotate(-24deg);
+    }
+    .stellar-aurora i:nth-child(2) {
+      right: -25%; bottom: 2%;
+      background: linear-gradient(105deg, transparent, #7542ba 35%, #125d7c 66%, transparent);
+      transform: rotate(-18deg);
+    }
+    .stellar-spotlight-card {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      width: min(100%, 64rem);
+      border: 1px solid rgba(150, 149, 221, 0.32);
+      border-radius: 26px;
+      background: linear-gradient(120deg, rgba(20, 23, 49, 0.94), rgba(12, 16, 35, 0.96));
+      box-shadow: 0 32px 100px rgba(2, 3, 20, 0.72), inset 0 1px rgba(215, 214, 255, 0.08);
+      backdrop-filter: blur(24px);
+      overflow: hidden;
+    }
+    @media (max-width: 820px) { .stellar-spotlight-card { grid-template-columns: 1fr; } }
+    .stellar-login-brand {
+      padding: clamp(1.6rem, 4vw, 3rem);
+      border-right: 1px solid rgba(173, 181, 255, 0.17);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .stellar-brand-lockup { display: flex; align-items: center; gap: 14px; }
+    .stellar-mark {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #7c6bff, #4ecdc4);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 20px; color: #fff;
+      box-shadow: 0 8px 24px rgba(124, 107, 255, 0.4);
+    }
+    .stellar-brand-name { font-size: 22px; font-weight: 700; letter-spacing: 0.02em; display: flex; flex-direction: column; }
+    .stellar-brand-name span { font-size: 12px; font-weight: 500; color: #a8aad0; letter-spacing: 0.08em; }
+    .stellar-orbital {
+      height: 150px;
+      border-radius: 16px;
+      border: 1px solid rgba(154, 137, 255, 0.22);
+      background: radial-gradient(circle at 50% 50%, rgba(154, 137, 255, 0.22), rgba(16, 20, 43, 0.4) 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .stellar-orbital-ring {
+      width: 110px; height: 110px; border-radius: 50%;
+      border: 1px dashed rgba(169, 167, 255, 0.45);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stellar-orbital-core {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: radial-gradient(circle, #b4a9ff, #5b4de0);
+      box-shadow: 0 0 28px rgba(154, 137, 255, 0.65);
+    }
+    .stellar-security {
+      list-style: none; padding: 0; margin: 0;
+      display: flex; flex-wrap: wrap; gap: 10px;
+      font-size: 12px; color: #c7c9ea;
+    }
+    .stellar-security li {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(173, 181, 255, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .stellar-login-content {
+      padding: clamp(1.6rem, 4vw, 3rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+    }
+    .stellar-language-btn {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(173, 181, 255, 0.26);
+      color: #e4e3ff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+    .stellar-language-btn:hover { background: rgba(154, 137, 255, 0.18); }
+    .stellar-tenant-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #b7b9df;
+      background: rgba(154, 137, 255, 0.12);
+      border: 1px solid rgba(154, 137, 255, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin: 0 0 14px 0;
+    }
+    .stellar-login-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .stellar-login-field label { font-size: 13px; color: #d6d7f2; }
+    .stellar-dark-input {
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid #3e405e;
+      background: #10142b;
+      color: #f1efff;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    .stellar-dark-input:focus { border-color: #9a89ff; box-shadow: 0 0 0 3px rgba(154, 137, 255, 0.22); }
+    .stellar-submit {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #8b7bff, #6c5ce7);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      margin-top: 6px;
+    }
+    .stellar-submit:hover { filter: brightness(1.08); }
 
     /* ===== Auth / Loading Simulator Modal ===== */
     .modal-mask {
@@ -798,23 +1026,38 @@
             <option value="super">control · 系统超级管理员 (6应用)</option>
             <option value="tenant">test1 · 租户管理员 (仅剑身IAM)</option>
           </select>
+          <button class="ant-btn ant-btn-sm" id="btn-open-login">登录页预览</button>
           <button class="ant-btn ant-btn-sm" id="btn-auth-lab">认证/加载态对比</button>
           <button class="ant-btn ant-btn-sm" id="btn-toggle-expired" title="模拟现网『应用权限已过期』横幅">模拟权限过期</button>
           <button class="ant-btn ant-btn-sm ant-btn-primary" id="btn-notes">需求批注 (<span id="notes-count">0</span>)</button>
         </div>
 
-        <!-- Real User Menu Dropdown (portal/src/app/PortalLayout.tsx:241) -->
-        <div class="dropdown-wrap">
+        <!-- Real User Menu Dropdown (portal/src/app/PortalLayout.tsx:141-163, 240-253) -->
+        <div class="dropdown-wrap" id="user-menu-wrap">
           <button class="ant-btn ant-btn-text" id="btn-user-menu">
-            <span style="width:24px;height:24px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;" id="user-avatar">S</span>
+            <span style="width:28px;height:28px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;overflow:hidden;" id="user-avatar">S</span>
             <span id="user-display-name">stellar-tester</span>
             <span style="font-size:10px;color:#64748B;">▾</span>
           </button>
-          <div class="dropdown-menu" id="user-dropdown">
-            <button class="dropdown-item" data-user-action="profile"><span>个人资料</span></button>
-            <button class="dropdown-item" data-user-action="lang"><span>语言</span><span id="lang-label" style="color:#64748B;font-size:12px;">简体中文</span></button>
+          <div class="dropdown-menu" id="user-dropdown" role="menu">
+            <button class="dropdown-item" data-user-action="profile"><span>👤 个人资料</span></button>
+            <div class="dropdown-submenu-wrap">
+              <button class="dropdown-item" id="btn-lang-submenu" type="button">
+                <span id="lang-menu-text">🌐 语言</span>
+                <span style="color:#64748B;font-size:11px;">▸</span>
+              </button>
+              <div class="dropdown-submenu" id="lang-submenu" role="menu">
+                <button class="dropdown-item" data-locale="zh-CN" role="menuitemradio">
+                  <span>简体中文</span><span class="locale-check" data-check="zh-CN">✓</span>
+                </button>
+                <button class="dropdown-item" data-locale="en-US" role="menuitemradio">
+                  <span>English</span><span class="locale-check" data-check="en-US"></span>
+                </button>
+              </div>
+            </div>
+            <button class="dropdown-item" id="btn-switch-tenant"><span>切换到租户 test1</span></button>
             <div class="dropdown-divider"></div>
-            <button class="dropdown-item danger" data-user-action="logout"><span>退出登录</span></button>
+            <button class="dropdown-item danger" data-user-action="logout"><span>↪ 退出登录</span></button>
           </div>
         </div>
       </div>
@@ -876,6 +1119,55 @@
         </div>
       </div>
       <div id="notes-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Toast message -->
+  <div class="ant-toast" id="ant-toast"></div>
+
+  <!-- Real Unified Identity Login Page Overlay (tianquan-shoubing-web/src/auth/StellarLoginShell.tsx + TenantLoginPage.tsx) -->
+  <div class="stellar-login-overlay" id="stellar-login-overlay">
+    <div class="stellar-aurora"><i></i><i></i></div>
+    <div class="stellar-spotlight-card">
+      <div class="stellar-login-brand">
+        <div class="stellar-brand-lockup">
+          <div class="stellar-mark">星</div>
+          <div class="stellar-brand-name" id="login-brand-name">星垣<span>Stellar Enclosure</span></div>
+        </div>
+        <div class="stellar-orbital">
+          <div class="stellar-orbital-ring"><div class="stellar-orbital-core"></div></div>
+        </div>
+        <div>
+          <p style="margin:0 0 12px;font-size:14px;color:#d6d7f2;" id="login-identity-name">天权授柄统一身份中心</p>
+          <ul class="stellar-security" id="login-security-list">
+            <li>🛡️ 无状态 OIDC</li>
+            <li>🔒 PKCE</li>
+            <li>🏢 租户隔离</li>
+          </ul>
+        </div>
+      </div>
+      <div class="stellar-login-content">
+        <button class="stellar-language-btn" type="button" id="btn-login-lang">
+          🌐 <span id="login-lang-label">English</span>
+        </button>
+        <div>
+          <p class="stellar-tenant-pill"><span id="login-tenant-label">当前租户</span> <strong id="login-tenant-id">control (1000000000000000001)</strong></p>
+          <h1 style="margin:0 0 8px;font-size:28px;font-weight:700;" id="login-title">欢迎登录</h1>
+          <p style="margin:0 0 22px;font-size:14px;color:#a8aad0;" id="login-desc">使用你的组织账号继续访问。</p>
+          <div id="login-logout-notice" style="display:none;margin-bottom:14px;padding:8px 12px;border-radius:8px;background:rgba(82,196,26,0.16);border:1px solid rgba(82,196,26,0.4);color:#b7eb8f;font-size:13px;">✓ 已退出登录</div>
+          <form id="stellar-login-form">
+            <div class="stellar-login-field">
+              <label for="login-username" id="login-user-label">账号</label>
+              <input id="login-username" class="stellar-dark-input" value="stellar-tester" required maxlength="128" />
+            </div>
+            <div class="stellar-login-field">
+              <label for="login-password" id="login-pass-label">密码</label>
+              <input id="login-password" type="password" class="stellar-dark-input" value="••••••••••••" required maxlength="1024" />
+            </div>
+            <button type="submit" class="stellar-submit" id="login-submit-btn">登录 →</button>
+          </form>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1283,6 +1575,8 @@
     const state = {
       role: 'super', // 'super' | 'tenant'
       lang: 'zh-CN',
+      langChanging: false,
+      loginLang: 'zh',
       expiredBanner: false,
       siderCollapsed: false,
       openGroups: {}, // { [platformKey]: Set<groupKey> }
@@ -1292,8 +1586,43 @@
       profileOpen: false,
       tabs: [], // { tabKey, appId, title, canonicalUrl, isWorkbench, pagePattern? }
       notes: JSON.parse(localStorage.getItem('stellar_proto_notes_v2') || '[]'),
-      activeAuthScenario: AUTH_SCENARIOS[0].id
+      activeAuthScenario: AUTH_SCENARIOS[0].id,
+      // Exact PortalProfile fields (portal/src/auth/portalProfile.ts)
+      profiles: {
+        super: {
+          username: 'stellar-tester',
+          displayName: 'stellar-tester',
+          gender: 'UNDISCLOSED',
+          mobile: '+8613800000001',
+          email: 'stellar-tester@egon.top',
+          avatarUrl: '',
+          subject: 'usr_control_81000001',
+          tenantId: 'control',
+          lastLoginAt: '2026-12-11 16:08:22',
+          version: 3
+        },
+        tenant: {
+          username: 'tenant-admin',
+          displayName: 'tenant-admin',
+          gender: 'UNDISCLOSED',
+          mobile: '+8613800000002',
+          email: 'tenant-admin@test1.egon.top',
+          avatarUrl: '',
+          subject: 'usr_test1_82000001',
+          tenantId: 'test1',
+          lastLoginAt: '2026-12-11 15:42:10',
+          version: 1
+        }
+      }
     };
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('ant-toast');
+      el.innerHTML = `<span style="color:${isError ? '#FF4D4F' : '#52C41A'};font-weight:700;">${isError ? '✕' : '✓'}</span><span>${msg}</span>`;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
 
     // Initialize all menu groups expanded by default
     PLATFORMS.forEach(p => {
@@ -1525,11 +1854,21 @@
     function render() {
       const platforms = approvedPlatforms();
 
-      // Update user display by role
+      // Update user display by role + profile
       const isSuper = state.role === 'super';
-      document.getElementById('user-display-name').textContent = isSuper ? 'stellar-tester' : 'tenant-admin';
-      document.getElementById('user-avatar').textContent = isSuper ? 'S' : 'T';
-      document.getElementById('lang-label').textContent = state.lang === 'zh-CN' ? '简体中文' : 'English';
+      const curProfile = state.profiles[state.role];
+      document.getElementById('user-display-name').textContent = curProfile.displayName || curProfile.username;
+      const avatarEl = document.getElementById('user-avatar');
+      if (curProfile.avatarUrl) {
+        avatarEl.innerHTML = `<img src="${curProfile.avatarUrl}" alt="avatar" style="width:100%;height:100%;object-fit:cover;" />`;
+      } else {
+        avatarEl.textContent = (curProfile.displayName || curProfile.username).slice(0, 1).toUpperCase();
+      }
+      document.getElementById('lang-menu-text').textContent = state.langChanging ? '🌐 正在切换语言…' : '🌐 语言';
+      document.querySelectorAll('.locale-check').forEach(el => {
+        el.textContent = el.getAttribute('data-check') === state.lang ? '✓' : '';
+      });
+      document.getElementById('btn-switch-tenant').innerHTML = `<span>切换到租户 ${isSuper ? 'test1' : 'control'}</span>`;
       document.getElementById('notes-count').textContent = String(state.notes.length);
 
       // Fixed tab buttons active state
@@ -1624,33 +1963,76 @@
 
       // Stage Content
       if (state.profileOpen) {
+        const p = state.profiles[state.role];
+        const avatarInner = p.avatarUrl
+          ? `<img src="${p.avatarUrl}" alt="avatar" style="width:96px;height:96px;border-radius:50%;object-fit:cover;" />`
+          : `<div style="width:96px;height:96px;border-radius:50%;background:#EAF0FD;color:#315ACB;font-size:36px;font-weight:700;display:flex;align-items:center;justify-content:center;">${(p.displayName || p.username).slice(0, 1).toUpperCase()}</div>`;
         stageContent.innerHTML = `
           ${expiredHtml}
           <div class="portal-profile-page">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
-              <h3 style="margin:0;font-size:18px;">个人资料</h3>
-              <button class="ant-btn" onclick="openUrl('/')">返回工作台</button>
+            <div class="portal-profile-heading">
+              <h3>个人资料</h3>
+              <div style="display:flex;gap:8px;">
+                <button class="ant-btn" id="btn-profile-reset">重置</button>
+                <button class="ant-btn ant-btn-primary" id="btn-profile-save">保存资料</button>
+              </div>
             </div>
             <div class="portal-profile-columns">
-              <div class="ant-card">
-                <div class="ant-card-body" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
-                  <div style="width:64px;height:64px;border-radius:50%;background:#EAF0FD;color:#315ACB;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;">${isSuper ? 'S' : 'T'}</div>
-                  <strong>${isSuper ? 'stellar-tester' : 'tenant-admin'}</strong>
-                  <span class="ant-tag ant-tag-processing">${isSuper ? 'SYSTEM_SUPER_ADMIN' : 'TENANT_ADMIN'}</span>
+              <div class="ant-card portal-profile-summary">
+                <div class="ant-card-body" style="display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;">
+                  <div id="profile-avatar-preview">${avatarInner}</div>
+                  <div>
+                    <h4 style="margin:0 0 4px;font-size:18px;font-weight:600;">${p.displayName}</h4>
+                    <div style="color:var(--egon-color-text-secondary);font-size:13px;">${p.username}</div>
+                  </div>
+                  <input type="file" id="profile-avatar-file" accept="image/png,image/jpeg,image/gif" style="display:none;" />
+                  <button class="ant-btn" id="btn-upload-avatar">📷 更换头像</button>
+                  <div style="font-size:12px;color:var(--egon-color-text-secondary);">PNG、JPEG 或 GIF，最大 2 MB</div>
+                  ${p.avatarUrl ? `<button class="ant-btn ant-btn-link" id="btn-remove-avatar">移除头像</button>` : ''}
                 </div>
               </div>
-              <div class="ant-card">
-                <div class="ant-card-head"><span class="ant-card-head-title">账户与租户范围</span></div>
-                <div class="ant-card-body portal-profile-fields">
-                  <div><div style="font-size:12px;color:#64748B;">当前租户</div><div style="margin-top:4px;font-weight:500;">${isSuper ? 'control' : 'test1'}</div></div>
-                  <div><div style="font-size:12px;color:#64748B;">登录方式</div><div style="margin-top:4px;font-weight:500;">OIDC / PKCE (tianquan-service)</div></div>
-                  <div><div style="font-size:12px;color:#64748B;">可访问工作台</div><div style="margin-top:4px;font-weight:500;">${platforms.map(p => p.appName).join('、')}</div></div>
-                  <div><div style="font-size:12px;color:#64748B;">语言偏好</div><div style="margin-top:4px;font-weight:500;">${state.lang === 'zh-CN' ? '简体中文' : 'English'}</div></div>
+              <div class="portal-profile-details">
+                <div class="ant-card">
+                  <div class="ant-card-head"><span class="ant-card-head-title">基本信息</span></div>
+                  <div class="ant-card-body">
+                    <div class="portal-profile-fields">
+                      <div class="ant-form-item">
+                        <label class="ant-form-label required" for="pf-displayName">显示名称</label>
+                        <input id="pf-displayName" class="ant-input" maxlength="200" value="${p.displayName.replace(/"/g, '&quot;')}" />
+                      </div>
+                      <div class="ant-form-item">
+                        <label class="ant-form-label" for="pf-gender">性别</label>
+                        <select id="pf-gender" class="ant-select">
+                          <option value="UNDISCLOSED" ${p.gender === 'UNDISCLOSED' ? 'selected' : ''}>保密</option>
+                          <option value="FEMALE" ${p.gender === 'FEMALE' ? 'selected' : ''}>女</option>
+                          <option value="MALE" ${p.gender === 'MALE' ? 'selected' : ''}>男</option>
+                        </select>
+                      </div>
+                      <div class="ant-form-item">
+                        <label class="ant-form-label" for="pf-mobile">手机号</label>
+                        <input id="pf-mobile" class="ant-input" type="tel" maxlength="32" placeholder="例如 +8613800000000" value="${p.mobile.replace(/"/g, '&quot;')}" />
+                      </div>
+                      <div class="ant-form-item">
+                        <label class="ant-form-label" for="pf-email">邮箱</label>
+                        <input id="pf-email" class="ant-input" type="email" maxlength="254" value="${p.email.replace(/"/g, '&quot;')}" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ant-card">
+                  <div class="ant-card-head"><span class="ant-card-head-title">账号信息</span></div>
+                  <div class="ant-card-body" style="padding:8px 16px;">
+                    <div class="ant-desc-row"><span class="ant-desc-label">登录账号</span><span>${p.username}</span></div>
+                    <div class="ant-desc-row"><span class="ant-desc-label">主体标识</span><span class="mono">${p.subject}</span></div>
+                    <div class="ant-desc-row"><span class="ant-desc-label">当前租户</span><span>${p.tenantId}</span></div>
+                    <div class="ant-desc-row"><span class="ant-desc-label">最近登录时间</span><span>${p.lastLoginAt}</span></div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         `;
+        wireProfileHandlers();
       } else if (isHome) {
         stageContent.innerHTML = `
           ${expiredHtml}
@@ -1941,26 +2323,156 @@
       a.click();
     });
 
-    // User dropdown
+    // Profile form handlers (exact PortalProfilePage.tsx behavior)
+    let pendingAvatarUrl = null;
+    function wireProfileHandlers() {
+      const p = state.profiles[state.role];
+      pendingAvatarUrl = p.avatarUrl;
+      document.getElementById('btn-profile-reset')?.addEventListener('click', () => {
+        pendingAvatarUrl = p.avatarUrl;
+        render();
+        showToast('已重置为已保存资料');
+      });
+      document.getElementById('btn-profile-save')?.addEventListener('click', () => {
+        const displayName = (document.getElementById('pf-displayName')?.value || '').trim();
+        const email = (document.getElementById('pf-email')?.value || '').trim();
+        if (!displayName) { showToast('请输入显示名称', true); return; }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('请输入有效邮箱', true); return; }
+        p.displayName = displayName;
+        p.gender = document.getElementById('pf-gender')?.value || 'UNDISCLOSED';
+        p.mobile = (document.getElementById('pf-mobile')?.value || '').trim();
+        p.email = email;
+        p.avatarUrl = pendingAvatarUrl || '';
+        p.version += 1;
+        render();
+        showToast('资料保存成功');
+      });
+      document.getElementById('btn-upload-avatar')?.addEventListener('click', () => {
+        document.getElementById('profile-avatar-file')?.click();
+      });
+      document.getElementById('profile-avatar-file')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!['image/png', 'image/jpeg', 'image/gif'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+          showToast('请选择 2 MB 以内的 PNG、JPEG 或 GIF 图片', true);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          pendingAvatarUrl = reader.result;
+          const prev = document.getElementById('profile-avatar-preview');
+          if (prev) prev.innerHTML = `<img src="${pendingAvatarUrl}" alt="avatar" style="width:96px;height:96px;border-radius:50%;object-fit:cover;" />`;
+          showToast('头像已上传，保存资料后生效');
+        };
+        reader.readAsDataURL(file);
+      });
+      document.getElementById('btn-remove-avatar')?.addEventListener('click', () => {
+        pendingAvatarUrl = '';
+        p.avatarUrl = '';
+        render();
+        showToast('头像已移除，点击「保存资料」生效');
+      });
+    }
+
+    // Real Unified Identity Login Page (StellarLoginShell.tsx)
+    const LOGIN_COPY = {
+      zh: {
+        brand: '星垣<span>Stellar Enclosure</span>', identity: '天权授柄统一身份中心',
+        security: ['🛡️ 无状态 OIDC', '🔒 PKCE', '🏢 租户隔离'],
+        tenant: '当前租户', langBtn: 'English', title: '欢迎登录',
+        desc: '使用你的组织账号继续访问。', user: '账号', pass: '密码', signIn: '登录 →'
+      },
+      en: {
+        brand: 'Stellar Enclosure', identity: 'Tianquan Unified Identity',
+        security: ['🛡️ Stateless OIDC', '🔒 PKCE', '🏢 Tenant isolation'],
+        tenant: 'Current tenant', langBtn: '简体中文', title: 'Welcome back',
+        desc: 'Sign in with your organization account to continue.', user: 'Username', pass: 'Password', signIn: 'Sign in →'
+      }
+    };
+    function renderLoginOverlay(loggedOut = false) {
+      const c = LOGIN_COPY[state.loginLang];
+      const isSuper = state.role === 'super';
+      document.getElementById('login-brand-name').innerHTML = c.brand;
+      document.getElementById('login-identity-name').textContent = c.identity;
+      document.getElementById('login-security-list').innerHTML = c.security.map(s => `<li>${s}</li>`).join('');
+      document.getElementById('login-lang-label').textContent = c.langBtn;
+      document.getElementById('login-tenant-label').textContent = c.tenant;
+      document.getElementById('login-tenant-id').textContent = isSuper ? 'control (1000000000000000001)' : 'test1 (1000000000000000002)';
+      document.getElementById('login-title').textContent = c.title;
+      document.getElementById('login-desc').textContent = c.desc;
+      document.getElementById('login-user-label').textContent = c.user;
+      document.getElementById('login-pass-label').textContent = c.pass;
+      document.getElementById('login-submit-btn').textContent = c.signIn;
+      document.getElementById('login-username').value = isSuper ? 'stellar-tester' : 'tenant-admin';
+      document.getElementById('login-logout-notice').style.display = loggedOut ? 'block' : 'none';
+      document.getElementById('stellar-login-overlay').classList.add('open');
+    }
+
+    document.getElementById('btn-open-login').addEventListener('click', () => renderLoginOverlay(false));
+    document.getElementById('btn-login-lang').addEventListener('click', () => {
+      state.loginLang = state.loginLang === 'zh' ? 'en' : 'zh';
+      renderLoginOverlay(document.getElementById('login-logout-notice').style.display === 'block');
+    });
+    document.getElementById('stellar-login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('stellar-login-overlay').classList.remove('open');
+      showToast('统一身份登录成功');
+      render();
+    });
+
+    // User dropdown + Language cascading submenu (PortalLayout.tsx:141-163)
     const userBtn = document.getElementById('btn-user-menu');
     const userDd = document.getElementById('user-dropdown');
+    const langSub = document.getElementById('lang-submenu');
     userBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       userDd.classList.toggle('open');
+      if (!userDd.classList.contains('open')) langSub.classList.remove('open');
     });
-    document.addEventListener('click', () => userDd.classList.remove('open'));
+    document.getElementById('btn-lang-submenu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      langSub.classList.toggle('open');
+    });
+    langSub.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-locale]');
+      if (!btn) return;
+      e.stopPropagation();
+      const targetLocale = btn.getAttribute('data-locale');
+      langSub.classList.remove('open');
+      userDd.classList.remove('open');
+      state.langChanging = true;
+      render();
+      setTimeout(() => {
+        state.lang = targetLocale;
+        state.langChanging = false;
+        render();
+        showToast(`语言已切换为 ${targetLocale === 'zh-CN' ? '简体中文' : 'English'}（同步天枢 i18n）`);
+      }, 260);
+    });
+    document.getElementById('btn-switch-tenant').addEventListener('click', () => {
+      userDd.classList.remove('open');
+      langSub.classList.remove('open');
+      state.role = state.role === 'super' ? 'tenant' : 'super';
+      document.getElementById('sel-role').value = state.role;
+      state.tabs = [];
+      state.activeTabKey = null;
+      state.activeFixedEntry = 'home';
+      state.profileOpen = false;
+      render();
+      showToast(`已切换至租户 ${state.role === 'super' ? 'control' : 'test1'}`);
+    });
+    document.addEventListener('click', () => {
+      userDd.classList.remove('open');
+      langSub.classList.remove('open');
+    });
     userDd.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-user-action]');
       if (!btn) return;
       const act = btn.getAttribute('data-user-action');
       userDd.classList.remove('open');
+      langSub.classList.remove('open');
       if (act === 'profile') openUrl('/profile');
-      if (act === 'lang') { state.lang = state.lang === 'zh-CN' ? 'en-US' : 'zh-CN'; render(); }
-      if (act === 'logout') {
-        document.getElementById('auth-lab-modal').classList.add('open');
-        state.activeAuthScenario = 'portal-oauth-redirect';
-        renderAuthLab();
-      }
+      if (act === 'logout') renderLoginOverlay(true);
     });
 
     // Initial render
