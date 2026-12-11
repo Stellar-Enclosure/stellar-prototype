@@ -570,12 +570,13 @@
     // 6 active platforms (IAM 治理概览 removed per requirement)
     const PLATFORMS = [
       {
-        key: 'tianquan-jianshen', appName: '剑身', domain: '身份与权限', label: '权限治理', title: '权限治理',
-        defaultPath: '/iam/staffs', workbenchPath: '/xingyuan/tianquan-jianshen/workbench',
-        standaloneUrl: 'https://control.stellar.k8s.internal.egon.top/tianquan-jianshen/',
-        summaryText: '角色 18 · 职员 42 · RBAC3 快照 v14 正常', tenantAdminAllowed: true,
+        key: 'tianquan', appName: '天权', domain: '身份与权限', label: '身份与权限', title: '天权',
+        defaultPath: '/iam/staffs', workbenchPath: '/xingyuan/tianquan/workbench',
+        standaloneUrl: 'https://control.stellar.k8s.internal.egon.top/tianquan/',
+        summaryText: '租户 3 · 角色 6 · 职员 4 · RBAC3 快照 v14 正常', tenantAdminAllowed: true,
         groups: [
           { key: 'directory', label: '目录', pages: [
+            { id: 'tenants', label: '租户', pattern: '/iam/tenants' },
             { id: 'regions', label: '监管区划', pattern: '/iam/regions' },
             { id: 'orgs', label: '组织', pattern: '/iam/organizations' },
             { id: 'depts', label: '部门', pattern: '/iam/departments' },
@@ -715,7 +716,7 @@
 
     const PAGE_SCHEMAS = {
       // ==================== 剑身 IAM ====================
-      'tianquan-jianshen:/iam/users': {
+      'tianquan:/iam/users': {
         title: '用户', createLabel: '新建用户',
         filters: [
           { key: 'q', type: 'text', placeholder: '姓名 / 用户名 / 手机号 / 工号', matchFields: ['name', 'username', 'mobile', 'empNo'] },
@@ -746,7 +747,7 @@
           { id: 'u-3', name: 'sec-auditor', username: 'sec-auditor', empNo: 'EMP-0003', mobile: '+8613800000003', company: '星垣科技', dept: '安全治理部', position: '安全审计员', roles: 'AUDIT_READONLY', status: '已停用' }
         ]
       },
-      'tianquan-jianshen:/iam/organizations': {
+      'tianquan:/iam/organizations': {
         title: '组织', createLabel: '新建组织',
         filters: [
           { key: 'q', type: 'text', placeholder: '组织名称 / 编码 / 路径', matchFields: ['name', 'code', 'path'] },
@@ -775,7 +776,7 @@
           { id: 'o-3', name: '安全治理部', code: 'ORG-SEC', orgType: '部门', path: '/ORG-ROOT/ORG-SEC', parentId: 'ORG-ROOT', level: '2', status: '已启用', version: 'v1' }
         ]
       },
-      'tianquan-jianshen:/iam/positions': {
+      'tianquan:/iam/positions': {
         title: '岗位', createLabel: '新建岗位',
         filters: [
           { key: 'q', type: 'text', placeholder: '岗位名称 / 编码 / 组织 ID', matchFields: ['name', 'code', 'orgId'] },
@@ -799,7 +800,7 @@
           { id: 'pos-3', name: '安全审计员', code: 'POS-SEC-AUD', orgId: 'ORG-SEC', status: '已启用', version: 'v1' }
         ]
       },
-      'tianquan-jianshen:/iam/roles': {
+      'tianquan:/iam/roles': {
         title: '角色', createLabel: '新建角色',
         filters: [
           { key: 'q', type: 'text', placeholder: '角色名称 / 编码', matchFields: ['name', 'code'] },
@@ -829,7 +830,7 @@
           { id: 'r-4', name: '天枢配置只读', code: 'TIANSHU_READER', appId: 'tianshu', roleType: '应用级', status: '已启用', risk: 'LOW', version: 'v3' }
         ]
       },
-      'tianquan-jianshen:/iam/policies': {
+      'tianquan:/iam/policies': {
         title: '授权策略', createLabel: '新建约束策略',
         filters: [
           { key: 'q', type: 'text', placeholder: '集合编码 / 激活根角色', matchFields: ['code', 'rootRole'] },
@@ -857,7 +858,7 @@
           { id: 'pol-2', code: 'DSD_PUBLISH_APPROVE', policyType: 'DSD', stage: 'ACTIVATION', app: 'tianshu', maxActive: '1', rootRole: 'TIANSHU_PUBLISHER', status: '已启用', version: 'v1' }
         ]
       },
-      'tianquan-jianshen:/iam/users/u-1001/role-assignments': {
+      'tianquan:/iam/users/u-1001/role-assignments': {
         title: '角色绑定', createLabel: '新增角色绑定',
         filters: [
           { key: 'q', type: 'text', placeholder: '角色名称或编码', matchFields: ['role'] },
@@ -884,7 +885,7 @@
           { id: 'as-2', role: 'TIANXUAN_ADMIN', app: 'tianxuan', bindType: 'INHERITED', status: 'ACTIVE', source: 'RBAC_INHERIT', startAt: '2026-12-10T08:00:00Z', endAt: '长期有效' }
         ]
       },
-      'tianquan-jianshen:/iam/management-policies': {
+      'tianquan:/iam/management-policies': {
         title: '委托策略', createLabel: '新建委托策略',
         filters: [
           { key: 'q', type: 'text', placeholder: '按策略编码或名称筛选', matchFields: ['code', 'name'] },
@@ -910,7 +911,7 @@
           { id: 'mp-1', code: 'DELEGATE_TENANT_IAM', name: '租户管理员自主授权', subject: 'ROLE:TENANT_ADMIN', scope: 'TENANT:SELF', rootRole: 'TENANT_ADMIN', operation: 'GRANT_ROLE,REVOKE_ROLE', status: '已启用' }
         ]
       },
-      'tianquan-jianshen:/iam/role-activation': {
+      'tianquan:/iam/role-activation': {
         title: '激活角色', createLabel: '申请临时激活',
         filters: [
           { key: 'q', type: 'text', placeholder: '角色名称或编码', matchFields: ['name', 'code'] },
@@ -935,7 +936,7 @@
           { id: 'act-2', name: '生产配置发布员', code: 'PROD_CONFIG_PUBLISHER', risk: 'HIGH', reauth: '是', status: '未激活', ttl: '-' }
         ]
       },
-      'tianquan-jianshen:/iam/tenant-applications': {
+      'tianquan:/iam/tenant-applications': {
         title: '租户应用', createLabel: '接入应用',
         filters: [
           { key: 'q', type: 'text', placeholder: '应用名称、应用编码或业务编码', matchFields: ['bizCode', 'appCode', 'appName'] },
@@ -961,7 +962,7 @@
           { id: 'ta-4', bizCode: 'xingyuan', appCode: 'tianxuan', appName: '天璇运行治理', status: 'ACTIVE', priority: '60', version: 'v2' }
         ]
       },
-      'tianquan-jianshen:/iam/resources': {
+      'tianquan:/iam/resources': {
         title: '资源', createLabel: '新建资源',
         filters: [
           { key: 'q', type: 'text', placeholder: '在当前页查找 Key 或语义', matchFields: ['resKey', 'semantic'] },
@@ -986,7 +987,7 @@
           { id: 'res-3', resKey: 'tianquan.api.role.write', resType: 'API', semantic: '角色写接口', producer: 'tianquan-service', status: 'ACTIVE', version: 'v9' }
         ]
       },
-      'tianquan-jianshen:/iam/fields': {
+      'tianquan:/iam/fields': {
         title: '字段定义', createLabel: '新建字段定义',
         filters: [
           { key: 'q', type: 'text', placeholder: '字段 Key / 对象名', matchFields: ['fieldKey', 'entity'] },
@@ -1009,7 +1010,7 @@
           { id: 'fld-2', fieldKey: 'role.version', entity: 'RoleEditDetailVO', mask: 'NONE', readonly: '只读', status: 'ACTIVE' }
         ]
       },
-      'tianquan-jianshen:/iam/permissions': {
+      'tianquan:/iam/permissions': {
         title: '权限', createLabel: '新建权限',
         filters: [
           { key: 'q', type: 'text', placeholder: '权限字符 / 名称', matchFields: ['code', 'name'] },
@@ -1033,7 +1034,7 @@
           { id: 'p-3', code: 'tianxuan:dtp:tune', name: '动态线程池调参', status: 'ACTIVE', resource: 'tianxuan.page.dtp', access: 'WRITE' }
         ]
       },
-      'tianquan-jianshen:/iam/businesses': {
+      'tianquan:/iam/businesses': {
         title: '业务目录', createLabel: '新建业务线',
         filters: [
           { key: 'q', type: 'text', placeholder: '业务编码或名称', matchFields: ['code', 'name'] },
@@ -1054,7 +1055,7 @@
           { id: 'b-1', bizId: '81000001', code: 'xingyuan', name: '星垣平台', appCount: '6', status: 'ACTIVE' }
         ]
       },
-      'tianquan-jianshen:/iam/manifests': {
+      'tianquan:/iam/manifests': {
         title: '候选与激活', createLabel: '提交候选 Manifest',
         filters: [
           { key: 'q', type: 'text', placeholder: '激活修订 / 策略版本 / 操作 ID', matchFields: ['rev', 'policyVer', 'opId'] },
@@ -1077,7 +1078,7 @@
           { id: 'm-2', rev: 'rev-13', policyVer: 'v13', time: '2026-12-09 18:05:00', opId: 'op-20261209-04', status: 'CANDIDATE' }
         ]
       },
-      'tianquan-jianshen:/iam/manifest-diff': {
+      'tianquan:/iam/manifest-diff': {
         title: 'Manifest 差异',
         filters: [
           { key: 'q', type: 'text', placeholder: '对象 / 稳定 Key', matchFields: ['obj', 'stableKey'] },
@@ -1094,7 +1095,7 @@
           { id: 'md-2', change: 'REMOVED', obj: 'PAGE', stableKey: 'tianquan-jianshen.page.overview', impact: '下线无效治理概览页', expanded: '否' }
         ]
       },
-      'tianquan-jianshen:/iam/diagnostics/audit': {
+      'tianquan:/iam/diagnostics/audit': {
         title: '授权审计',
         filters: [
           { key: 'q', type: 'text', placeholder: 'Actor / Target / Trace ID', matchFields: ['actor', 'target', 'trace'] },
@@ -1110,7 +1111,7 @@
           { id: 'au-2', event: 'SNAPSHOT_EVAL', outcome: 'DENY', actor: 'tenant-admin', target: 'tianshu:config:write', reason: 'OUT_OF_TENANT_SCOPE', trace: 'tr-98f1a202' }
         ]
       },
-      'tianquan-jianshen:/iam/diagnostics/runtime': {
+      'tianquan:/iam/diagnostics/runtime': {
         title: '运行状态',
         kpis: [
           { label: '当前激活版本', value: 'v14' }, { label: '快照缓存命中率', value: '99.4%' },
@@ -1621,19 +1622,32 @@
     // =========================================================================
     let activeCrudCtx = null;
     let richAvatarVal = '';
+    let richFileVals = {};
 
     function openCrudModal({ title, fields, initialValues, onSubmit, onFieldChange, rich = false }) {
       activeCrudCtx = { fields, onSubmit };
       richAvatarVal = initialValues?.avatarUrl || '';
+      richFileVals = {};
       const box = document.querySelector('#crud-modal .modal-box');
       if (box) box.className = rich ? 'modal-box rich-form' : 'modal-box';
+      const foot = document.querySelector('#crud-modal .modal-foot');
+      if (foot) foot.style.display = 'flex';
       document.getElementById('crud-modal-title').textContent = title;
       const bodyHtml = fields.map(f => {
         const val = initialValues?.[f.key] ?? f.defaultValue ?? '';
         let control = '';
-        let fullRow = f.type === 'textarea' || f.type === 'avatar' || f.type === 'checkboxes' || f.type === 'readonly';
+        let fullRow = f.type === 'textarea' || f.type === 'avatar' || f.type === 'checkboxes' || f.type === 'readonly' || f.type === 'file';
         if (f.type === 'readonly') {
           control = `<div class="ant-alert ant-alert-warning" style="font-size:13px;">${String(val).replace(/</g, '&lt;')}</div>`;
+        } else if (f.type === 'file') {
+          richFileVals[f.key] = String(val || '');
+          control = `
+            <div style="display:flex;align-items:center;gap:10px;">
+              <input type="file" id="crud-file-${f.key}" data-file-key="${f.key}" accept=".pdf,.doc,.docx" style="display:none;" />
+              <button type="button" class="ant-btn ant-btn-sm" data-file-trigger="${f.key}">📎 选择简历文件</button>
+              <span class="mono" id="crud-file-name-${f.key}" style="color:#64748B;">${val || '未上传附件'}</span>
+            </div>
+          `;
         } else if (f.type === 'checkboxes') {
           const checkedSet = new Set(Array.isArray(val) ? val : []);
           control = `<div class="checkbox-grid" id="crud-f-${f.key}">${f.options.map(o => `
@@ -1688,9 +1702,35 @@
         const prev = document.getElementById('crud-avatar-preview');
         if (prev) prev.innerHTML = `<span style="width:52px;height:52px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">头</span>`;
       });
+      document.querySelectorAll('[data-file-trigger]').forEach(btn => {
+        const k = btn.getAttribute('data-file-trigger');
+        btn.addEventListener('click', () => document.getElementById(`crud-file-${k}`)?.click());
+      });
+      document.querySelectorAll('[data-file-key]').forEach(inp => {
+        const k = inp.getAttribute('data-file-key');
+        inp.addEventListener('change', (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          richFileVals[k] = `${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+          const lbl = document.getElementById(`crud-file-name-${k}`);
+          if (lbl) lbl.textContent = richFileVals[k];
+        });
+      });
       document.getElementById('crud-modal').classList.add('open');
     }
     window.openRichModal = (opts) => openCrudModal({ ...opts, rich: true });
+    window.openCustomModal = ({ title, bodyHtml, onReady }) => {
+      activeCrudCtx = null;
+      const box = document.querySelector('#crud-modal .modal-box');
+      if (box) box.className = 'modal-box rich-form';
+      const foot = document.querySelector('#crud-modal .modal-foot');
+      if (foot) foot.style.display = 'none';
+      document.getElementById('crud-modal-title').textContent = title;
+      document.getElementById('crud-modal-body').innerHTML = bodyHtml;
+      document.getElementById('crud-modal').classList.add('open');
+      onReady?.();
+    };
+    window.closeCrudModal = closeCrudModal;
     window.showToast = showToast;
     window.openDetailDrawer = openDetailDrawer;
 
@@ -1704,6 +1744,7 @@
       for (const f of activeCrudCtx.fields) {
         if (f.type === 'readonly') continue;
         if (f.type === 'avatar') { result[f.key] = richAvatarVal; continue; }
+        if (f.type === 'file') { result[f.key] = richFileVals[f.key] || ''; continue; }
         if (f.type === 'checkboxes') {
           result[f.key] = [...document.querySelectorAll(`input[name="crud-cb-${f.key}"]:checked`)].map(el => el.value);
           continue;
@@ -2196,7 +2237,7 @@
         const agentTasks = [
           { title: '配置发布', desc: '查看并编辑配置发布任务与版本快照', platformKey: 'tianshu', url: '/xingyuan/tianshu/publish-tasks' },
           { title: 'API 接口', desc: '检视网关接口目录、路由与限流策略', platformKey: 'yuheng', url: '/xingyuan/yuheng/interface-catalog' },
-          { title: '角色权限', desc: '管理角色图谱、授权约束与权限清单', platformKey: 'tianquan-jianshen', url: '/xingyuan/tianquan-jianshen/iam/roles' }
+          { title: '角色权限', desc: '管理角色图谱、授权约束与权限清单', platformKey: 'tianquan', url: '/xingyuan/tianquan/iam/roles' }
         ];
         stageContent.innerHTML = `
           ${expiredHtml}
@@ -2229,28 +2270,31 @@
       } else if (isChildPage) {
         const platform = platforms.find(p => p.key === activeTab.appId);
         const sub = activeTab.pagePattern;
-        if (platform.key === 'tianquan-jianshen' && sub === '/iam/regions') {
+        if (platform.key === 'tianquan' && sub === '/iam/tenants') {
+          stageContent.innerHTML = expiredHtml + window.renderTenantsPage();
+          window.wireTenantsHandlers();
+        } else if (platform.key === 'tianquan' && sub === '/iam/regions') {
           stageContent.innerHTML = expiredHtml + window.renderRegionsPage();
           window.wireRegionsHandlers();
-        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/organizations') {
+        } else if (platform.key === 'tianquan' && sub === '/iam/organizations') {
           stageContent.innerHTML = expiredHtml + window.renderOrganizationsPage();
           window.wireOrganizationsHandlers();
-        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/departments') {
+        } else if (platform.key === 'tianquan' && sub === '/iam/departments') {
           stageContent.innerHTML = expiredHtml + window.renderDepartmentsPage();
           window.wireDepartmentsHandlers();
-        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/positions') {
+        } else if (platform.key === 'tianquan' && sub === '/iam/positions') {
           stageContent.innerHTML = expiredHtml + window.renderPositionsPage();
           window.wirePositionsHandlers();
-        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/staffs') {
+        } else if (platform.key === 'tianquan' && sub === '/iam/staffs') {
           stageContent.innerHTML = expiredHtml + window.renderStaffsPage();
           window.wireStaffsHandlers();
-        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/users') {
+        } else if (platform.key === 'tianquan' && sub === '/iam/users') {
           stageContent.innerHTML = expiredHtml + window.renderUsersPage();
           window.wireUsersHandlers();
-        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/diagnostics/operation-logs') {
+        } else if (platform.key === 'tianquan' && sub === '/iam/diagnostics/operation-logs') {
           stageContent.innerHTML = expiredHtml + window.renderOperationLogsPage();
           window.wireOperationLogsHandlers();
-        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/diagnostics/simulation') {
+        } else if (platform.key === 'tianquan' && sub === '/iam/diagnostics/simulation') {
           stageContent.innerHTML = expiredHtml + renderSimulationPage();
           wireSimulationHandlers();
         } else if (platform.key === 'tianxuan' && sub === '/dtp') {

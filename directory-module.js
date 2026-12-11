@@ -1,110 +1,192 @@
 // ============================================================================
-// 剑身 IAM 目录与操作日志模块
-// - 实体拆分：监管区划(Region) / 组织(Org) / 部门(Dept) / 岗位(Position) / 职员(Staff) / 用户(User)
-// - 严格单字段独立筛选（无混合模糊框，1:1 映射后端查询字段）
-// - 兼职部门 + 兼职岗位多选、工号规则、二次确认弹窗 -> 实时写入操作日志 (id, type, staffId, timestamp...)
+// 天权 (Tianquan) 目录与操作日志模块
+// - 命名统一为「天权 (tianquan)」
+// - 实体：租户(Tenant) / 监管区划(Region + 层级设置) / 组织(Org) / 部门(Dept) / 岗位(Position) / 职员(Staff + HR档案 + 独立角色绑定) / 用户(User + 完整自然人身份数据)
+// - 严格单字段独立筛选 + 二次确认写操作日志 (id, type, staffId, timestamp...)
 // ============================================================================
 
 window.DIR_STORE = {
   empNoRule: { prefixRule: 'XY{YYYY}', sequenceDigits: 4, nextSeq: 5, timezone: 'Asia/Shanghai', version: 2 },
 
-  // 1. 监管区划 (Region)
-  regions: [
-    { id: 'reg-1', parentId: null, code: '310000', name: '上海市', level: '省级', sortOrder: 1, status: '已启用', note: '华东核心监管区' },
-    { id: 'reg-2', parentId: 'reg-1', code: '310115', name: '浦东新区', level: '区县级', sortOrder: 1, status: '已启用', note: '张江科学城片区' },
-    { id: 'reg-3', parentId: 'reg-2', code: '310115-ZJ01', name: '张江高科技网格', level: '自定义网格', sortOrder: 1, status: '已启用', note: '园区网格' },
-    { id: 'reg-4', parentId: null, code: '110000', name: '北京市', level: '省级', sortOrder: 2, status: '已启用', note: '华北监管区' },
-    { id: 'reg-5', parentId: 'reg-4', code: '110108', name: '海淀区', level: '区县级', sortOrder: 1, status: '已启用', note: '中关村软件园片区' },
-    { id: 'reg-6', parentId: null, code: '440300', name: '深圳市', level: '市级', sortOrder: 3, status: '已启用', note: '华南监管区' }
+  // 角色目录（供职员列表展示角色名称 + 独立角色绑定弹窗勾选）
+  roleCatalog: [
+    { code: 'SYSTEM_SUPER_ADMIN', name: '系统超级管理员', app: '全平台', risk: 'HIGH' },
+    { code: 'TENANT_ADMIN', name: '租户管理员', app: '天权', risk: 'MEDIUM' },
+    { code: 'TIANXUAN_ADMIN', name: '天璇应用管理员', app: '天璇', risk: 'MEDIUM' },
+    { code: 'TIANSHU_READER', name: '天枢配置只读', app: '天枢', risk: 'LOW' },
+    { code: 'YUHENG_ADMIN', name: '玉衡网关管理员', app: '玉衡', risk: 'MEDIUM' },
+    { code: 'AUDIT_READONLY', name: '安全审计只读', app: '天权', risk: 'LOW' }
   ],
 
-  // 2. 组织 (Organization / 企业法人实体，关联管辖区划)
+  // 0. 租户表 (Tenant)
+  tenants: [
+    { id: 't-1', code: 'control', name: '平台控制租户', domain: 'control.stellar.k8s.internal.egon.top', adminAccount: 'stellar-tester', status: '已启用', createdAt: '2024-01-01', note: '平台级集中治理与测试租户' },
+    { id: 't-2', code: 'test1', name: '测试业务租户一', domain: 'test1.stellar.k8s.internal.egon.top', adminAccount: 'tenant-admin', status: '已启用', createdAt: '2024-06-01', note: '独立业务租户（隔离紫微治理权限）' },
+    { id: 't-3', code: 'test2', name: '测试业务租户二', domain: 'test2.stellar.k8s.internal.egon.top', adminAccount: 'tenant2-admin', status: '已启用', createdAt: '2025-02-10', note: '多租户隔离验证租户' }
+  ],
+
+  // 1. 监管区划层级配置 (Region Levels)
+  regionLevels: [
+    { id: 'lvl-1', order: 1, code: 'PROVINCE', name: '省级', status: '已启用' },
+    { id: 'lvl-2', order: 2, code: 'CITY', name: '市级', status: '已启用' },
+    { id: 'lvl-3', order: 3, code: 'DISTRICT', name: '区县级', status: '已启用' },
+    { id: 'lvl-4', order: 4, code: 'STREET', name: '街道', status: '已启用' },
+    { id: 'lvl-5', order: 5, code: 'GRID', name: '自定义网格', status: '已启用' }
+  ],
+
+  // 1b. 监管区划 (Region)
+  regions: [
+    { id: 'reg-1', parentId: null, code: '310000', name: '上海市', levelCode: 'PROVINCE', sortOrder: 1, status: '已启用', note: '华东核心监管区' },
+    { id: 'reg-2', parentId: 'reg-1', code: '310115', name: '浦东新区', levelCode: 'DISTRICT', sortOrder: 1, status: '已启用', note: '张江科学城片区' },
+    { id: 'reg-3', parentId: 'reg-2', code: '310115-ZJ01', name: '张江高科技网格', levelCode: 'GRID', sortOrder: 1, status: '已启用', note: '园区网格' },
+    { id: 'reg-4', parentId: null, code: '110000', name: '北京市', levelCode: 'PROVINCE', sortOrder: 2, status: '已启用', note: '华北监管区' },
+    { id: 'reg-5', parentId: 'reg-4', code: '110108', name: '海淀区', levelCode: 'DISTRICT', sortOrder: 1, status: '已启用', note: '中关村软件园片区' },
+    { id: 'reg-6', parentId: null, code: '440300', name: '深圳市', levelCode: 'CITY', sortOrder: 3, status: '已启用', note: '华南监管区' }
+  ],
+
+  // 2. 组织 (Organization — 移除生效/失效时间，补齐联系人/联系电话/地址)
   orgs: [
     {
       id: 'org-1', parentId: null, code: 'ORG-XY-HQ', name: '星垣科技有限公司',
       orgType: '集团总部', regionId: 'reg-2', legalRep: '张明远', creditCode: '91310000MA1FL8XY01',
-      phone: '021-68881000', address: '上海市浦东新区张江高科技园区星垣大厦 18F',
-      sortOrder: 1, validFrom: '2024-01-01', validTo: '长期有效', status: '已启用', version: 3, note: '集团主体法人单位'
+      contactName: '林秘书', contactPhone: '021-68881000', address: '上海市浦东新区张江高科技园区星垣大厦 18F',
+      sortOrder: 1, status: '已启用', version: 3, note: '集团主体法人单位'
     },
     {
       id: 'org-2', parentId: 'org-1', code: 'ORG-XY-BJ', name: '星垣（北京）数据技术有限公司',
       orgType: '子公司', regionId: 'reg-5', legalRep: '林致远', creditCode: '91110108MA01XYBJ88',
-      phone: '010-82882000', address: '北京市海淀区中关村软件园二期 9 号楼',
-      sortOrder: 2, validFrom: '2024-06-01', validTo: '长期有效', status: '已启用', version: 2, note: '华北区研发与交付主体'
+      contactName: '王磊', contactPhone: '010-82882000', address: '北京市海淀区中关村软件园二期 9 号楼',
+      sortOrder: 2, status: '已启用', version: 2, note: '华北区研发与交付主体'
     },
     {
       id: 'org-3', parentId: 'org-1', code: 'ORG-XY-SZ', name: '星垣科技深圳分公司',
       orgType: '分公司', regionId: 'reg-6', legalRep: '陈思远', creditCode: '91440300MA5FXYSZ66',
-      phone: '0755-86663000', address: '深圳市南山区粤海街道科技园南区 R3-B',
-      sortOrder: 3, validFrom: '2025-01-15', validTo: '长期有效', status: '已启用', version: 1, note: '华南区业务与运维分支'
+      contactName: '陈晓雪', contactPhone: '0755-86663000', address: '深圳市南山区粤海街道科技园南区 R3-B',
+      sortOrder: 3, status: '已启用', version: 1, note: '华南区业务与运维分支'
     }
   ],
 
-  // 3. 部门 (Department)
+  // 3. 部门 (Department — 移除成本中心编码与生效日期)
   depts: [
-    { id: 'dept-1', orgId: 'org-1', parentId: null, code: 'DEPT-TECH', name: '技术研发中心', leader: '马里奥', phone: '021-68881010', costCenter: 'CC-SH-100', sortOrder: 1, validFrom: '2024-01-01', status: '已启用', version: 2, note: '基础架构与平台研发' },
-    { id: 'dept-2', orgId: 'org-1', parentId: 'dept-1', code: 'DEPT-ARCH', name: '平台架构部', leader: '马里奥', phone: '021-68881011', costCenter: 'CC-SH-101', sortOrder: 1, validFrom: '2024-01-01', status: '已启用', version: 2, note: '天权、天枢、玉衡核心底座' },
-    { id: 'dept-3', orgId: 'org-1', parentId: 'dept-1', code: 'DEPT-SEC', name: '安全治理部', leader: '周安宁', phone: '021-68881012', costCenter: 'CC-SH-102', sortOrder: 2, validFrom: '2024-02-01', status: '已启用', version: 1, note: 'IAM 合规与安全治理' },
-    { id: 'dept-4', orgId: 'org-2', parentId: null, code: 'DEPT-BJ-DATA', name: '数据智能部', leader: '王磊', phone: '010-82882010', costCenter: 'CC-BJ-201', sortOrder: 1, validFrom: '2024-06-01', status: '已启用', version: 1, note: '瑶光知识库与 AI 平台' },
-    { id: 'dept-5', orgId: 'org-3', parentId: null, code: 'DEPT-SZ-OPS', name: '云运维保障部', leader: '陈晓雪', phone: '0755-86663010', costCenter: 'CC-SZ-301', sortOrder: 1, validFrom: '2025-01-15', status: '已启用', version: 1, note: 'K8s 集群与稳定性保障' }
+    { id: 'dept-1', orgId: 'org-1', parentId: null, code: 'DEPT-TECH', name: '技术研发中心', leader: '马里奥', phone: '021-68881010', sortOrder: 1, status: '已启用', version: 2, note: '基础架构与平台研发' },
+    { id: 'dept-2', orgId: 'org-1', parentId: 'dept-1', code: 'DEPT-ARCH', name: '平台架构部', leader: '马里奥', phone: '021-68881011', sortOrder: 1, status: '已启用', version: 2, note: '天权、天枢、玉衡核心底座' },
+    { id: 'dept-3', orgId: 'org-1', parentId: 'dept-1', code: 'DEPT-SEC', name: '安全治理部', leader: '周安宁', phone: '021-68881012', sortOrder: 2, status: '已启用', version: 1, note: 'IAM 合规与安全治理' },
+    { id: 'dept-4', orgId: 'org-2', parentId: null, code: 'DEPT-BJ-DATA', name: '数据智能部', leader: '王磊', phone: '010-82882010', sortOrder: 1, status: '已启用', version: 1, note: '瑶光知识库与 AI 平台' },
+    { id: 'dept-5', orgId: 'org-3', parentId: null, code: 'DEPT-SZ-OPS', name: '云运维保障部', leader: '陈晓雪', phone: '0755-86663010', sortOrder: 1, status: '已启用', version: 1, note: 'K8s 集群与稳定性保障' }
   ],
 
-  // 4. 岗位 (Position)
+  // 4. 岗位 (Position — 移除生效日期与职级范围；序列改为「基本序列(P1-P9)」与「管理序列(M1-M9, P6起转入)」)
   positions: [
-    { id: 'pos-1', orgId: 'org-1', deptId: 'dept-2', code: 'POS-ARCH-01', name: '首席架构师', series: '技术序列', levelRange: 'P9-P10', sortOrder: 1, validFrom: '2024-01-01', status: '已启用', version: 2, note: '统筹多租户与分布式平台架构' },
-    { id: 'pos-2', orgId: 'org-1', deptId: 'dept-2', code: 'POS-DEV-02', name: '高级平台工程师', series: '技术序列', levelRange: 'P6-P7', sortOrder: 2, validFrom: '2024-01-01', status: '已启用', version: 1, note: '核心中间件与控制台研发' },
-    { id: 'pos-3', orgId: 'org-1', deptId: 'dept-3', code: 'POS-SEC-01', name: '安全审计专家', series: '安全序列', levelRange: 'P7-P8', sortOrder: 1, validFrom: '2024-02-01', status: '已启用', version: 1, note: 'RBAC 约束与安全审计' },
-    { id: 'pos-4', orgId: 'org-2', deptId: 'dept-4', code: 'POS-MGR-01', name: '租户管理员', series: '管理序列', levelRange: 'M1-M2', sortOrder: 1, validFrom: '2024-06-01', status: '已启用', version: 1, note: '租户内成员与业务权限维护' },
-    { id: 'pos-5', orgId: 'org-3', deptId: 'dept-5', code: 'POS-SRE-01', name: 'SRE 稳定性工程师', series: '技术序列', levelRange: 'P6-P8', sortOrder: 1, validFrom: '2025-01-15', status: '已启用', version: 1, note: '集群发布与运行治理' }
+    { id: 'pos-1', orgId: 'org-1', deptId: 'dept-2', code: 'POS-ARCH-01', name: '首席架构师', series: '基本序列', rank: 'P9', sortOrder: 1, status: '已启用', version: 2, note: '统筹多租户与分布式平台架构' },
+    { id: 'pos-2', orgId: 'org-1', deptId: 'dept-2', code: 'POS-DEV-02', name: '高级平台工程师', series: '基本序列', rank: 'P6', sortOrder: 2, status: '已启用', version: 1, note: '核心中间件与控制台研发（达 P6 可转 M1）' },
+    { id: 'pos-3', orgId: 'org-1', deptId: 'dept-3', code: 'POS-SEC-01', name: '安全审计专家', series: '基本序列', rank: 'P7', sortOrder: 1, status: '已启用', version: 1, note: 'RBAC 约束与安全审计' },
+    { id: 'pos-4', orgId: 'org-2', deptId: 'dept-4', code: 'POS-MGR-01', name: '部门负责人', series: '管理序列', rank: 'M2', sortOrder: 1, status: '已启用', version: 1, note: '管理序列 M2（对应 P7+），负责部门研发管理' },
+    { id: 'pos-5', orgId: 'org-3', deptId: 'dept-5', code: 'POS-SRE-01', name: 'SRE 稳定性工程师', series: '基本序列', rank: 'P6', sortOrder: 1, status: '已启用', version: 1, note: '集群发布与运行治理' },
+    { id: 'pos-6', orgId: 'org-3', deptId: 'dept-5', code: 'POS-OPS-IDLE', name: '储备运维岗', series: '基本序列', rank: 'P3', sortOrder: 2, status: '已启用', version: 1, note: '当前无在岗职员，可用于验证停用/删除' }
   ],
 
-  // 5. 全局用户账号表 (User — 统一身份主体，跨租户)
+  // 5. 全局用户表 (User — 含完整自然人基础身份数据)
   users: [
-    { id: 'usr-1001', username: 'stellar-tester', displayName: 'stellar-tester', avatarUrl: '', gender: 'MALE', mobile: '+8613800000001', email: 'stellar-tester@egon.top', accountStatus: '正常', boundTenants: ['control', 'test1'], createdAt: '2024-01-05 09:00:00', lastLoginAt: '2026-12-11 16:08:22' },
-    { id: 'usr-1002', username: 'tenant-admin', displayName: '王磊', avatarUrl: '', gender: 'MALE', mobile: '+8613800000002', email: 'wang.lei@egon.top', accountStatus: '正常', boundTenants: ['control', 'test1'], createdAt: '2024-06-10 10:15:00', lastLoginAt: '2026-12-11 15:42:10' },
-    { id: 'usr-1003', username: 'sec-auditor', displayName: '周安宁', avatarUrl: '', gender: 'FEMALE', mobile: '+8613800000003', email: 'zhou.anning@egon.top', accountStatus: '正常', boundTenants: ['control'], createdAt: '2024-03-18 14:20:00', lastLoginAt: '2026-11-28 09:12:00' },
-    { id: 'usr-1004', username: 'chen.xiaoxue', displayName: '陈晓雪', avatarUrl: '', gender: 'FEMALE', mobile: '+8613800000004', email: 'chen.xiaoxue@egon.top', accountStatus: '正常', boundTenants: ['control'], createdAt: '2025-02-01 08:30:00', lastLoginAt: '2026-12-11 14:25:33' },
-    { id: 'usr-1005', username: 'li.ming', displayName: '李明（待入职）', avatarUrl: '', gender: 'MALE', mobile: '+8613800000005', email: 'li.ming@egon.top', accountStatus: '正常', boundTenants: [], createdAt: '2026-12-10 11:00:00', lastLoginAt: '—' }
+    {
+      id: 'usr-1001', username: 'stellar-tester', displayName: '马里奥', avatarUrl: '', gender: 'MALE',
+      mobile: '+8613800000001', email: 'stellar-tester@egon.top',
+      nationality: '中国', ethnicity: '汉族', race: '亚裔',
+      idCardNo: '310115199001011234', passportNo: 'E45891201', driverLicenseNo: '310115199001011234 (C1)',
+      bankName: '招商银行上海张江支行', bankCardNo: '6225880112348899',
+      accountStatus: '正常', boundTenants: ['control', 'test1'], createdAt: '2024-01-05 09:00:00', lastLoginAt: '2026-12-11 16:08:22'
+    },
+    {
+      id: 'usr-1002', username: 'tenant-admin', displayName: '王磊', avatarUrl: '', gender: 'MALE',
+      mobile: '+8613800000002', email: 'wang.lei@egon.top',
+      nationality: '中国', ethnicity: '汉族', race: '亚裔',
+      idCardNo: '110108199205122345', passportNo: 'E51203344', driverLicenseNo: '110108199205122345 (C1)',
+      bankName: '中国工商银行北京海淀支行', bankCardNo: '6222020200016677',
+      accountStatus: '正常', boundTenants: ['control', 'test1'], createdAt: '2024-06-10 10:15:00', lastLoginAt: '2026-12-11 15:42:10'
+    },
+    {
+      id: 'usr-1003', username: 'sec-auditor', displayName: '周安宁', avatarUrl: '', gender: 'FEMALE',
+      mobile: '+8613800000003', email: 'zhou.anning@egon.top',
+      nationality: '中国', ethnicity: '回族', race: '亚裔',
+      idCardNo: '310104199409203456', passportNo: 'E67812233', driverLicenseNo: '—',
+      bankName: '中国建设银行上海徐汇支行', bankCardNo: '6217001210004455',
+      accountStatus: '正常', boundTenants: ['control'], createdAt: '2024-03-18 14:20:00', lastLoginAt: '2026-11-28 09:12:00'
+    },
+    {
+      id: 'usr-1004', username: 'chen.xiaoxue', displayName: '陈晓雪', avatarUrl: '', gender: 'FEMALE',
+      mobile: '+8613800000004', email: 'chen.xiaoxue@egon.top',
+      nationality: '中国', ethnicity: '汉族', race: '亚裔',
+      idCardNo: '440305199511084567', passportNo: 'E78905566', driverLicenseNo: '440305199511084567 (C2)',
+      bankName: '招商银行深圳科技园支行', bankCardNo: '6225880755003322',
+      accountStatus: '正常', boundTenants: ['control'], createdAt: '2025-02-01 08:30:00', lastLoginAt: '2026-12-11 14:25:33'
+    },
+    {
+      id: 'usr-1005', username: 'li.ming', displayName: '李明', avatarUrl: '', gender: 'MALE',
+      mobile: '+8613800000005', email: 'li.ming@egon.top',
+      nationality: '中国', ethnicity: '满族', race: '亚裔',
+      idCardNo: '110105199603155678', passportNo: '', driverLicenseNo: '110105199603155678 (C1)',
+      bankName: '中国银行北京朝阳支行', bankCardNo: '6216610100009911',
+      accountStatus: '正常', boundTenants: [], createdAt: '2026-12-10 11:00:00', lastLoginAt: '—'
+    }
   ],
 
-  // 6. 租户职员表 (Staff — 归属具体租户，外键关联 userId)
+  // 6. 租户职员表 (Staff — 关联 User + HR 档案：就业经历/学习经历/个人介绍/个人简历)
   staffs: [
     {
       id: 'staff-1001', tenantId: 'control', userId: 'usr-1001', empNo: 'XY20260001', realName: '马里奥',
       orgId: 'org-1', deptId: 'dept-2', extraDeptIds: ['dept-1'], positionId: 'pos-1', extraPositionIds: ['pos-2'],
-      roles: ['SYSTEM_SUPER_ADMIN'], joinDate: '2024-01-05', status: '在职', note: '系统超级管理员职员记录'
+      roles: ['SYSTEM_SUPER_ADMIN'], joinDate: '2024-01-05', status: '在职',
+      workExperience: '2024.01-至今 星垣科技 首席架构师（主导多租户统一身份与云原生底座）\n2019.07-2023.12 某大型互联网云平台 高级技术专家',
+      educationExperience: '2015.09-2019.06 上海交通大学 计算机科学与技术 本科',
+      bio: '长期深耕分布式基础架构、RBAC3 权限治理与云原生多租户平台建设。',
+      resumeFileName: '马里奥-架构师履历-2026.pdf',
+      note: '系统超级管理员职员记录'
     },
     {
       id: 'staff-1002', tenantId: 'control', userId: 'usr-1002', empNo: 'XY20260002', realName: '王磊',
       orgId: 'org-2', deptId: 'dept-4', extraDeptIds: [], positionId: 'pos-4', extraPositionIds: [],
-      roles: ['TENANT_ADMIN'], joinDate: '2024-06-10', status: '在职', note: '华北区数据负责人'
+      roles: ['TENANT_ADMIN'], joinDate: '2024-06-10', status: '在职',
+      workExperience: '2024.06-至今 星垣（北京） 部门负责人\n2020.03-2024.05 某数据智能公司 研发经理',
+      educationExperience: '2014.09-2018.06 北京航空航天大学 软件工程 本科',
+      bio: '负责华北区数据与知识库平台团队管理与交付。',
+      resumeFileName: '王磊-个人简历.pdf',
+      note: '华北区数据负责人'
     },
     {
       id: 'staff-1003', tenantId: 'control', userId: 'usr-1003', empNo: 'XY20260003', realName: '周安宁',
       orgId: 'org-1', deptId: 'dept-3', extraDeptIds: [], positionId: 'pos-3', extraPositionIds: [],
-      roles: ['AUDIT_READONLY'], joinDate: '2024-03-18', status: '已停用', note: '外派期间暂时停用'
+      roles: ['AUDIT_READONLY'], joinDate: '2024-03-18', status: '已停用',
+      workExperience: '2024.03-至今 星垣科技 安全审计专家',
+      educationExperience: '2016.09-2020.06 复旦大学 信息安全 本科',
+      bio: '专注企业权限合规与零信任审计体系。',
+      resumeFileName: '周安宁-安全简历.pdf',
+      note: '外派期间暂时停用'
     },
     {
       id: 'staff-1004', tenantId: 'control', userId: 'usr-1004', empNo: 'XY20260004', realName: '陈晓雪',
       orgId: 'org-3', deptId: 'dept-5', extraDeptIds: ['dept-2'], positionId: 'pos-5', extraPositionIds: ['pos-2'],
-      roles: ['TIANXUAN_ADMIN', 'TIANSHU_READER'], joinDate: '2025-02-01', status: '在职', note: '兼任平台架构部工程师'
+      roles: ['TIANXUAN_ADMIN', 'TIANSHU_READER'], joinDate: '2025-02-01', status: '在职',
+      workExperience: '2025.02-至今 星垣深圳分公司 SRE 稳定性工程师\n2021.07-2025.01 某金融科技公司 容器运维工程师',
+      educationExperience: '2017.09-2021.06 华南理工大学 网络工程 本科',
+      bio: '负责 K8s 稳定性、动态线程池治理与 GitOps 发布流水线。',
+      resumeFileName: '陈晓雪-SRE简历.pdf',
+      note: '兼任平台架构部工程师'
     }
   ],
 
-  // 7. 操作日志表 (OperationLog: id, type, staffId, timestamp, ...)
+  // 7. 操作日志表
   operationLogs: [
-    { id: 'op-20261211-0001', type: 'STAFF_STATUS_CHANGE', action: '停用职员', staffId: 'staff-1001', staffName: '马里奥', targetType: 'STAFF', targetId: 'staff-1003', reason: '外派项目期间临时冻结租户访问', result: 'SUCCESS', timestamp: '2026-12-11T14:20:15+09:00' },
-    { id: 'op-20261211-0002', type: 'ORG_UPDATE', action: '更新组织信息', staffId: 'staff-1001', staffName: '马里奥', targetType: 'ORG', targetId: 'org-1', reason: '补充管辖监管区划与统一社会信用代码', result: 'SUCCESS', timestamp: '2026-12-11T15:05:42+09:00' },
-    { id: 'op-20261211-0003', type: 'EMP_RULE_UPDATE', action: '更新工号规则', staffId: 'staff-1001', staffName: '马里奥', targetType: 'RULE', targetId: 'emp-no-rule', reason: '启用年度前缀 XY{YYYY} + 4位流水号', result: 'SUCCESS', timestamp: '2026-12-11T15:30:00+09:00' }
+    { id: 'op-20261211-0001', type: 'STAFF_STATUS_CHANGE', action: '停用职员', staffId: 'staff-1001', staffName: '马里奥', targetType: 'STAFF', targetId: 'staff-1003', reason: '外派项目期间临时冻结租户访问', result: 'SUCCESS', timestamp: '2026-12-11T14:20:15Z' },
+    { id: 'op-20261211-0002', type: 'ORG_UPDATE', action: '更新组织信息', staffId: 'staff-1001', staffName: '马里奥', targetType: 'ORG', targetId: 'org-1', reason: '补充管辖区划、联系人与地址', result: 'SUCCESS', timestamp: '2026-12-11T15:05:42Z' },
+    { id: 'op-20261211-0003', type: 'REGION_LEVEL_UPDATE', action: '更新区划层级设置', staffId: 'staff-1001', staffName: '马里奥', targetType: 'REGION_LEVEL', targetId: 'lvl-5', reason: '启用自定义网格层级', result: 'SUCCESS', timestamp: '2026-12-11T15:30:00Z' }
   ],
 
-  // 严格按字段拆分的独立筛选状态
   ui: {
-    regions: { name: '', code: '', level: '', status: '', collapsed: new Set() },
+    tenants: { code: '', name: '', domain: '', status: '' },
+    regions: { name: '', code: '', levelCode: '', status: '', collapsed: new Set() },
     orgs: { name: '', code: '', legalRep: '', creditCode: '', orgType: '', regionId: '', status: '', collapsed: new Set() },
     depts: { selectedOrgId: '', name: '', code: '', leader: '', status: '', collapsed: new Set() },
-    positions: { treeKey: 'all', name: '', code: '', series: '', status: '' },
-    users: { username: '', displayName: '', mobile: '', email: '', accountStatus: '' },
+    positions: { treeKey: 'all', name: '', code: '', series: '', rank: '', status: '' },
+    users: { username: '', displayName: '', mobile: '', email: '', nationality: '', accountStatus: '' },
     staffs: { treeKey: 'all', empNo: '', realName: '', mobile: '', positionId: '', role: '', status: '' },
     opLogs: { type: '', staffId: '', targetType: '', targetId: '', result: '' }
   }
@@ -112,10 +194,31 @@ window.DIR_STORE = {
 
 window.DIR_HELPERS = {
   genderText(g) { return g === 'MALE' ? '男' : g === 'FEMALE' ? '女' : '保密'; },
+  maskSecret(val, head = 4, tail = 4) {
+    const s = String(val || '').trim();
+    if (!s || s === '—') return '—';
+    if (s.length <= head + tail) return s;
+    return `${s.slice(0, head)}****${s.slice(-tail)}`;
+  },
+  rankOptions(series) {
+    if (series === '管理序列') {
+      return [
+        { value: 'M1', label: 'M1（对应 P6 起）' }, { value: 'M2', label: 'M2（对应 P7）' },
+        { value: 'M3', label: 'M3（对应 P8）' }, { value: 'M4', label: 'M4（对应 P9）' },
+        { value: 'M5', label: 'M5' }, { value: 'M6', label: 'M6' },
+        { value: 'M7', label: 'M7' }, { value: 'M8', label: 'M8' }, { value: 'M9', label: 'M9' }
+      ];
+    }
+    return ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'].map(r => ({
+      value: r, label: r === 'P6' ? 'P6（可转管理序列 M1 起）' : r
+    }));
+  },
+  roleName(code) { return window.DIR_STORE.roleCatalog.find(r => r.code === code)?.name || code; },
+  levelName(code) { return window.DIR_STORE.regionLevels.find(l => l.code === code)?.name || code || '—'; },
   nowIso() { return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); },
   recordOpLog({ type, action, targetType, targetId, reason = '', result = 'SUCCESS' }) {
     const seq = String(window.DIR_STORE.operationLogs.length + 1).padStart(4, '0');
-    const actorStaff = window.DIR_STORE.staffs[0]; // 当前登录操作职员
+    const actorStaff = window.DIR_STORE.staffs[0];
     window.DIR_STORE.operationLogs.unshift({
       id: `op-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${seq}`,
       type, action,
@@ -125,12 +228,12 @@ window.DIR_HELPERS = {
       timestamp: this.nowIso()
     });
   },
-  openConfirmWithReason({ title, description, confirmText = '确认执行', onConfirm }) {
+  openConfirmWithReason({ title, description, onConfirm }) {
     window.openRichModal({
       title,
       fields: [
         { key: '_tip', label: '操作确认', type: 'readonly', defaultValue: description },
-        { key: 'reason', label: '操作原因（将记录至操作日志）', type: 'textarea', required: true, placeholder: '请输入本次二次确认的操作原因...' }
+        { key: 'reason', label: '操作原因（写入操作日志）', type: 'textarea', required: true, placeholder: '请输入本次二次确认的操作原因...' }
       ],
       initialValues: { _tip: description, reason: '' },
       onSubmit: (v) => onConfirm(v.reason)
@@ -224,14 +327,105 @@ window.DIR_HELPERS = {
 };
 
 // ============================================================================
-// 1. 监管区划 (/iam/regions) — 5级树形 + 独立单字段筛选
+// 0. 租户管理 (/iam/tenants)
+// ============================================================================
+window.renderTenantsPage = function () {
+  const S = window.DIR_STORE, ui = S.ui.tenants;
+  const filtered = S.tenants.filter(t =>
+    (!ui.code || t.code.toLowerCase().includes(ui.code.toLowerCase())) &&
+    (!ui.name || t.name.toLowerCase().includes(ui.name.toLowerCase())) &&
+    (!ui.domain || t.domain.toLowerCase().includes(ui.domain.toLowerCase())) &&
+    (!ui.status || t.status === ui.status)
+  );
+  return `
+    <div class="page-header-row"><h2 class="page-header-title">租户管理</h2><button class="ant-btn ant-btn-primary" id="btn-ten-create">+ 新增租户</button></div>
+    <div class="filter-bar"><div class="filter-group">
+      <input class="ant-input" id="ten-f-code" style="width:130px;" placeholder="租户编码" value="${ui.code.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="ten-f-name" style="width:150px;" placeholder="租户名称" value="${ui.name.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="ten-f-domain" style="width:200px;" placeholder="访问域名" value="${ui.domain.replace(/"/g, '&quot;')}" />
+      <select class="ant-select" id="ten-f-status"><option value="">全部状态</option><option value="已启用" ${ui.status === '已启用' ? 'selected' : ''}>已启用</option><option value="已停用" ${ui.status === '已停用' ? 'selected' : ''}>已停用</option></select>
+      <button class="ant-btn ant-btn-primary" id="btn-ten-search">查询</button>
+      <button class="ant-btn" id="btn-ten-reset">重置</button>
+    </div></div>
+    <div class="ant-table-wrap">
+      <table class="ant-table">
+        <thead><tr><th>租户编码</th><th>租户名称</th><th>访问域名</th><th>默认管理员</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="ten-tbody">
+          ${filtered.length === 0 ? `<tr><td colspan="7" style="text-align:center;color:#64748B;padding:28px;">暂无匹配租户</td></tr>` : filtered.map(t => `<tr>
+            <td class="mono"><strong>${t.code}</strong></td><td>${t.name}</td><td class="mono">${t.domain}</td>
+            <td class="mono">${t.adminAccount}</td><td>${t.createdAt}</td><td>${window.STATUS_TAG(t.status)}</td>
+            <td><div class="table-actions">
+              <button class="ant-btn ant-btn-link" data-ten-act="detail" data-id="${t.id}">详情</button>
+              <button class="ant-btn ant-btn-link" data-ten-act="edit" data-id="${t.id}">编辑</button>
+              <button class="ant-btn ant-btn-link" data-ten-act="status" data-id="${t.id}">${t.status === '已启用' ? '停用' : '启用'}</button>
+            </div></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="table-footer"><span>共 ${filtered.length} 个租户</span><span></span></div>
+    </div>
+  `;
+};
+
+window.wireTenantsHandlers = function () {
+  const S = window.DIR_STORE, H = window.DIR_HELPERS, ui = S.ui.tenants;
+  const openModal = (editing) => window.openRichModal({
+    title: editing ? `编辑租户 · ${editing.name}` : '新增租户',
+    fields: [
+      { key: 'code', label: '租户编码', required: true, placeholder: '如 acme' },
+      { key: 'name', label: '租户名称', required: true },
+      { key: 'domain', label: '访问域名', required: true, placeholder: '如 acme.stellar.k8s.internal.egon.top' },
+      { key: 'adminAccount', label: '租户管理员账号', required: true },
+      { key: 'status', label: '状态', type: 'select', options: ['已启用', '已停用'] },
+      { key: 'note', label: '备注', type: 'textarea' }
+    ],
+    initialValues: editing || { status: '已启用' },
+    onSubmit: (v) => {
+      if (S.tenants.some(x => x.code.toLowerCase() === v.code.toLowerCase() && (!editing || x.id !== editing.id))) { window.showToast(`租户编码 ${v.code} 已存在`, true); return false; }
+      if (editing) {
+        Object.assign(editing, v);
+        H.recordOpLog({ type: 'TENANT_UPDATE', action: '编辑租户', targetType: 'TENANT', targetId: editing.id, reason: `更新租户 ${editing.code}` });
+        window.showToast('租户已更新');
+      } else {
+        const item = { id: `t-${Date.now()}`, ...v, createdAt: new Date().toISOString().slice(0, 10) };
+        S.tenants.push(item);
+        H.recordOpLog({ type: 'TENANT_CREATE', action: '新增租户', targetType: 'TENANT', targetId: item.id, reason: `创建租户 ${item.code}` });
+        window.showToast('租户创建成功');
+      }
+      window.render();
+    }
+  });
+  const apply = () => { ui.code = document.getElementById('ten-f-code').value.trim(); ui.name = document.getElementById('ten-f-name').value.trim(); ui.domain = document.getElementById('ten-f-domain').value.trim(); ui.status = document.getElementById('ten-f-status').value; window.render(); };
+  document.getElementById('btn-ten-search')?.addEventListener('click', apply);
+  document.getElementById('ten-f-status')?.addEventListener('change', apply);
+  document.getElementById('btn-ten-reset')?.addEventListener('click', () => { Object.assign(ui, { code: '', name: '', domain: '', status: '' }); window.render(); });
+  document.getElementById('btn-ten-create')?.addEventListener('click', () => openModal(null));
+  document.getElementById('ten-tbody')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-ten-act]'); if (!btn) return;
+    const act = btn.getAttribute('data-ten-act'), t = S.tenants.find(x => x.id === btn.getAttribute('data-id')); if (!t) return;
+    if (act === 'edit') openModal(t);
+    else if (act === 'detail') window.openDetailDrawer(`租户详情 · ${t.name}`, [['租户编码', t.code], ['租户名称', t.name], ['访问域名', t.domain], ['默认管理员', t.adminAccount], ['创建时间', t.createdAt], ['状态', t.status], ['备注', t.note]]);
+    else if (act === 'status') {
+      const next = t.status === '已启用' ? '已停用' : '已启用';
+      H.openConfirmWithReason({
+        title: `${next === '已停用' ? '停用' : '启用'}租户 · ${t.name}`,
+        description: `二次确认：将租户「${t.name} (${t.code})」状态变更为「${next}」？`,
+        onConfirm: (reason) => { t.status = next; H.recordOpLog({ type: 'TENANT_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}租户`, targetType: 'TENANT', targetId: t.id, reason }); window.render(); window.showToast(`租户已${next}`); }
+      });
+    }
+  });
+};
+
+// ============================================================================
+// 1. 监管区划 (/iam/regions) — 新增「层级设置」+ 按钮改为「新增区划」
 // ============================================================================
 window.renderRegionsPage = function () {
   const S = window.DIR_STORE, H = window.DIR_HELPERS, ui = S.ui.regions;
+  const activeLevels = S.regionLevels.filter(l => l.status === '已启用').sort((a, b) => a.order - b.order);
   const filtered = S.regions.filter(r =>
     (!ui.name || r.name.toLowerCase().includes(ui.name.toLowerCase())) &&
     (!ui.code || r.code.toLowerCase().includes(ui.code.toLowerCase())) &&
-    (!ui.level || r.level === ui.level) &&
+    (!ui.levelCode || r.levelCode === ui.levelCode) &&
     (!ui.status || r.status === ui.status)
   );
   const rows = H.flattenTree(H.buildTree(filtered), ui.collapsed);
@@ -239,63 +433,126 @@ window.renderRegionsPage = function () {
   return `
     <div class="page-header-row">
       <h2 class="page-header-title">监管区划</h2>
-      <button class="ant-btn ant-btn-primary" id="btn-reg-create">+ 新增顶级区划</button>
-    </div>
-    <div class="filter-bar">
-      <div class="filter-group">
-        <input class="ant-input" id="reg-f-name" style="width:150px;" placeholder="区划名称" value="${ui.name.replace(/"/g, '&quot;')}" />
-        <input class="ant-input" id="reg-f-code" style="width:140px;" placeholder="区划编码" value="${ui.code.replace(/"/g, '&quot;')}" />
-        <select class="ant-select" id="reg-f-level"><option value="">全部层级</option>${['省级', '市级', '区县级', '街道', '自定义网格'].map(l => `<option value="${l}" ${ui.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        <select class="ant-select" id="reg-f-status"><option value="">全部状态</option><option value="已启用" ${ui.status === '已启用' ? 'selected' : ''}>已启用</option><option value="已停用" ${ui.status === '已停用' ? 'selected' : ''}>已停用</option></select>
-        <button class="ant-btn ant-btn-primary" id="btn-reg-search">查询</button>
-        <button class="ant-btn" id="btn-reg-reset">重置</button>
+      <div style="display:flex;gap:8px;">
+        <button class="ant-btn" id="btn-reg-levels">⚙ 监管区划层级设置（${activeLevels.length} 级）</button>
+        <button class="ant-btn ant-btn-primary" id="btn-reg-create">+ 新增区划</button>
       </div>
     </div>
+    <div class="filter-bar"><div class="filter-group">
+      <input class="ant-input" id="reg-f-name" style="width:150px;" placeholder="区划名称" value="${ui.name.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="reg-f-code" style="width:140px;" placeholder="区划编码" value="${ui.code.replace(/"/g, '&quot;')}" />
+      <select class="ant-select" id="reg-f-level"><option value="">全部层级</option>${activeLevels.map(l => `<option value="${l.code}" ${ui.levelCode === l.code ? 'selected' : ''}>L${l.order} · ${l.name}</option>`).join('')}</select>
+      <select class="ant-select" id="reg-f-status"><option value="">全部状态</option><option value="已启用" ${ui.status === '已启用' ? 'selected' : ''}>已启用</option><option value="已停用" ${ui.status === '已停用' ? 'selected' : ''}>已停用</option></select>
+      <button class="ant-btn ant-btn-primary" id="btn-reg-search">查询</button>
+      <button class="ant-btn" id="btn-reg-reset">重置</button>
+    </div></div>
     <div class="ant-table-wrap">
       <table class="ant-table">
         <thead><tr><th>区划名称</th><th>区划编码</th><th>层级</th><th>关联组织数</th><th>排序</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="reg-tbody">
-          ${rows.length === 0 ? `<tr><td colspan="7" style="text-align:center;color:#64748B;padding:28px;">暂无匹配区划</td></tr>` : rows.map(({ record: r, depth, hasChildren }) => {
-            const orgCnt = S.orgs.filter(o => o.regionId === r.id).length;
-            return `<tr>
-              <td><div style="display:flex;align-items:center;gap:6px;padding-left:${depth * 20}px;">
-                ${hasChildren ? `<button type="button" class="ant-btn ant-btn-text ant-btn-sm" style="width:20px;height:20px;padding:0;" data-reg-toggle="${r.id}">${ui.collapsed.has(r.id) ? '▸' : '▾'}</button>` : `<span style="display:inline-block;width:20px;"></span>`}
-                <strong>${r.name}</strong>
-              </div></td>
-              <td class="mono">${r.code}</td><td>${r.level}</td><td>${orgCnt}</td><td>${r.sortOrder}</td>
-              <td>${window.STATUS_TAG(r.status)}</td>
-              <td><div class="table-actions">
-                <button class="ant-btn ant-btn-link" data-reg-act="child" data-id="${r.id}">新增下级</button>
-                <button class="ant-btn ant-btn-link" data-reg-act="detail" data-id="${r.id}">详情</button>
-                <button class="ant-btn ant-btn-link" data-reg-act="edit" data-id="${r.id}">编辑</button>
-                <button class="ant-btn ant-btn-link" data-reg-act="status" data-id="${r.id}">${r.status === '已启用' ? '停用' : '启用'}</button>
-                <button class="ant-btn ant-btn-link danger" data-reg-act="delete" data-id="${r.id}">删除</button>
-              </div></td>
-            </tr>`;
-          }).join('')}
+          ${rows.length === 0 ? `<tr><td colspan="7" style="text-align:center;color:#64748B;padding:28px;">暂无匹配区划</td></tr>` : rows.map(({ record: r, depth, hasChildren }) => `<tr>
+            <td><div style="display:flex;align-items:center;gap:6px;padding-left:${depth * 20}px;">
+              ${hasChildren ? `<button type="button" class="ant-btn ant-btn-text ant-btn-sm" style="width:20px;height:20px;padding:0;" data-reg-toggle="${r.id}">${ui.collapsed.has(r.id) ? '▸' : '▾'}</button>` : `<span style="display:inline-block;width:20px;"></span>`}
+              <strong>${r.name}</strong>
+            </div></td>
+            <td class="mono">${r.code}</td><td>${H.levelName(r.levelCode)}</td>
+            <td>${S.orgs.filter(o => o.regionId === r.id).length}</td><td>${r.sortOrder}</td>
+            <td>${window.STATUS_TAG(r.status)}</td>
+            <td><div class="table-actions">
+              <button class="ant-btn ant-btn-link" data-reg-act="child" data-id="${r.id}">新增下级</button>
+              <button class="ant-btn ant-btn-link" data-reg-act="detail" data-id="${r.id}">详情</button>
+              <button class="ant-btn ant-btn-link" data-reg-act="edit" data-id="${r.id}">编辑</button>
+              <button class="ant-btn ant-btn-link" data-reg-act="status" data-id="${r.id}">${r.status === '已启用' ? '停用' : '启用'}</button>
+              <button class="ant-btn ant-btn-link danger" data-reg-act="delete" data-id="${r.id}">删除</button>
+            </div></td>
+          </tr>`).join('')}
         </tbody>
       </table>
-      <div class="table-footer"><span>共 ${rows.length} 个区划</span><span></span></div>
+      <div class="table-footer"><span>共 ${rows.length} 个区划</span><span>当前层级体系：${activeLevels.map(l => `L${l.order}${l.name}`).join(' → ')}</span></div>
     </div>
   `;
 };
 
 window.wireRegionsHandlers = function () {
   const S = window.DIR_STORE, H = window.DIR_HELPERS, ui = S.ui.regions;
+
+  // 监管区划层级设置弹窗（完整 CRUD：新增层级/编辑/启停/删除）
+  const openLevelManager = () => {
+    const levels = S.regionLevels.slice().sort((a, b) => a.order - b.order);
+    const bodyHtml = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:13px;color:#64748B;">定义租户监管区划层级顺序，新增区划时按此层级可选。</span>
+        <button type="button" class="ant-btn ant-btn-primary ant-btn-sm" id="btn-add-reg-level">+ 新增层级</button>
+      </div>
+      <div class="ant-table-wrap">
+        <table class="ant-table">
+          <thead><tr><th>顺序</th><th>层级编码</th><th>层级名称</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="reg-lvl-tbody">
+            ${levels.map(l => `<tr>
+              <td>L${l.order}</td><td class="mono">${l.code}</td><td><strong>${l.name}</strong></td>
+              <td>${window.STATUS_TAG(l.status)}</td>
+              <td><div class="table-actions">
+                <button type="button" class="ant-btn ant-btn-link" data-lvl-act="toggle" data-id="${l.id}">${l.status === '已启用' ? '停用' : '启用'}</button>
+                <button type="button" class="ant-btn ant-btn-link danger" data-lvl-act="delete" data-id="${l.id}">删除</button>
+              </div></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    window.openCustomModal({ title: '监管区划层级设置', bodyHtml, onReady: () => {
+      document.getElementById('btn-add-reg-level')?.addEventListener('click', () => {
+        window.closeCrudModal();
+        window.openRichModal({
+          title: '新增监管区划层级',
+          fields: [
+            { key: 'order', label: '层级顺序（数字）', required: true, defaultValue: String(S.regionLevels.length + 1) },
+            { key: 'code', label: '层级编码', required: true, placeholder: '如 VILLAGE / ZONE' },
+            { key: 'name', label: '层级名称', required: true, placeholder: '如 社区 / 片区' }
+          ],
+          onSubmit: (v) => {
+            if (S.regionLevels.some(x => x.code.toLowerCase() === v.code.toLowerCase())) { window.showToast('层级编码已存在', true); return false; }
+            const item = { id: `lvl-${Date.now()}`, order: Number(v.order) || (S.regionLevels.length + 1), code: v.code.toUpperCase(), name: v.name, status: '已启用' };
+            S.regionLevels.push(item);
+            H.recordOpLog({ type: 'REGION_LEVEL_CREATE', action: '新增区划层级', targetType: 'REGION_LEVEL', targetId: item.id, reason: `新增 L${item.order} ${item.name}` });
+            window.render(); window.showToast('区划层级已新增');
+          }
+        });
+      });
+      document.getElementById('reg-lvl-tbody')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-lvl-act]'); if (!btn) return;
+        const act = btn.getAttribute('data-lvl-act'), id = btn.getAttribute('data-id'), lvl = S.regionLevels.find(x => x.id === id);
+        if (!lvl) return;
+        if (act === 'toggle') {
+          if (lvl.status === '已启用' && S.regions.some(r => r.levelCode === lvl.code)) { window.showToast('无法停用：已有区划使用该层级', true); return; }
+          lvl.status = lvl.status === '已启用' ? '已停用' : '已启用';
+          H.recordOpLog({ type: 'REGION_LEVEL_UPDATE', action: `${lvl.status === '已停用' ? '停用' : '启用'}区划层级`, targetType: 'REGION_LEVEL', targetId: lvl.id, reason: lvl.name });
+          window.render(); openLevelManager();
+        } else if (act === 'delete') {
+          if (S.regions.some(r => r.levelCode === lvl.code)) { window.showToast('无法删除：已有区划引用该层级', true); return; }
+          S.regionLevels = S.regionLevels.filter(x => x.id !== id);
+          H.recordOpLog({ type: 'REGION_LEVEL_DELETE', action: '删除区划层级', targetType: 'REGION_LEVEL', targetId: id, reason: lvl.name });
+          window.render(); openLevelManager();
+        }
+      });
+    }});
+  };
+
   const openModal = (editing, parent) => {
     const parentOpts = [{ value: '', label: '无（顶级区划）' }, ...S.regions.filter(x => !editing || x.id !== editing.id).map(x => ({ value: x.id, label: `${x.name} (${x.code})` }))];
+    const levelOpts = S.regionLevels.filter(l => l.status === '已启用').sort((a, b) => a.order - b.order).map(l => ({ value: l.code, label: `L${l.order} · ${l.name}` }));
     window.openRichModal({
-      title: editing ? `编辑区划 · ${editing.name}` : parent ? `新增下级区划（上级：${parent.name}）` : '新增顶级区划',
+      title: editing ? `编辑区划 · ${editing.name}` : parent ? `新增下级区划（上级：${parent.name}）` : '新增区划',
       fields: [
         { key: 'name', label: '区划名称', required: true },
         { key: 'code', label: '区划编码', required: true },
-        { key: 'level', label: '层级', type: 'select', options: ['省级', '市级', '区县级', '街道', '自定义网格'] },
+        { key: 'levelCode', label: '监管区划层级', type: 'selectObj', required: true, options: levelOpts },
         { key: 'parentId', label: '上级区划', type: 'selectObj', options: parentOpts },
         { key: 'sortOrder', label: '排序号', defaultValue: '10' },
         { key: 'status', label: '状态', type: 'select', options: ['已启用', '已停用'] },
         { key: 'note', label: '备注', type: 'textarea' }
       ],
-      initialValues: editing ? { ...editing, parentId: editing.parentId || '' } : { parentId: parent?.id || '', level: parent ? '区县级' : '省级', status: '已启用' },
+      initialValues: editing ? { ...editing, parentId: editing.parentId || '' } : { parentId: parent?.id || '', levelCode: levelOpts[parent ? 1 : 0]?.value || 'PROVINCE', status: '已启用' },
       onSubmit: (v) => {
         if (S.regions.some(x => x.code.toLowerCase() === v.code.toLowerCase() && (!editing || x.id !== editing.id))) { window.showToast(`区划编码 ${v.code} 已存在`, true); return false; }
         if (editing) {
@@ -312,17 +569,12 @@ window.wireRegionsHandlers = function () {
       }
     });
   };
-  const apply = () => {
-    ui.name = document.getElementById('reg-f-name').value.trim();
-    ui.code = document.getElementById('reg-f-code').value.trim();
-    ui.level = document.getElementById('reg-f-level').value;
-    ui.status = document.getElementById('reg-f-status').value;
-    window.render();
-  };
+  const apply = () => { ui.name = document.getElementById('reg-f-name').value.trim(); ui.code = document.getElementById('reg-f-code').value.trim(); ui.levelCode = document.getElementById('reg-f-level').value; ui.status = document.getElementById('reg-f-status').value; window.render(); };
   document.getElementById('btn-reg-search')?.addEventListener('click', apply);
   document.getElementById('reg-f-level')?.addEventListener('change', apply);
   document.getElementById('reg-f-status')?.addEventListener('change', apply);
-  document.getElementById('btn-reg-reset')?.addEventListener('click', () => { ui.name = ''; ui.code = ''; ui.level = ''; ui.status = ''; window.render(); });
+  document.getElementById('btn-reg-reset')?.addEventListener('click', () => { Object.assign(ui, { name: '', code: '', levelCode: '', status: '' }); window.render(); });
+  document.getElementById('btn-reg-levels')?.addEventListener('click', openLevelManager);
   document.getElementById('btn-reg-create')?.addEventListener('click', () => openModal(null, null));
   document.getElementById('reg-tbody')?.addEventListener('click', (e) => {
     const tog = e.target.closest('[data-reg-toggle]')?.getAttribute('data-reg-toggle');
@@ -332,28 +584,19 @@ window.wireRegionsHandlers = function () {
     if (!r) return;
     if (act === 'child') openModal(null, r);
     else if (act === 'edit') openModal(r, null);
-    else if (act === 'detail') window.openDetailDrawer(`区划详情 · ${r.name}`, [['区划名称', r.name], ['区划编码', r.code], ['层级', r.level], ['上级区划', r.parentId ? H.regionName(r.parentId) : '顶级区划'], ['状态', r.status], ['备注', r.note]]);
+    else if (act === 'detail') window.openDetailDrawer(`区划详情 · ${r.name}`, [['区划名称', r.name], ['区划编码', r.code], ['层级', H.levelName(r.levelCode)], ['上级区划', r.parentId ? H.regionName(r.parentId) : '顶级区划'], ['状态', r.status], ['备注', r.note]]);
     else if (act === 'status') {
       const next = r.status === '已启用' ? '已停用' : '已启用';
-      H.openConfirmWithReason({
-        title: `${next === '已停用' ? '停用' : '启用'}区划 · ${r.name}`,
-        description: `确认将区划「${r.name} (${r.code})」状态变更为「${next}」？`,
-        onConfirm: (reason) => { r.status = next; H.recordOpLog({ type: 'REGION_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}区划`, targetType: 'REGION', targetId: r.id, reason }); window.render(); window.showToast(`区划已${next}`); }
-      });
+      H.openConfirmWithReason({ title: `${next === '已停用' ? '停用' : '启用'}区划 · ${r.name}`, description: `二次确认：将区划「${r.name}」变更为「${next}」？`, onConfirm: (reason) => { r.status = next; H.recordOpLog({ type: 'REGION_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}区划`, targetType: 'REGION', targetId: r.id, reason }); window.render(); window.showToast(`区划已${next}`); } });
     } else if (act === 'delete') {
-      if (S.regions.some(x => x.parentId === id)) { window.showToast('无法删除：存在下级区划', true); return; }
-      if (S.orgs.some(o => o.regionId === id)) { window.showToast('无法删除：仍有组织绑定此区划', true); return; }
-      H.openConfirmWithReason({
-        title: `删除区划 · ${r.name}`,
-        description: `确认删除区划「${r.name} (${r.code})」？`,
-        onConfirm: (reason) => { S.regions = S.regions.filter(x => x.id !== id); H.recordOpLog({ type: 'REGION_DELETE', action: '删除区划', targetType: 'REGION', targetId: id, reason }); window.render(); window.showToast('区划已删除'); }
-      });
+      if (S.regions.some(x => x.parentId === id) || S.orgs.some(o => o.regionId === id)) { window.showToast('无法删除：存在下级区划或绑定组织', true); return; }
+      H.openConfirmWithReason({ title: `删除区划 · ${r.name}`, description: `二次确认：删除区划「${r.name}」？`, onConfirm: (reason) => { S.regions = S.regions.filter(x => x.id !== id); H.recordOpLog({ type: 'REGION_DELETE', action: '删除区划', targetType: 'REGION', targetId: id, reason }); window.render(); window.showToast('区划已删除'); } });
     }
   });
 };
 
 // ============================================================================
-// 2. 组织管理 (/iam/organizations) — 独立单字段筛选 + 管辖区划 + 法人/信用代码
+// 2. 组织管理 (/iam/organizations) — 按钮「新增组织」，无生效/失效时间，含联系人/电话/地址
 // ============================================================================
 window.renderOrganizationsPage = function () {
   const S = window.DIR_STORE, H = window.DIR_HELPERS, ui = S.ui.orgs;
@@ -369,51 +612,42 @@ window.renderOrganizationsPage = function () {
   const rows = H.flattenTree(H.buildTree(filtered), ui.collapsed);
 
   return `
-    <div class="page-header-row">
-      <h2 class="page-header-title">组织管理</h2>
-      <button class="ant-btn ant-btn-primary" id="btn-org-create">+ 新增顶级组织</button>
-    </div>
-    <div class="filter-bar">
-      <div class="filter-group">
-        <input class="ant-input" id="org-f-name" style="width:140px;" placeholder="组织名称" value="${ui.name.replace(/"/g, '&quot;')}" />
-        <input class="ant-input" id="org-f-code" style="width:130px;" placeholder="组织编码" value="${ui.code.replace(/"/g, '&quot;')}" />
-        <input class="ant-input" id="org-f-legal" style="width:110px;" placeholder="法定代表人" value="${ui.legalRep.replace(/"/g, '&quot;')}" />
-        <input class="ant-input" id="org-f-credit" style="width:165px;" placeholder="统一社会信用代码" value="${ui.creditCode.replace(/"/g, '&quot;')}" />
-        <select class="ant-select" id="org-f-type"><option value="">全部类型</option>${['集团总部', '子公司', '分公司', '控股企业'].map(t => `<option value="${t}" ${ui.orgType === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
-        <select class="ant-select" id="org-f-region"><option value="">全部区划</option>${S.regions.map(r => `<option value="${r.id}" ${ui.regionId === r.id ? 'selected' : ''}>${r.name}</option>`).join('')}</select>
-        <select class="ant-select" id="org-f-status"><option value="">全部状态</option><option value="已启用" ${ui.status === '已启用' ? 'selected' : ''}>已启用</option><option value="已停用" ${ui.status === '已停用' ? 'selected' : ''}>已停用</option></select>
-        <button class="ant-btn ant-btn-primary" id="btn-org-search">查询</button>
-        <button class="ant-btn" id="btn-org-reset">重置</button>
-      </div>
-    </div>
+    <div class="page-header-row"><h2 class="page-header-title">组织管理</h2><button class="ant-btn ant-btn-primary" id="btn-org-create">+ 新增组织</button></div>
+    <div class="filter-bar"><div class="filter-group">
+      <input class="ant-input" id="org-f-name" style="width:135px;" placeholder="组织名称" value="${ui.name.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="org-f-code" style="width:125px;" placeholder="组织编码" value="${ui.code.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="org-f-legal" style="width:105px;" placeholder="法定代表人" value="${ui.legalRep.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="org-f-credit" style="width:160px;" placeholder="统一社会信用代码" value="${ui.creditCode.replace(/"/g, '&quot;')}" />
+      <select class="ant-select" id="org-f-type"><option value="">全部类型</option>${['集团总部', '子公司', '分公司', '控股企业'].map(t => `<option value="${t}" ${ui.orgType === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <select class="ant-select" id="org-f-region"><option value="">全部区划</option>${S.regions.map(r => `<option value="${r.id}" ${ui.regionId === r.id ? 'selected' : ''}>${r.name}</option>`).join('')}</select>
+      <select class="ant-select" id="org-f-status"><option value="">全部状态</option><option value="已启用" ${ui.status === '已启用' ? 'selected' : ''}>已启用</option><option value="已停用" ${ui.status === '已停用' ? 'selected' : ''}>已停用</option></select>
+      <button class="ant-btn ant-btn-primary" id="btn-org-search">查询</button>
+      <button class="ant-btn" id="btn-org-reset">重置</button>
+    </div></div>
     <div class="ant-table-wrap">
       <table class="ant-table">
         <thead><tr>
           <th>组织名称</th><th>组织编码</th><th>类型</th><th>管辖区划</th><th>法定代表人</th><th>统一社会信用代码</th>
-          <th>部门 / 职员</th><th>状态</th><th>操作</th>
+          <th>联系人 / 电话</th><th>状态</th><th>操作</th>
         </tr></thead>
         <tbody id="org-tbody">
-          ${rows.length === 0 ? `<tr><td colspan="9" style="text-align:center;color:#64748B;padding:28px;">暂无匹配组织</td></tr>` : rows.map(({ record: o, depth, hasChildren }) => {
-            const deptCnt = S.depts.filter(d => d.orgId === o.id).length;
-            const staffCnt = S.staffs.filter(st => st.orgId === o.id && st.status !== '已离职归档').length;
-            return `<tr>
-              <td><div style="display:flex;align-items:center;gap:6px;padding-left:${depth * 20}px;">
-                ${hasChildren ? `<button type="button" class="ant-btn ant-btn-text ant-btn-sm" style="width:20px;height:20px;padding:0;" data-org-toggle="${o.id}">${ui.collapsed.has(o.id) ? '▸' : '▾'}</button>` : `<span style="display:inline-block;width:20px;"></span>`}
-                <strong>${o.name}</strong>
-              </div></td>
-              <td class="mono">${o.code}</td><td>${o.orgType}</td><td>${H.regionName(o.regionId)}</td>
-              <td>${o.legalRep || '—'}</td><td class="mono">${o.creditCode || '—'}</td>
-              <td>${deptCnt} 部门 · ${staffCnt} 人</td>
-              <td>${window.STATUS_TAG(o.status)}</td>
-              <td><div class="table-actions">
-                <button class="ant-btn ant-btn-link" data-org-act="child" data-id="${o.id}">新增下级</button>
-                <button class="ant-btn ant-btn-link" data-org-act="detail" data-id="${o.id}">详情</button>
-                <button class="ant-btn ant-btn-link" data-org-act="edit" data-id="${o.id}">编辑</button>
-                <button class="ant-btn ant-btn-link" data-org-act="status" data-id="${o.id}">${o.status === '已启用' ? '停用' : '启用'}</button>
-                <button class="ant-btn ant-btn-link danger" data-org-act="delete" data-id="${o.id}">删除</button>
-              </div></td>
-            </tr>`;
-          }).join('')}
+          ${rows.length === 0 ? `<tr><td colspan="9" style="text-align:center;color:#64748B;padding:28px;">暂无匹配组织</td></tr>` : rows.map(({ record: o, depth, hasChildren }) => `<tr>
+            <td><div style="display:flex;align-items:center;gap:6px;padding-left:${depth * 20}px;">
+              ${hasChildren ? `<button type="button" class="ant-btn ant-btn-text ant-btn-sm" style="width:20px;height:20px;padding:0;" data-org-toggle="${o.id}">${ui.collapsed.has(o.id) ? '▸' : '▾'}</button>` : `<span style="display:inline-block;width:20px;"></span>`}
+              <strong>${o.name}</strong>
+            </div></td>
+            <td class="mono">${o.code}</td><td>${o.orgType}</td><td>${H.regionName(o.regionId)}</td>
+            <td>${o.legalRep || '—'}</td><td class="mono">${o.creditCode || '—'}</td>
+            <td><div>${o.contactName || '—'}</div><div class="mono" style="color:#64748B;">${o.contactPhone || '—'}</div></td>
+            <td>${window.STATUS_TAG(o.status)}</td>
+            <td><div class="table-actions">
+              <button class="ant-btn ant-btn-link" data-org-act="child" data-id="${o.id}">新增下级</button>
+              <button class="ant-btn ant-btn-link" data-org-act="detail" data-id="${o.id}">详情</button>
+              <button class="ant-btn ant-btn-link" data-org-act="edit" data-id="${o.id}">编辑</button>
+              <button class="ant-btn ant-btn-link" data-org-act="status" data-id="${o.id}">${o.status === '已启用' ? '停用' : '启用'}</button>
+              <button class="ant-btn ant-btn-link danger" data-org-act="delete" data-id="${o.id}">删除</button>
+            </div></td>
+          </tr>`).join('')}
         </tbody>
       </table>
       <div class="table-footer"><span>共 ${rows.length} 个组织</span><span></span></div>
@@ -427,7 +661,7 @@ window.wireOrganizationsHandlers = function () {
     const parentOpts = [{ value: '', label: '无（顶级组织）' }, ...S.orgs.filter(x => !editing || x.id !== editing.id).map(x => ({ value: x.id, label: `${x.name} (${x.code})` }))];
     const regionOpts = [{ value: '', label: '暂不绑定区划' }, ...S.regions.map(r => ({ value: r.id, label: `${r.name} (${r.code})` }))];
     window.openRichModal({
-      title: editing ? `编辑组织 · ${editing.name}` : parentOrg ? `新增下级组织（上级：${parentOrg.name}）` : '新增顶级组织',
+      title: editing ? `编辑组织 · ${editing.name}` : parentOrg ? `新增下级组织（上级：${parentOrg.name}）` : '新增组织',
       fields: [
         { key: 'name', label: '组织名称', required: true },
         { key: 'code', label: '组织编码', required: true },
@@ -436,11 +670,10 @@ window.wireOrganizationsHandlers = function () {
         { key: 'regionId', label: '管辖区划', type: 'selectObj', options: regionOpts },
         { key: 'legalRep', label: '法定代表人', required: true },
         { key: 'creditCode', label: '统一社会信用代码', required: true, placeholder: '18 位统一社会信用代码' },
-        { key: 'phone', label: '联系电话' },
-        { key: 'address', label: '注册地址' },
+        { key: 'contactName', label: '联系人', required: true },
+        { key: 'contactPhone', label: '联系电话', required: true },
+        { key: 'address', label: '地址', required: true },
         { key: 'sortOrder', label: '排序号', defaultValue: '10' },
-        { key: 'validFrom', label: '生效日期', defaultValue: '2026-12-11' },
-        { key: 'validTo', label: '失效日期', defaultValue: '长期有效' },
         { key: 'status', label: '状态', type: 'select', options: ['已启用', '已停用'] },
         { key: 'note', label: '备注', type: 'textarea' }
       ],
@@ -462,16 +695,7 @@ window.wireOrganizationsHandlers = function () {
       }
     });
   };
-  const apply = () => {
-    ui.name = document.getElementById('org-f-name').value.trim();
-    ui.code = document.getElementById('org-f-code').value.trim();
-    ui.legalRep = document.getElementById('org-f-legal').value.trim();
-    ui.creditCode = document.getElementById('org-f-credit').value.trim();
-    ui.orgType = document.getElementById('org-f-type').value;
-    ui.regionId = document.getElementById('org-f-region').value;
-    ui.status = document.getElementById('org-f-status').value;
-    window.render();
-  };
+  const apply = () => { Object.assign(ui, { name: document.getElementById('org-f-name').value.trim(), code: document.getElementById('org-f-code').value.trim(), legalRep: document.getElementById('org-f-legal').value.trim(), creditCode: document.getElementById('org-f-credit').value.trim(), orgType: document.getElementById('org-f-type').value, regionId: document.getElementById('org-f-region').value, status: document.getElementById('org-f-status').value }); window.render(); };
   document.getElementById('btn-org-search')?.addEventListener('click', apply);
   ['org-f-type', 'org-f-region', 'org-f-status'].forEach(id => document.getElementById(id)?.addEventListener('change', apply));
   document.getElementById('btn-org-reset')?.addEventListener('click', () => { Object.assign(ui, { name: '', code: '', legalRep: '', creditCode: '', orgType: '', regionId: '', status: '' }); window.render(); });
@@ -484,27 +708,19 @@ window.wireOrganizationsHandlers = function () {
     if (!org) return;
     if (act === 'child') openOrgModal(null, org);
     else if (act === 'edit') openOrgModal(org, null);
-    else if (act === 'detail') window.openDetailDrawer(`组织详情 · ${org.name}`, [['组织名称', org.name], ['组织编码', org.code], ['组织类型', org.orgType], ['上级组织', org.parentId ? H.orgName(org.parentId) : '顶级组织'], ['管辖区划', H.regionName(org.regionId)], ['法定代表人', org.legalRep], ['统一社会信用代码', org.creditCode], ['联系电话', org.phone], ['注册地址', org.address], ['生效 / 失效', `${org.validFrom} ~ ${org.validTo}`], ['状态 / 版本', `${org.status} · v${org.version}`], ['备注', org.note]]);
+    else if (act === 'detail') window.openDetailDrawer(`组织详情 · ${org.name}`, [['组织名称', org.name], ['组织编码', org.code], ['组织类型', org.orgType], ['上级组织', org.parentId ? H.orgName(org.parentId) : '顶级组织'], ['管辖区划', H.regionName(org.regionId)], ['法定代表人', org.legalRep], ['统一社会信用代码', org.creditCode], ['联系人', org.contactName], ['联系电话', org.contactPhone], ['地址', org.address], ['状态 / 版本', `${org.status} · v${org.version}`], ['备注', org.note]]);
     else if (act === 'status') {
       const next = org.status === '已启用' ? '已停用' : '已启用';
-      H.openConfirmWithReason({
-        title: `${next === '已停用' ? '停用' : '启用'}组织 · ${org.name}`,
-        description: `确认将组织「${org.name}」变更为「${next}」？`,
-        onConfirm: (reason) => { org.status = next; org.version += 1; H.recordOpLog({ type: 'ORG_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}组织`, targetType: 'ORG', targetId: org.id, reason }); window.render(); window.showToast(`组织已${next}`); }
-      });
+      H.openConfirmWithReason({ title: `${next === '已停用' ? '停用' : '启用'}组织 · ${org.name}`, description: `二次确认：将组织「${org.name}」变更为「${next}」？`, onConfirm: (reason) => { org.status = next; org.version += 1; H.recordOpLog({ type: 'ORG_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}组织`, targetType: 'ORG', targetId: org.id, reason }); window.render(); window.showToast(`组织已${next}`); } });
     } else if (act === 'delete') {
       if (S.orgs.some(x => x.parentId === id) || S.depts.some(d => d.orgId === id) || S.staffs.some(st => st.orgId === id)) { window.showToast('无法删除：该组织仍存在下级组织、部门或职员', true); return; }
-      H.openConfirmWithReason({
-        title: `删除组织 · ${org.name}`,
-        description: `确认删除组织「${org.name} (${org.code})」？`,
-        onConfirm: (reason) => { S.orgs = S.orgs.filter(x => x.id !== id); H.recordOpLog({ type: 'ORG_DELETE', action: '删除组织', targetType: 'ORG', targetId: id, reason }); window.render(); window.showToast('组织已删除'); }
-      });
+      H.openConfirmWithReason({ title: `删除组织 · ${org.name}`, description: `二次确认：删除组织「${org.name}」？`, onConfirm: (reason) => { S.orgs = S.orgs.filter(x => x.id !== id); H.recordOpLog({ type: 'ORG_DELETE', action: '删除组织', targetType: 'ORG', targetId: id, reason }); window.render(); window.showToast('组织已删除'); } });
     }
   });
 };
 
 // ============================================================================
-// 3. 部门管理 (/iam/departments) — 左组织树 + 单字段筛选
+// 3. 部门管理 (/iam/departments) — 移除成本中心与生效日期
 // ============================================================================
 window.selectDeptOrg = function (orgId) { window.DIR_STORE.ui.depts.selectedOrgId = orgId; window.render(); };
 
@@ -513,10 +729,8 @@ window.renderDepartmentsPage = function () {
   const orgTree = H.buildTree(S.orgs);
   const renderOrgNodes = (nodes, depth) => nodes.map(n => `
     <button type="button" class="dir-tree-node ${ui.selectedOrgId === n.record.id ? 'active' : ''}" style="padding-left:${10 + depth * 14}px;" onclick="selectDeptOrg('${n.record.id}')">
-      <span class="dir-tree-label">🏢 ${n.record.name}</span>
-      <span class="dir-tree-count">${S.depts.filter(d => d.orgId === n.record.id).length}</span>
-    </button>
-    ${renderOrgNodes(n.children, depth + 1)}
+      <span class="dir-tree-label">🏢 ${n.record.name}</span><span class="dir-tree-count">${S.depts.filter(d => d.orgId === n.record.id).length}</span>
+    </button>${renderOrgNodes(n.children, depth + 1)}
   `).join('');
 
   const filtered = S.depts.filter(d =>
@@ -549,7 +763,7 @@ window.renderDepartmentsPage = function () {
         </div></div>
         <div class="ant-table-wrap">
           <table class="ant-table">
-            <thead><tr><th>部门名称</th><th>部门编码</th><th>所属组织</th><th>负责人</th><th>成本中心</th><th>职员数</th><th>状态</th><th>操作</th></tr></thead>
+            <thead><tr><th>部门名称</th><th>部门编码</th><th>所属组织</th><th>负责人</th><th>联系电话</th><th>职员数</th><th>状态</th><th>操作</th></tr></thead>
             <tbody id="dept-tbody">
               ${rows.length === 0 ? `<tr><td colspan="8" style="text-align:center;color:#64748B;padding:28px;">暂无匹配部门</td></tr>` : rows.map(({ record: d, depth, hasChildren }) => {
                 const cnt = S.staffs.filter(st => (st.deptId === d.id || (st.extraDeptIds || []).includes(d.id)) && st.status !== '已离职归档').length;
@@ -558,7 +772,7 @@ window.renderDepartmentsPage = function () {
                     ${hasChildren ? `<button type="button" class="ant-btn ant-btn-text ant-btn-sm" style="width:20px;height:20px;padding:0;" data-dept-toggle="${d.id}">${ui.collapsed.has(d.id) ? '▸' : '▾'}</button>` : `<span style="display:inline-block;width:20px;"></span>`}
                     <strong>${d.name}</strong>
                   </div></td>
-                  <td class="mono">${d.code}</td><td>${H.orgName(d.orgId)}</td><td>${d.leader || '—'}</td><td class="mono">${d.costCenter || '—'}</td>
+                  <td class="mono">${d.code}</td><td>${H.orgName(d.orgId)}</td><td>${d.leader || '—'}</td><td class="mono">${d.phone || '—'}</td>
                   <td>${cnt} 人</td><td>${window.STATUS_TAG(d.status)}</td>
                   <td><div class="table-actions">
                     <button class="ant-btn ant-btn-link" data-dept-act="child" data-id="${d.id}">新增子部门</button>
@@ -592,10 +806,8 @@ window.wireDepartmentsHandlers = function () {
         { key: 'name', label: '部门名称', required: true },
         { key: 'code', label: '部门编码', required: true },
         { key: 'leader', label: '部门负责人' },
-        { key: 'phone', label: '部门电话' },
-        { key: 'costCenter', label: '成本中心编码' },
+        { key: 'phone', label: '联系电话' },
         { key: 'sortOrder', label: '排序号', defaultValue: '10' },
-        { key: 'validFrom', label: '生效日期', defaultValue: '2026-12-11' },
         { key: 'status', label: '状态', type: 'select', options: ['已启用', '已停用'] },
         { key: 'note', label: '备注', type: 'textarea' }
       ],
@@ -617,7 +829,7 @@ window.wireDepartmentsHandlers = function () {
       }
     });
   };
-  const apply = () => { ui.name = document.getElementById('dept-f-name').value.trim(); ui.code = document.getElementById('dept-f-code').value.trim(); ui.leader = document.getElementById('dept-f-leader').value.trim(); ui.status = document.getElementById('dept-f-status').value; window.render(); };
+  const apply = () => { Object.assign(ui, { name: document.getElementById('dept-f-name').value.trim(), code: document.getElementById('dept-f-code').value.trim(), leader: document.getElementById('dept-f-leader').value.trim(), status: document.getElementById('dept-f-status').value }); window.render(); };
   document.getElementById('btn-dept-search')?.addEventListener('click', apply);
   document.getElementById('dept-f-status')?.addEventListener('change', apply);
   document.getElementById('btn-dept-reset')?.addEventListener('click', () => { Object.assign(ui, { name: '', code: '', leader: '', status: '' }); window.render(); });
@@ -630,27 +842,19 @@ window.wireDepartmentsHandlers = function () {
     if (!d) return;
     if (act === 'child') openDeptModal(null, d);
     else if (act === 'edit') openDeptModal(d, null);
-    else if (act === 'detail') window.openDetailDrawer(`部门详情 · ${d.name}`, [['部门名称', d.name], ['部门编码', d.code], ['所属组织', H.orgName(d.orgId)], ['上级部门', d.parentId ? H.deptName(d.parentId) : '一级部门'], ['部门负责人', d.leader], ['电话', d.phone], ['成本中心', d.costCenter], ['状态 / 版本', `${d.status} · v${d.version}`], ['备注', d.note]]);
+    else if (act === 'detail') window.openDetailDrawer(`部门详情 · ${d.name}`, [['部门名称', d.name], ['部门编码', d.code], ['所属组织', H.orgName(d.orgId)], ['上级部门', d.parentId ? H.deptName(d.parentId) : '一级部门'], ['部门负责人', d.leader], ['联系电话', d.phone], ['状态 / 版本', `${d.status} · v${d.version}`], ['备注', d.note]]);
     else if (act === 'status') {
       const next = d.status === '已启用' ? '已停用' : '已启用';
-      H.openConfirmWithReason({
-        title: `${next === '已停用' ? '停用' : '启用'}部门 · ${d.name}`,
-        description: `确认将部门「${d.name}」变更为「${next}」？`,
-        onConfirm: (reason) => { d.status = next; d.version += 1; H.recordOpLog({ type: 'DEPT_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}部门`, targetType: 'DEPT', targetId: d.id, reason }); window.render(); window.showToast(`部门已${next}`); }
-      });
+      H.openConfirmWithReason({ title: `${next === '已停用' ? '停用' : '启用'}部门 · ${d.name}`, description: `二次确认：将部门「${d.name}」变更为「${next}」？`, onConfirm: (reason) => { d.status = next; d.version += 1; H.recordOpLog({ type: 'DEPT_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}部门`, targetType: 'DEPT', targetId: d.id, reason }); window.render(); window.showToast(`部门已${next}`); } });
     } else if (act === 'delete') {
       if (S.depts.some(x => x.parentId === id) || S.positions.some(p => p.deptId === id) || S.staffs.some(st => st.deptId === id || (st.extraDeptIds || []).includes(id))) { window.showToast('无法删除：存在子部门、岗位或关联职员', true); return; }
-      H.openConfirmWithReason({
-        title: `删除部门 · ${d.name}`,
-        description: `确认删除部门「${d.name} (${d.code})」？`,
-        onConfirm: (reason) => { S.depts = S.depts.filter(x => x.id !== id); H.recordOpLog({ type: 'DEPT_DELETE', action: '删除部门', targetType: 'DEPT', targetId: id, reason }); window.render(); window.showToast('部门已删除'); }
-      });
+      H.openConfirmWithReason({ title: `删除部门 · ${d.name}`, description: `二次确认：删除部门「${d.name}」？`, onConfirm: (reason) => { S.depts = S.depts.filter(x => x.id !== id); H.recordOpLog({ type: 'DEPT_DELETE', action: '删除部门', targetType: 'DEPT', targetId: id, reason }); window.render(); window.showToast('部门已删除'); } });
     }
   });
 };
 
 // ============================================================================
-// 4. 岗位管理 (/iam/positions) — 左组织部门树 + 单字段筛选
+// 4. 岗位管理 (/iam/positions) — 基本序列(P1-P9) / 管理序列(M1-M9, P6起) + 停用人数校验
 // ============================================================================
 window.selectPosTree = function (key) { window.DIR_STORE.ui.positions.treeKey = key; window.render(); };
 
@@ -662,12 +866,13 @@ window.renderPositionsPage = function () {
     (!orgSet || orgSet.has(p.orgId)) && (!deptSet || deptSet.has(p.deptId)) &&
     (!ui.name || p.name.toLowerCase().includes(ui.name.toLowerCase())) &&
     (!ui.code || p.code.toLowerCase().includes(ui.code.toLowerCase())) &&
-    (!ui.series || p.series === ui.series) && (!ui.status || p.status === ui.status)
+    (!ui.series || p.series === ui.series) && (!ui.rank || p.rank === ui.rank) && (!ui.status || p.status === ui.status)
   );
   const treeHtml = H.renderOrgDeptSidebar({
     treeKey: ui.treeKey, allLabel: '全部岗位', onSelectName: 'selectPosTree',
     countFn: (kind, id) => kind === 'all' ? S.positions.length : kind === 'org' ? S.positions.filter(p => H.descendantOrgIds(id).has(p.orgId)).length : S.positions.filter(p => H.descendantDeptIds(id).has(p.deptId)).length
   });
+  const allRanks = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
 
   return `
     <div class="page-header-row"><h2 class="page-header-title">岗位管理</h2><button class="ant-btn ant-btn-primary" id="btn-pos-create">+ 新增岗位</button></div>
@@ -675,22 +880,23 @@ window.renderPositionsPage = function () {
       ${treeHtml}
       <div class="dir-main-pane">
         <div class="filter-bar"><div class="filter-group">
-          <input class="ant-input" id="pos-f-name" style="width:140px;" placeholder="岗位名称" value="${ui.name.replace(/"/g, '&quot;')}" />
-          <input class="ant-input" id="pos-f-code" style="width:130px;" placeholder="岗位编码" value="${ui.code.replace(/"/g, '&quot;')}" />
-          <select class="ant-select" id="pos-f-series"><option value="">全部序列</option>${['技术序列', '安全序列', '产品序列', '管理序列', '职能序列'].map(s => `<option value="${s}" ${ui.series === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+          <input class="ant-input" id="pos-f-name" style="width:135px;" placeholder="岗位名称" value="${ui.name.replace(/"/g, '&quot;')}" />
+          <input class="ant-input" id="pos-f-code" style="width:125px;" placeholder="岗位编码" value="${ui.code.replace(/"/g, '&quot;')}" />
+          <select class="ant-select" id="pos-f-series"><option value="">全部序列</option><option value="基本序列" ${ui.series === '基本序列' ? 'selected' : ''}>基本序列 (P1-P9)</option><option value="管理序列" ${ui.series === '管理序列' ? 'selected' : ''}>管理序列 (M1-M9)</option></select>
+          <select class="ant-select" id="pos-f-rank"><option value="">全部职级</option>${allRanks.map(r => `<option value="${r}" ${ui.rank === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
           <select class="ant-select" id="pos-f-status"><option value="">全部状态</option><option value="已启用" ${ui.status === '已启用' ? 'selected' : ''}>已启用</option><option value="已停用" ${ui.status === '已停用' ? 'selected' : ''}>已停用</option></select>
           <button class="ant-btn ant-btn-primary" id="btn-pos-search">查询</button>
           <button class="ant-btn" id="btn-pos-reset">重置</button>
         </div></div>
         <div class="ant-table-wrap">
           <table class="ant-table">
-            <thead><tr><th>岗位名称</th><th>岗位编码</th><th>所属组织</th><th>所属部门</th><th>岗位序列</th><th>职级范围</th><th>在岗职员</th><th>状态</th><th>操作</th></tr></thead>
+            <thead><tr><th>岗位名称</th><th>岗位编码</th><th>所属组织</th><th>所属部门</th><th>岗位序列</th><th>职级</th><th>在岗职员</th><th>状态</th><th>操作</th></tr></thead>
             <tbody id="pos-tbody">
               ${filtered.length === 0 ? `<tr><td colspan="9" style="text-align:center;color:#64748B;padding:28px;">暂无匹配岗位</td></tr>` : filtered.map(p => {
                 const cnt = S.staffs.filter(st => (st.positionId === p.id || (st.extraPositionIds || []).includes(p.id)) && st.status !== '已离职归档').length;
                 return `<tr>
                   <td><strong>${p.name}</strong></td><td class="mono">${p.code}</td><td>${H.orgName(p.orgId)}</td><td>${H.deptName(p.deptId)}</td>
-                  <td>${p.series}</td><td class="mono">${p.levelRange || '—'}</td><td>${cnt} 人</td><td>${window.STATUS_TAG(p.status)}</td>
+                  <td>${p.series}</td><td><span class="ant-tag ant-tag-processing">${p.rank}</span></td><td>${cnt} 人</td><td>${window.STATUS_TAG(p.status)}</td>
                   <td><div class="table-actions">
                     <button class="ant-btn ant-btn-link" data-pos-act="detail" data-id="${p.id}">详情</button>
                     <button class="ant-btn ant-btn-link" data-pos-act="edit" data-id="${p.id}">编辑</button>
@@ -701,7 +907,7 @@ window.renderPositionsPage = function () {
               }).join('')}
             </tbody>
           </table>
-          <div class="table-footer"><span>共 ${filtered.length} 个岗位</span><span></span></div>
+          <div class="table-footer"><span>共 ${filtered.length} 个岗位</span><span>基本序列 P1–P9，P6 起转入管理序列 M1–M9</span></div>
         </div>
       </div>
     </div>
@@ -713,6 +919,7 @@ window.wirePositionsHandlers = function () {
   const openPosModal = (editing) => {
     const selDept = ui.treeKey.startsWith('dept:') ? S.depts.find(d => d.id === ui.treeKey.slice(5)) : null;
     const defaultOrgId = editing?.orgId || selDept?.orgId || (ui.treeKey.startsWith('org:') ? ui.treeKey.slice(4) : S.orgs[0]?.id || '');
+    const defaultSeries = editing?.series || '基本序列';
     const orgOpts = S.orgs.map(o => ({ value: o.id, label: `${o.name} (${o.code})` }));
     const deptOpts = (orgId) => S.depts.filter(d => d.orgId === orgId).map(d => ({ value: d.id, label: `${d.name} (${d.code})` }));
     window.openRichModal({
@@ -722,15 +929,17 @@ window.wirePositionsHandlers = function () {
         { key: 'deptId', label: '所属部门', type: 'selectObj', required: true, options: deptOpts(defaultOrgId) },
         { key: 'name', label: '岗位名称', required: true },
         { key: 'code', label: '岗位编码', required: true },
-        { key: 'series', label: '岗位序列', type: 'select', options: ['技术序列', '安全序列', '产品序列', '管理序列', '职能序列'] },
-        { key: 'levelRange', label: '职级范围', placeholder: '如 P6-P8' },
+        { key: 'series', label: '岗位序列', type: 'select', required: true, options: ['基本序列', '管理序列'] },
+        { key: 'rank', label: '职级（基本 P1-P9 / 管理 M1-M9）', type: 'selectObj', required: true, options: H.rankOptions(defaultSeries) },
         { key: 'sortOrder', label: '排序号', defaultValue: '10' },
-        { key: 'validFrom', label: '生效日期', defaultValue: '2026-12-11' },
         { key: 'status', label: '状态', type: 'select', options: ['已启用', '已停用'] },
         { key: 'note', label: '岗位说明', type: 'textarea' }
       ],
-      initialValues: editing ? { ...editing } : { orgId: defaultOrgId, deptId: selDept?.id || deptOpts(defaultOrgId)[0]?.value || '', series: '技术序列', status: '已启用' },
-      onFieldChange: (k, val) => { if (k === 'orgId') { const s = document.getElementById('crud-f-deptId'); if (s) s.innerHTML = deptOpts(val).map(o => `<option value="${o.value}">${o.label}</option>`).join(''); } },
+      initialValues: editing ? { ...editing } : { orgId: defaultOrgId, deptId: selDept?.id || deptOpts(defaultOrgId)[0]?.value || '', series: '基本序列', rank: 'P6', status: '已启用' },
+      onFieldChange: (k, val) => {
+        if (k === 'orgId') { const s = document.getElementById('crud-f-deptId'); if (s) s.innerHTML = deptOpts(val).map(o => `<option value="${o.value}">${o.label}</option>`).join(''); }
+        if (k === 'series') { const s = document.getElementById('crud-f-rank'); if (s) s.innerHTML = H.rankOptions(val).map(o => `<option value="${o.value}">${o.label}</option>`).join(''); }
+      },
       onSubmit: (v) => {
         if (S.positions.some(x => x.code.toLowerCase() === v.code.toLowerCase() && (!editing || x.id !== editing.id))) { window.showToast(`岗位编码 ${v.code} 已存在`, true); return false; }
         if (editing) {
@@ -740,44 +949,41 @@ window.wirePositionsHandlers = function () {
         } else {
           const item = { id: `pos-${Date.now()}`, ...v, sortOrder: Number(v.sortOrder) || 0, version: 1 };
           S.positions.push(item);
-          H.recordOpLog({ type: 'POSITION_CREATE', action: '新增岗位', targetType: 'POSITION', targetId: item.id, reason: `新增岗位 ${item.name}` });
+          H.recordOpLog({ type: 'POSITION_CREATE', action: '新增岗位', targetType: 'POSITION', targetId: item.id, reason: `新增岗位 ${item.name} (${item.series} ${item.rank})` });
           window.showToast('岗位创建成功');
         }
         window.render();
       }
     });
   };
-  const apply = () => { ui.name = document.getElementById('pos-f-name').value.trim(); ui.code = document.getElementById('pos-f-code').value.trim(); ui.series = document.getElementById('pos-f-series').value; ui.status = document.getElementById('pos-f-status').value; window.render(); };
+  const apply = () => { Object.assign(ui, { name: document.getElementById('pos-f-name').value.trim(), code: document.getElementById('pos-f-code').value.trim(), series: document.getElementById('pos-f-series').value, rank: document.getElementById('pos-f-rank').value, status: document.getElementById('pos-f-status').value }); window.render(); };
   document.getElementById('btn-pos-search')?.addEventListener('click', apply);
-  ['pos-f-series', 'pos-f-status'].forEach(id => document.getElementById(id)?.addEventListener('change', apply));
-  document.getElementById('btn-pos-reset')?.addEventListener('click', () => { Object.assign(ui, { name: '', code: '', series: '', status: '' }); window.render(); });
+  ['pos-f-series', 'pos-f-rank', 'pos-f-status'].forEach(id => document.getElementById(id)?.addEventListener('change', apply));
+  document.getElementById('btn-pos-reset')?.addEventListener('click', () => { Object.assign(ui, { name: '', code: '', series: '', rank: '', status: '' }); window.render(); });
   document.getElementById('btn-pos-create')?.addEventListener('click', () => openPosModal(null));
   document.getElementById('pos-tbody')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-pos-act]'); if (!btn) return;
     const act = btn.getAttribute('data-pos-act'), id = btn.getAttribute('data-id'), p = S.positions.find(x => x.id === id);
     if (!p) return;
+    const activeStaffCnt = S.staffs.filter(st => (st.positionId === id || (st.extraPositionIds || []).includes(id)) && st.status !== '已离职归档').length;
     if (act === 'edit') openPosModal(p);
-    else if (act === 'detail') window.openDetailDrawer(`岗位详情 · ${p.name}`, [['岗位名称', p.name], ['岗位编码', p.code], ['所属组织', H.orgName(p.orgId)], ['所属部门', H.deptName(p.deptId)], ['岗位序列', p.series], ['职级范围', p.levelRange], ['状态 / 版本', `${p.status} · v${p.version}`], ['说明', p.note]]);
+    else if (act === 'detail') window.openDetailDrawer(`岗位详情 · ${p.name}`, [['岗位名称', p.name], ['岗位编码', p.code], ['所属组织', H.orgName(p.orgId)], ['所属部门', H.deptName(p.deptId)], ['岗位序列', p.series], ['职级', p.rank], ['在岗职员数', `${activeStaffCnt} 人`], ['状态 / 版本', `${p.status} · v${p.version}`], ['说明', p.note]]);
     else if (act === 'status') {
       const next = p.status === '已启用' ? '已停用' : '已启用';
-      H.openConfirmWithReason({
-        title: `${next === '已停用' ? '停用' : '启用'}岗位 · ${p.name}`,
-        description: `确认将岗位「${p.name}」变更为「${next}」？`,
-        onConfirm: (reason) => { p.status = next; p.version += 1; H.recordOpLog({ type: 'POSITION_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}岗位`, targetType: 'POSITION', targetId: p.id, reason }); window.render(); window.showToast(`岗位已${next}`); }
-      });
+      if (next === '已停用' && activeStaffCnt > 0) {
+        window.showToast(`无法停用：当前仍有 ${activeStaffCnt} 名在岗职员绑定此岗位`, true);
+        return;
+      }
+      H.openConfirmWithReason({ title: `${next === '已停用' ? '停用' : '启用'}岗位 · ${p.name}`, description: `二次确认：将岗位「${p.name}」变更为「${next}」？`, onConfirm: (reason) => { p.status = next; p.version += 1; H.recordOpLog({ type: 'POSITION_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}岗位`, targetType: 'POSITION', targetId: p.id, reason }); window.render(); window.showToast(`岗位已${next}`); } });
     } else if (act === 'delete') {
-      if (S.staffs.some(st => st.positionId === id || (st.extraPositionIds || []).includes(id))) { window.showToast('无法删除：该岗位仍有在岗职员', true); return; }
-      H.openConfirmWithReason({
-        title: `删除岗位 · ${p.name}`,
-        description: `确认删除岗位「${p.name} (${p.code})」？`,
-        onConfirm: (reason) => { S.positions = S.positions.filter(x => x.id !== id); H.recordOpLog({ type: 'POSITION_DELETE', action: '删除岗位', targetType: 'POSITION', targetId: id, reason }); window.render(); window.showToast('岗位已删除'); }
-      });
+      if (activeStaffCnt > 0) { window.showToast(`无法删除：当前仍有 ${activeStaffCnt} 名在岗职员绑定此岗位`, true); return; }
+      H.openConfirmWithReason({ title: `删除岗位 · ${p.name}`, description: `二次确认：删除岗位「${p.name}」？`, onConfirm: (reason) => { S.positions = S.positions.filter(x => x.id !== id); H.recordOpLog({ type: 'POSITION_DELETE', action: '删除岗位', targetType: 'POSITION', targetId: id, reason }); window.render(); window.showToast('岗位已删除'); } });
     }
   });
 };
 
 // ============================================================================
-// 5. 职员管理 (/iam/staffs) — 租户内 Staff 表（关联 User + 兼职部门/岗位 + 二次确认）
+// 5. 职员管理 (/iam/staffs) — 角色展示名称 + 独立角色绑定按钮 + HR 档案字段
 // ============================================================================
 window.selectStaffTree = function (key) { window.DIR_STORE.ui.staffs.treeKey = key; window.render(); };
 
@@ -785,7 +991,6 @@ window.renderStaffsPage = function () {
   const S = window.DIR_STORE, H = window.DIR_HELPERS, ui = S.ui.staffs;
   const orgSet = ui.treeKey.startsWith('org:') ? H.descendantOrgIds(ui.treeKey.slice(4)) : null;
   const deptSet = ui.treeKey.startsWith('dept:') ? H.descendantDeptIds(ui.treeKey.slice(5)) : null;
-
   const filtered = S.staffs.filter(st => {
     const u = H.userById(st.userId);
     if (orgSet && !orgSet.has(st.orgId)) return false;
@@ -803,11 +1008,10 @@ window.renderStaffsPage = function () {
     treeKey: ui.treeKey, allLabel: '全部职员', onSelectName: 'selectStaffTree',
     countFn: (kind, id) => kind === 'all' ? S.staffs.length : kind === 'org' ? S.staffs.filter(st => H.descendantOrgIds(id).has(st.orgId)).length : S.staffs.filter(st => { const ds = H.descendantDeptIds(id); return ds.has(st.deptId) || (st.extraDeptIds || []).some(x => ds.has(x)); }).length
   });
-  const allRoles = ['SYSTEM_SUPER_ADMIN', 'TENANT_ADMIN', 'TIANXUAN_ADMIN', 'TIANSHU_READER', 'AUDIT_READONLY'];
 
   return `
     <div class="page-header-row">
-      <h2 class="page-header-title">职员管理（当前租户）</h2>
+      <h2 class="page-header-title">职员管理</h2>
       <div style="display:flex;gap:8px;">
         <button class="ant-btn" id="btn-emp-rule">⚙ 工号规则（下个：${H.previewEmpNo()}）</button>
         <button class="ant-btn ant-btn-primary" id="btn-staff-create">+ 新增职员</button>
@@ -817,11 +1021,11 @@ window.renderStaffsPage = function () {
       ${treeHtml}
       <div class="dir-main-pane">
         <div class="filter-bar"><div class="filter-group">
-          <input class="ant-input" id="stf-f-empNo" style="width:125px;" placeholder="工号" value="${ui.empNo.replace(/"/g, '&quot;')}" />
-          <input class="ant-input" id="stf-f-name" style="width:110px;" placeholder="职员姓名" value="${ui.realName.replace(/"/g, '&quot;')}" />
-          <input class="ant-input" id="stf-f-mobile" style="width:135px;" placeholder="手机号" value="${ui.mobile.replace(/"/g, '&quot;')}" />
+          <input class="ant-input" id="stf-f-empNo" style="width:120px;" placeholder="工号" value="${ui.empNo.replace(/"/g, '&quot;')}" />
+          <input class="ant-input" id="stf-f-name" style="width:105px;" placeholder="职员姓名" value="${ui.realName.replace(/"/g, '&quot;')}" />
+          <input class="ant-input" id="stf-f-mobile" style="width:130px;" placeholder="手机号" value="${ui.mobile.replace(/"/g, '&quot;')}" />
           <select class="ant-select" id="stf-f-pos"><option value="">全部岗位</option>${S.positions.map(p => `<option value="${p.id}" ${ui.positionId === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}</select>
-          <select class="ant-select" id="stf-f-role"><option value="">全部角色</option>${allRoles.map(r => `<option value="${r}" ${ui.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+          <select class="ant-select" id="stf-f-role"><option value="">全部角色</option>${S.roleCatalog.map(r => `<option value="${r.code}" ${ui.role === r.code ? 'selected' : ''}>${r.name}</option>`).join('')}</select>
           <select class="ant-select" id="stf-f-status"><option value="">全部状态</option>${['在职', '已停用', '已离职归档'].map(s => `<option value="${s}" ${ui.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           <button class="ant-btn ant-btn-primary" id="btn-stf-search">查询</button>
           <button class="ant-btn" id="btn-stf-reset">重置</button>
@@ -829,34 +1033,32 @@ window.renderStaffsPage = function () {
         <div class="ant-table-wrap">
           <table class="ant-table">
             <thead><tr>
-              <th>职员 / 关联用户</th><th>工号</th><th>性别</th><th>手机 / 邮箱</th>
-              <th>组织 / 主与兼职部门</th><th>主与兼职岗位</th><th>角色</th><th>状态</th><th>操作</th>
+              <th>职员 / 关联账号</th><th>工号</th><th>性别</th><th>手机 / 邮箱</th>
+              <th>组织 / 部门</th><th>岗位</th><th>角色</th><th>状态</th><th>操作</th>
             </tr></thead>
             <tbody id="stf-tbody">
               ${filtered.length === 0 ? `<tr><td colspan="9" style="text-align:center;color:#64748B;padding:28px;">暂无匹配职员</td></tr>` : filtered.map(st => {
                 const u = H.userById(st.userId) || {};
-                const av = u.avatarUrl
-                  ? `<img src="${u.avatarUrl}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;" />`
-                  : `<span style="width:32px;height:32px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex-shrink:0;">${st.realName.slice(0, 1)}</span>`;
+                const av = u.avatarUrl ? `<img src="${u.avatarUrl}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;" />` : `<span style="width:32px;height:32px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex-shrink:0;">${st.realName.slice(0, 1)}</span>`;
                 return `<tr>
                   <td><div style="display:flex;align-items:center;gap:10px;">${av}<div><div style="font-weight:600;">${st.realName}</div><div class="mono" style="color:#64748B;">${u.username || st.userId}</div></div></div></td>
-                  <td class="mono">${st.empNo}</td>
-                  <td>${H.genderText(u.gender)}</td>
+                  <td class="mono">${st.empNo}</td><td>${H.genderText(u.gender)}</td>
                   <td><div class="mono">${u.mobile || '—'}</div><div class="mono" style="color:#64748B;">${u.email || '—'}</div></td>
                   <td><div>${H.orgName(st.orgId)}</div><div style="font-size:12px;color:#64748B;">主：${H.deptName(st.deptId)}${(st.extraDeptIds || []).length ? ` · 兼：${st.extraDeptIds.map(id => H.deptName(id)).join('、')}` : ''}</div></td>
                   <td><div>${H.posName(st.positionId)}</div>${(st.extraPositionIds || []).length ? `<div style="font-size:12px;color:#64748B;">兼：${st.extraPositionIds.map(id => H.posName(id)).join('、')}</div>` : ''}</td>
-                  <td>${(st.roles || []).map(r => `<span class="ant-tag ant-tag-processing" style="margin:1px;">${r}</span>`).join('') || '—'}</td>
+                  <td>${(st.roles || []).map(code => `<span class="ant-tag ant-tag-processing" style="margin:1px;" title="${code}">${H.roleName(code)}</span>`).join('') || '未分配'}</td>
                   <td>${window.STATUS_TAG(st.status)}</td>
                   <td><div class="table-actions">
                     <button class="ant-btn ant-btn-link" data-stf-act="detail" data-id="${st.id}">详情</button>
                     <button class="ant-btn ant-btn-link" data-stf-act="edit" data-id="${st.id}">编辑</button>
+                    <button class="ant-btn ant-btn-link" data-stf-act="bindRole" data-id="${st.id}">角色绑定</button>
                     ${st.status !== '已离职归档' ? `<button class="ant-btn ant-btn-link" data-stf-act="status" data-id="${st.id}">${st.status === '在职' ? '停用' : '启用'}</button><button class="ant-btn ant-btn-link danger" data-stf-act="archive" data-id="${st.id}">归档</button>` : ''}
                   </div></td>
                 </tr>`;
               }).join('')}
             </tbody>
           </table>
-          <div class="table-footer"><span>共 ${filtered.length} 名职员</span><span>关联全局用户表 User · 支持兼职部门与兼职岗位</span></div>
+          <div class="table-footer"><span>共 ${filtered.length} 名职员</span><span>角色绑定由独立权限控制 · 含 HR 完整档案</span></div>
         </div>
       </div>
     </div>
@@ -885,6 +1087,25 @@ window.wireStaffsHandlers = function () {
     });
   });
 
+  // 独立角色绑定弹窗（仅勾选现有角色，卡权限控制）
+  const openRoleBindModal = (st) => {
+    window.openRichModal({
+      title: `角色绑定 · ${st.realName} (${st.empNo})`,
+      fields: [
+        { key: '_tip', label: '权限校验', type: 'readonly', defaultValue: '当前账号拥有「system:staff-role:assign」权限。请从现有角色目录中选择要绑定的角色：' },
+        { key: 'roles', label: '选择角色（展示角色名称）', type: 'checkboxes', options: S.roleCatalog.map(r => ({ value: r.code, label: `${r.name} · [${r.app}] (${r.risk})` })) },
+        { key: 'reason', label: '变更原因（写入操作日志）', type: 'textarea', required: true, placeholder: '请输入本次角色授权或回收的原因...' }
+      ],
+      initialValues: { _tip: '当前账号拥有「system:staff-role:assign」权限。请从现有角色目录中选择要绑定的角色：', roles: st.roles || [], reason: '' },
+      onSubmit: (v) => {
+        st.roles = v.roles || [];
+        H.recordOpLog({ type: 'STAFF_ROLE_BIND', action: '变更职员角色绑定', targetType: 'STAFF', targetId: st.id, reason: `${v.reason}（已绑：${st.roles.map(c => H.roleName(c)).join('、') || '无'}）` });
+        window.render(); window.showToast('角色绑定已更新');
+      }
+    });
+  };
+
+  // 职员编辑/新增弹窗（不包含角色输入，包含 HR 就业经历/学习经历/个人介绍/个人简历）
   const openStaffModal = (editing) => {
     const selDept = ui.treeKey.startsWith('dept:') ? S.depts.find(d => d.id === ui.treeKey.slice(5)) : null;
     const defaultOrgId = editing?.orgId || selDept?.orgId || (ui.treeKey.startsWith('org:') ? ui.treeKey.slice(4) : S.orgs[0]?.id || '');
@@ -892,11 +1113,11 @@ window.wireStaffsHandlers = function () {
     const orgOpts = S.orgs.map(o => ({ value: o.id, label: `${o.name} (${o.code})` }));
     const deptOpts = (orgId) => S.depts.filter(d => d.orgId === orgId).map(d => ({ value: d.id, label: `${d.name} (${d.code})` }));
     const allDeptCheckOpts = S.depts.map(d => ({ value: d.id, label: `${d.name} (${H.orgName(d.orgId)})` }));
-    const allPosOpts = S.positions.map(p => ({ value: p.id, label: `${p.name} (${H.deptName(p.deptId)})` }));
+    const allPosOpts = S.positions.filter(p => p.status === '已启用').map(p => ({ value: p.id, label: `${p.name} [${p.rank}] (${H.deptName(p.deptId)})` }));
     const defaultDeptId = editing?.deptId || selDept?.id || deptOpts(defaultOrgId)[0]?.value || '';
 
     window.openRichModal({
-      title: editing ? `编辑职员 · ${editing.realName}` : '新增职员（关联已有用户）',
+      title: editing ? `编辑职员 · ${editing.realName}` : '新增职员',
       fields: [
         { key: 'userId', label: '关联用户账号 (User)', type: 'selectObj', required: true, options: userOpts },
         { key: 'realName', label: '职员姓名', required: true },
@@ -908,49 +1129,36 @@ window.wireStaffsHandlers = function () {
         { key: 'status', label: '职员状态', type: 'select', options: ['在职', '已停用', '已离职归档'] },
         { key: 'extraDeptIds', label: '兼职部门（可多选）', type: 'checkboxes', options: allDeptCheckOpts },
         { key: 'extraPositionIds', label: '兼职岗位（可多选）', type: 'checkboxes', options: allPosOpts },
-        { key: 'rolesText', label: '角色绑定（逗号分隔）', placeholder: '如 TENANT_ADMIN,TIANSHU_READER' },
+        { key: 'workExperience', label: '就业经历', type: 'textarea', placeholder: '起止时间、公司、职位及职责...' },
+        { key: 'educationExperience', label: '学习经历', type: 'textarea', placeholder: '起止时间、院校、专业及学历...' },
+        { key: 'bio', label: '个人介绍', type: 'textarea', placeholder: '个人技术专长与简介...' },
+        { key: 'resumeFileName', label: '个人简历附件', type: 'file', placeholder: '上传 PDF / DOCX 简历' },
         { key: 'note', label: '备注', type: 'textarea' }
       ],
-      initialValues: editing
-        ? { ...editing, rolesText: (editing.roles || []).join(',') }
-        : { userId: S.users[S.users.length - 1]?.id || '', realName: '', empNo: H.previewEmpNo(), orgId: defaultOrgId, deptId: defaultDeptId, positionId: '', extraDeptIds: [], extraPositionIds: [], rolesText: 'TENANT_ADMIN', status: '在职' },
-      onFieldChange: (k, val) => {
-        if (k === 'orgId') {
-          const s = document.getElementById('crud-f-deptId');
-          if (s) s.innerHTML = deptOpts(val).map(o => `<option value="${o.value}">${o.label}</option>`).join('');
-        }
-      },
+      initialValues: editing ? { ...editing } : { userId: S.users[S.users.length - 1]?.id || '', realName: '', empNo: H.previewEmpNo(), orgId: defaultOrgId, deptId: defaultDeptId, positionId: '', extraDeptIds: [], extraPositionIds: [], status: '在职', workExperience: '', educationExperience: '', bio: '', resumeFileName: '' },
+      onFieldChange: (k, val) => { if (k === 'orgId') { const s = document.getElementById('crud-f-deptId'); if (s) s.innerHTML = deptOpts(val).map(o => `<option value="${o.value}">${o.label}</option>`).join(''); } },
       onSubmit: (v) => {
-        const roles = (v.rolesText || '').split(',').map(s => s.trim()).filter(Boolean);
         const extraDeptIds = (v.extraDeptIds || []).filter(id => id !== v.deptId);
         const extraPositionIds = (v.extraPositionIds || []).filter(id => id !== v.positionId);
         if (editing) {
-          Object.assign(editing, v, { roles, extraDeptIds, extraPositionIds });
-          H.recordOpLog({ type: 'STAFF_UPDATE', action: '编辑职员', targetType: 'STAFF', targetId: editing.id, reason: `更新职员 ${editing.realName} 组织岗位信息` });
+          Object.assign(editing, v, { extraDeptIds, extraPositionIds });
+          H.recordOpLog({ type: 'STAFF_UPDATE', action: '编辑职员档案', targetType: 'STAFF', targetId: editing.id, reason: `更新职员 ${editing.realName} 组织岗位与履历信息` });
           window.showToast('职员信息已更新');
         } else {
-          const item = { id: `staff-${Date.now()}`, tenantId: 'control', ...v, roles, extraDeptIds, extraPositionIds };
+          const item = { id: `staff-${Date.now()}`, tenantId: 'control', ...v, roles: [], extraDeptIds, extraPositionIds };
           S.staffs.unshift(item);
           const u = H.userById(v.userId);
           if (u && !u.boundTenants.includes('control')) u.boundTenants.push('control');
           S.empNoRule.nextSeq += 1;
           H.recordOpLog({ type: 'STAFF_CREATE', action: '新增职员', targetType: 'STAFF', targetId: item.id, reason: `用户 ${v.userId} 入职为职员 ${item.realName} (${item.empNo})` });
-          window.showToast(`职员 ${item.realName}（工号 ${item.empNo}）已创建`);
+          window.showToast(`职员 ${item.realName}（工号 ${item.empNo}）已创建，请使用「角色绑定」分配角色`);
         }
         window.render();
       }
     });
   };
 
-  const apply = () => {
-    ui.empNo = document.getElementById('stf-f-empNo').value.trim();
-    ui.realName = document.getElementById('stf-f-name').value.trim();
-    ui.mobile = document.getElementById('stf-f-mobile').value.trim();
-    ui.positionId = document.getElementById('stf-f-pos').value;
-    ui.role = document.getElementById('stf-f-role').value;
-    ui.status = document.getElementById('stf-f-status').value;
-    window.render();
-  };
+  const apply = () => { Object.assign(ui, { empNo: document.getElementById('stf-f-empNo').value.trim(), realName: document.getElementById('stf-f-name').value.trim(), mobile: document.getElementById('stf-f-mobile').value.trim(), positionId: document.getElementById('stf-f-pos').value, role: document.getElementById('stf-f-role').value, status: document.getElementById('stf-f-status').value }); window.render(); };
   document.getElementById('btn-stf-search')?.addEventListener('click', apply);
   ['stf-f-pos', 'stf-f-role', 'stf-f-status'].forEach(id => document.getElementById(id)?.addEventListener('change', apply));
   document.getElementById('btn-stf-reset')?.addEventListener('click', () => { Object.assign(ui, { empNo: '', realName: '', mobile: '', positionId: '', role: '', status: '' }); window.render(); });
@@ -961,35 +1169,31 @@ window.wireStaffsHandlers = function () {
     if (!st) return;
     const u = H.userById(st.userId) || {};
     if (act === 'edit') openStaffModal(st);
+    else if (act === 'bindRole') openRoleBindModal(st);
     else if (act === 'detail') {
-      window.openDetailDrawer(`职员详情 · ${st.realName}`, [
-        ['职员 ID (staffId)', st.id], ['所属租户', st.tenantId], ['关联用户 (userId)', `${st.userId} (${u.username || '—'})`],
+      window.openDetailDrawer(`职员档案 · ${st.realName}`, [
+        ['职员 ID', st.id], ['所属租户', st.tenantId], ['关联用户', `${st.userId} (${u.username || '—'})`],
         ['工号', st.empNo], ['职员姓名', st.realName], ['性别', H.genderText(u.gender)], ['手机号', u.mobile], ['邮箱', u.email],
         ['所属组织', H.orgName(st.orgId)], ['主部门', H.deptName(st.deptId)],
         ['兼职部门', (st.extraDeptIds || []).map(x => H.deptName(x)).join('、') || '—'],
         ['主岗位', H.posName(st.positionId)],
         ['兼职岗位', (st.extraPositionIds || []).map(x => H.posName(x)).join('、') || '—'],
-        ['角色绑定', (st.roles || []).join('、') || '—'], ['入职日期', st.joinDate], ['职员状态', st.status], ['备注', st.note]
+        ['绑定角色', (st.roles || []).map(c => H.roleName(c)).join('、') || '未分配'],
+        ['入职日期', st.joinDate], ['职员状态', st.status],
+        ['就业经历', st.workExperience || '—'], ['学习经历', st.educationExperience || '—'],
+        ['个人介绍', st.bio || '—'], ['个人简历', st.resumeFileName || '未上传'], ['备注', st.note || '—']
       ]);
     } else if (act === 'status') {
       const next = st.status === '在职' ? '已停用' : '在职';
-      H.openConfirmWithReason({
-        title: `${next === '已停用' ? '停用' : '启用'}职员 · ${st.realName}`,
-        description: `二次确认：将职员「${st.realName} (${st.empNo})」状态变更为「${next}」，并记录操作日志。`,
-        onConfirm: (reason) => { st.status = next; H.recordOpLog({ type: 'STAFF_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}职员`, targetType: 'STAFF', targetId: st.id, reason }); window.render(); window.showToast(`职员已${next}，已写入操作日志`); }
-      });
+      H.openConfirmWithReason({ title: `${next === '已停用' ? '停用' : '启用'}职员 · ${st.realName}`, description: `二次确认：将职员「${st.realName} (${st.empNo})」变更为「${next}」？`, onConfirm: (reason) => { st.status = next; H.recordOpLog({ type: 'STAFF_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}职员`, targetType: 'STAFF', targetId: st.id, reason }); window.render(); window.showToast(`职员已${next}`); } });
     } else if (act === 'archive') {
-      H.openConfirmWithReason({
-        title: `离职归档职员 · ${st.realName}`,
-        description: `二次确认：将职员「${st.realName} (${st.empNo})」设为「已离职归档」并回收租户权限？`,
-        onConfirm: (reason) => { st.status = '已离职归档'; H.recordOpLog({ type: 'STAFF_ARCHIVE', action: '归档职员', targetType: 'STAFF', targetId: st.id, reason }); window.render(); window.showToast('职员已归档，已写入操作日志'); }
-      });
+      H.openConfirmWithReason({ title: `离职归档职员 · ${st.realName}`, description: `二次确认：将职员「${st.realName} (${st.empNo})」归档并回收权限？`, onConfirm: (reason) => { st.status = '已离职归档'; H.recordOpLog({ type: 'STAFF_ARCHIVE', action: '归档职员', targetType: 'STAFF', targetId: st.id, reason }); window.render(); window.showToast('职员已归档'); } });
     }
   });
 };
 
 // ============================================================================
-// 6. 用户管理 (/iam/users) — 全局 User 表（头像/性别/手机/邮箱/租户绑定）
+// 6. 用户管理 (/iam/users) — 含国籍、民族、种族、身份证、护照、驾照、银行卡
 // ============================================================================
 window.renderUsersPage = function () {
   const S = window.DIR_STORE, H = window.DIR_HELPERS, ui = S.ui.users;
@@ -998,19 +1202,18 @@ window.renderUsersPage = function () {
     (!ui.displayName || u.displayName.toLowerCase().includes(ui.displayName.toLowerCase())) &&
     (!ui.mobile || (u.mobile || '').toLowerCase().includes(ui.mobile.toLowerCase())) &&
     (!ui.email || (u.email || '').toLowerCase().includes(ui.email.toLowerCase())) &&
+    (!ui.nationality || (u.nationality || '').toLowerCase().includes(ui.nationality.toLowerCase())) &&
     (!ui.accountStatus || u.accountStatus === ui.accountStatus)
   );
 
   return `
-    <div class="page-header-row">
-      <h2 class="page-header-title">用户管理（全局身份账号）</h2>
-      <button class="ant-btn ant-btn-primary" id="btn-user-create">+ 新增用户账号</button>
-    </div>
+    <div class="page-header-row"><h2 class="page-header-title">用户管理（全局身份与自然人基础信息）</h2><button class="ant-btn ant-btn-primary" id="btn-user-create">+ 新增用户</button></div>
     <div class="filter-bar"><div class="filter-group">
-      <input class="ant-input" id="u-f-username" style="width:135px;" placeholder="登录账号" value="${ui.username.replace(/"/g, '&quot;')}" />
-      <input class="ant-input" id="u-f-display" style="width:130px;" placeholder="显示名称" value="${ui.displayName.replace(/"/g, '&quot;')}" />
-      <input class="ant-input" id="u-f-mobile" style="width:135px;" placeholder="手机号" value="${ui.mobile.replace(/"/g, '&quot;')}" />
-      <input class="ant-input" id="u-f-email" style="width:150px;" placeholder="邮箱" value="${ui.email.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="u-f-username" style="width:125px;" placeholder="登录账号" value="${ui.username.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="u-f-display" style="width:115px;" placeholder="显示名称" value="${ui.displayName.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="u-f-mobile" style="width:130px;" placeholder="手机号" value="${ui.mobile.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="u-f-email" style="width:140px;" placeholder="邮箱" value="${ui.email.replace(/"/g, '&quot;')}" />
+      <input class="ant-input" id="u-f-nat" style="width:100px;" placeholder="国籍" value="${ui.nationality.replace(/"/g, '&quot;')}" />
       <select class="ant-select" id="u-f-status"><option value="">全部状态</option>${['正常', '已锁定', '已停用'].map(s => `<option value="${s}" ${ui.accountStatus === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
       <button class="ant-btn ant-btn-primary" id="btn-u-search">查询</button>
       <button class="ant-btn" id="btn-u-reset">重置</button>
@@ -1018,16 +1221,20 @@ window.renderUsersPage = function () {
     <div class="ant-table-wrap">
       <table class="ant-table">
         <thead><tr>
-          <th>头像 / 显示名</th><th>登录账号</th><th>用户 ID</th><th>性别</th><th>手机号</th><th>邮箱</th><th>已加入租户</th><th>状态</th><th>操作</th>
+          <th>头像 / 显示名</th><th>登录账号</th><th>性别 / 国籍 / 民族</th><th>手机号 / 邮箱</th>
+          <th>身份证（脱敏）</th><th>银行卡（脱敏）</th><th>已加入租户</th><th>状态</th><th>操作</th>
         </tr></thead>
         <tbody id="u-tbody">
           ${filtered.length === 0 ? `<tr><td colspan="9" style="text-align:center;color:#64748B;padding:28px;">暂无匹配用户</td></tr>` : filtered.map(u => {
             const av = u.avatarUrl ? `<img src="${u.avatarUrl}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;" />` : `<span style="width:30px;height:30px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;">${u.displayName.slice(0, 1)}</span>`;
             return `<tr>
               <td><div style="display:flex;align-items:center;gap:8px;">${av}<strong>${u.displayName}</strong></div></td>
-              <td class="mono">${u.username}</td><td class="mono">${u.id}</td><td>${H.genderText(u.gender)}</td>
-              <td class="mono">${u.mobile || '—'}</td><td class="mono">${u.email || '—'}</td>
-              <td>${(u.boundTenants || []).map(t => `<span class="ant-tag ant-tag-processing" style="margin:1px;">${t}</span>`).join('') || '<span style="color:#64748B;">未入职任何租户</span>'}</td>
+              <td class="mono">${u.username}</td>
+              <td>${H.genderText(u.gender)} · ${u.nationality || '—'} · ${u.ethnicity || '—'}</td>
+              <td><div class="mono">${u.mobile || '—'}</div><div class="mono" style="color:#64748B;">${u.email || '—'}</div></td>
+              <td class="mono">${H.maskSecret(u.idCardNo, 6, 4)}</td>
+              <td class="mono">${H.maskSecret(u.bankCardNo, 4, 4)}</td>
+              <td>${(u.boundTenants || []).map(t => `<span class="ant-tag ant-tag-processing" style="margin:1px;">${t}</span>`).join('') || '未入职'}</td>
               <td>${window.STATUS_TAG(u.accountStatus)}</td>
               <td><div class="table-actions">
                 <button class="ant-btn ant-btn-link" data-u-act="detail" data-id="${u.id}">详情</button>
@@ -1038,54 +1245,53 @@ window.renderUsersPage = function () {
           }).join('')}
         </tbody>
       </table>
-      <div class="table-footer"><span>共 ${filtered.length} 个全局用户账号</span><span>与租户职员表 (Staff) 1:N 关联</span></div>
+      <div class="table-footer"><span>共 ${filtered.length} 个全局用户</span><span>包含国籍、民族、种族、证件及银行卡等自然人基础档案</span></div>
     </div>
   `;
 };
 
 window.wireUsersHandlers = function () {
   const S = window.DIR_STORE, H = window.DIR_HELPERS, ui = S.ui.users;
-  const openUserModal = (editing) => {
-    window.openRichModal({
-      title: editing ? `编辑用户 · ${editing.username}` : '新增用户账号',
-      fields: [
-        { key: 'avatarUrl', label: '头像', type: 'avatar' },
-        { key: 'username', label: '登录账号', required: true },
-        { key: 'displayName', label: '显示名称', required: true },
-        { key: 'gender', label: '性别', type: 'selectObj', options: [{ value: 'MALE', label: '男' }, { value: 'FEMALE', label: '女' }, { value: 'UNDISCLOSED', label: '保密' }] },
-        { key: 'mobile', label: '手机号', required: true, placeholder: '+8613800000000' },
-        { key: 'email', label: '邮箱', required: true, placeholder: 'name@egon.top' },
-        { key: 'accountStatus', label: '账号状态', type: 'select', options: ['正常', '已锁定', '已停用'] }
-      ],
-      initialValues: editing ? { ...editing } : { avatarUrl: '', gender: 'MALE', accountStatus: '正常' },
-      onSubmit: (v) => {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) { window.showToast('请输入有效邮箱', true); return false; }
-        if (S.users.some(x => x.username.toLowerCase() === v.username.toLowerCase() && (!editing || x.id !== editing.id))) { window.showToast(`登录账号 ${v.username} 已存在`, true); return false; }
-        if (editing) {
-          Object.assign(editing, v);
-          H.recordOpLog({ type: 'USER_UPDATE', action: '编辑用户账号', targetType: 'USER', targetId: editing.id, reason: `更新用户 ${editing.username}` });
-          window.showToast('用户账号已更新');
-        } else {
-          const item = { id: `usr-${Date.now()}`, ...v, boundTenants: [], createdAt: H.nowIso(), lastLoginAt: '—' };
-          S.users.unshift(item);
-          H.recordOpLog({ type: 'USER_CREATE', action: '新增用户账号', targetType: 'USER', targetId: item.id, reason: `创建全局用户 ${item.username}` });
-          window.showToast('用户账号已创建，可前往「职员管理」加入租户');
-        }
-        window.render();
+  const openUserModal = (editing) => window.openRichModal({
+    title: editing ? `编辑用户 · ${editing.username}` : '新增用户',
+    fields: [
+      { key: 'avatarUrl', label: '头像', type: 'avatar' },
+      { key: 'username', label: '登录账号', required: true },
+      { key: 'displayName', label: '显示名称', required: true },
+      { key: 'gender', label: '性别', type: 'selectObj', options: [{ value: 'MALE', label: '男' }, { value: 'FEMALE', label: '女' }, { value: 'UNDISCLOSED', label: '保密' }] },
+      { key: 'mobile', label: '手机号', required: true },
+      { key: 'email', label: '邮箱', required: true },
+      { key: 'nationality', label: '国籍', defaultValue: '中国' },
+      { key: 'ethnicity', label: '民族', defaultValue: '汉族' },
+      { key: 'race', label: '种族', defaultValue: '亚裔' },
+      { key: 'idCardNo', label: '身份证号', placeholder: '18 位居民身份证号' },
+      { key: 'passportNo', label: '护照号', placeholder: '选填' },
+      { key: 'driverLicenseNo', label: '驾照号 / 准驾车型', placeholder: '如 3101... (C1)' },
+      { key: 'bankName', label: '开户银行', placeholder: '如 招商银行上海张江支行' },
+      { key: 'bankCardNo', label: '银行卡号', placeholder: '工资/报销结算卡号' },
+      { key: 'accountStatus', label: '账号状态', type: 'select', options: ['正常', '已锁定', '已停用'] }
+    ],
+    initialValues: editing ? { ...editing } : { avatarUrl: '', gender: 'MALE', nationality: '中国', ethnicity: '汉族', race: '亚裔', accountStatus: '正常' },
+    onSubmit: (v) => {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) { window.showToast('请输入有效邮箱', true); return false; }
+      if (S.users.some(x => x.username.toLowerCase() === v.username.toLowerCase() && (!editing || x.id !== editing.id))) { window.showToast(`登录账号 ${v.username} 已存在`, true); return false; }
+      if (editing) {
+        Object.assign(editing, v);
+        H.recordOpLog({ type: 'USER_UPDATE', action: '编辑用户基础信息', targetType: 'USER', targetId: editing.id, reason: `更新用户 ${editing.username}` });
+        window.showToast('用户信息已更新');
+      } else {
+        const item = { id: `usr-${Date.now()}`, ...v, boundTenants: [], createdAt: H.nowIso(), lastLoginAt: '—' };
+        S.users.unshift(item);
+        H.recordOpLog({ type: 'USER_CREATE', action: '新增用户', targetType: 'USER', targetId: item.id, reason: `创建全局用户 ${item.username}` });
+        window.showToast('用户已创建');
       }
-    });
-  };
-  const apply = () => {
-    ui.username = document.getElementById('u-f-username').value.trim();
-    ui.displayName = document.getElementById('u-f-display').value.trim();
-    ui.mobile = document.getElementById('u-f-mobile').value.trim();
-    ui.email = document.getElementById('u-f-email').value.trim();
-    ui.accountStatus = document.getElementById('u-f-status').value;
-    window.render();
-  };
+      window.render();
+    }
+  });
+  const apply = () => { Object.assign(ui, { username: document.getElementById('u-f-username').value.trim(), displayName: document.getElementById('u-f-display').value.trim(), mobile: document.getElementById('u-f-mobile').value.trim(), email: document.getElementById('u-f-email').value.trim(), nationality: document.getElementById('u-f-nat').value.trim(), accountStatus: document.getElementById('u-f-status').value }); window.render(); };
   document.getElementById('btn-u-search')?.addEventListener('click', apply);
   document.getElementById('u-f-status')?.addEventListener('change', apply);
-  document.getElementById('btn-u-reset')?.addEventListener('click', () => { Object.assign(ui, { username: '', displayName: '', mobile: '', email: '', accountStatus: '' }); window.render(); });
+  document.getElementById('btn-u-reset')?.addEventListener('click', () => { Object.assign(ui, { username: '', displayName: '', mobile: '', email: '', nationality: '', accountStatus: '' }); window.render(); });
   document.getElementById('btn-user-create')?.addEventListener('click', () => openUserModal(null));
   document.getElementById('u-tbody')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-u-act]'); if (!btn) return;
@@ -1093,26 +1299,25 @@ window.wireUsersHandlers = function () {
     if (!u) return;
     if (act === 'edit') openUserModal(u);
     else if (act === 'detail') {
-      const linkedStaffs = S.staffs.filter(st => st.userId === u.id).map(st => `${st.tenantId}: ${st.realName} (${st.empNo})`).join('；') || '暂未关联职员';
-      window.openDetailDrawer(`用户详情 · ${u.username}`, [
-        ['用户 ID (userId)', u.id], ['登录账号', u.username], ['显示名称', u.displayName],
+      const linked = S.staffs.filter(st => st.userId === u.id).map(st => `${st.tenantId}: ${st.realName} (${st.empNo})`).join('；') || '暂未入职';
+      window.openDetailDrawer(`用户完整信息 · ${u.username}`, [
+        ['用户 ID', u.id], ['登录账号', u.username], ['显示名称', u.displayName],
         ['性别', H.genderText(u.gender)], ['手机号', u.mobile], ['邮箱', u.email],
+        ['国籍', u.nationality || '—'], ['民族', u.ethnicity || '—'], ['种族', u.race || '—'],
+        ['身份证号', u.idCardNo || '—'], ['护照号', u.passportNo || '—'], ['驾照信息', u.driverLicenseNo || '—'],
+        ['开户银行', u.bankName || '—'], ['银行卡号', u.bankCardNo || '—'],
         ['账号状态', u.accountStatus], ['已加入租户', (u.boundTenants || []).join('、') || '无'],
-        ['关联职员记录', linkedStaffs], ['创建时间', u.createdAt], ['最近登录', u.lastLoginAt]
+        ['关联职员记录', linked], ['创建时间', u.createdAt], ['最近登录', u.lastLoginAt]
       ]);
     } else if (act === 'status') {
       const next = u.accountStatus === '正常' ? '已停用' : '正常';
-      H.openConfirmWithReason({
-        title: `${next === '已停用' ? '停用' : '启用'}用户账号 · ${u.username}`,
-        description: `二次确认：将全局用户「${u.username}」状态变更为「${next}」？`,
-        onConfirm: (reason) => { u.accountStatus = next; H.recordOpLog({ type: 'USER_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}用户账号`, targetType: 'USER', targetId: u.id, reason }); window.render(); window.showToast(`用户账号已${next}`); }
-      });
+      H.openConfirmWithReason({ title: `${next === '已停用' ? '停用' : '启用'}用户 · ${u.username}`, description: `二次确认：将用户「${u.username}」状态变更为「${next}」？`, onConfirm: (reason) => { u.accountStatus = next; H.recordOpLog({ type: 'USER_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}用户`, targetType: 'USER', targetId: u.id, reason }); window.render(); window.showToast(`用户已${next}`); } });
     }
   });
 };
 
 // ============================================================================
-// 7. 操作日志 (/iam/diagnostics/operation-logs) — id, type, staffId, timestamp...
+// 7. 操作日志 (/iam/diagnostics/operation-logs)
 // ============================================================================
 window.renderOperationLogsPage = function () {
   const S = window.DIR_STORE, ui = S.ui.opLogs;
@@ -1124,13 +1329,12 @@ window.renderOperationLogsPage = function () {
     (!ui.targetId || l.targetId.toLowerCase().includes(ui.targetId.toLowerCase())) &&
     (!ui.result || l.result === ui.result)
   );
-
   return `
     <div class="page-header-row"><h2 class="page-header-title">操作日志</h2></div>
     <div class="filter-bar"><div class="filter-group">
       <select class="ant-select" id="oplog-f-type"><option value="">全部业务类型 (type)</option>${types.map(t => `<option value="${t}" ${ui.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <input class="ant-input" id="oplog-f-staff" style="width:140px;" placeholder="操作职员 (staffId)" value="${ui.staffId.replace(/"/g, '&quot;')}" />
-      <select class="ant-select" id="oplog-f-ttype"><option value="">全部目标类型</option>${['STAFF', 'USER', 'ORG', 'DEPT', 'POSITION', 'REGION', 'RULE'].map(t => `<option value="${t}" ${ui.targetType === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <select class="ant-select" id="oplog-f-ttype"><option value="">全部目标类型</option>${['TENANT', 'STAFF', 'USER', 'ORG', 'DEPT', 'POSITION', 'REGION', 'REGION_LEVEL', 'RULE'].map(t => `<option value="${t}" ${ui.targetType === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <input class="ant-input" id="oplog-f-tid" style="width:140px;" placeholder="目标对象 ID" value="${ui.targetId.replace(/"/g, '&quot;')}" />
       <select class="ant-select" id="oplog-f-res"><option value="">全部结果</option><option value="SUCCESS" ${ui.result === 'SUCCESS' ? 'selected' : ''}>SUCCESS</option><option value="FAILED" ${ui.result === 'FAILED' ? 'selected' : ''}>FAILED</option></select>
       <button class="ant-btn ant-btn-primary" id="btn-oplog-search">查询</button>
@@ -1144,39 +1348,25 @@ window.renderOperationLogsPage = function () {
             <td class="mono">${l.id}</td><td class="mono">${l.type}</td><td>${l.action}</td>
             <td><span class="mono">${l.staffId}</span> (${l.staffName})</td>
             <td class="mono">${l.targetType}:${l.targetId}</td>
-            <td>${l.reason || '—'}</td>
-            <td>${window.STATUS_TAG(l.result)}</td>
-            <td class="mono">${l.timestamp}</td>
+            <td>${l.reason || '—'}</td><td>${window.STATUS_TAG(l.result)}</td><td class="mono">${l.timestamp}</td>
             <td><button class="ant-btn ant-btn-link" data-oplog-detail="${l.id}">详情</button></td>
           </tr>`).join('')}
         </tbody>
       </table>
-      <div class="table-footer"><span>共 ${filtered.length} 条操作日志</span><span>所有写操作与二次确认均实时写入</span></div>
+      <div class="table-footer"><span>共 ${filtered.length} 条操作日志</span><span></span></div>
     </div>
   `;
 };
 
 window.wireOperationLogsHandlers = function () {
   const S = window.DIR_STORE, ui = S.ui.opLogs;
-  const apply = () => {
-    ui.type = document.getElementById('oplog-f-type').value;
-    ui.staffId = document.getElementById('oplog-f-staff').value.trim();
-    ui.targetType = document.getElementById('oplog-f-ttype').value;
-    ui.targetId = document.getElementById('oplog-f-tid').value.trim();
-    ui.result = document.getElementById('oplog-f-res').value;
-    window.render();
-  };
+  const apply = () => { Object.assign(ui, { type: document.getElementById('oplog-f-type').value, staffId: document.getElementById('oplog-f-staff').value.trim(), targetType: document.getElementById('oplog-f-ttype').value, targetId: document.getElementById('oplog-f-tid').value.trim(), result: document.getElementById('oplog-f-res').value }); window.render(); };
   document.getElementById('btn-oplog-search')?.addEventListener('click', apply);
   ['oplog-f-type', 'oplog-f-ttype', 'oplog-f-res'].forEach(id => document.getElementById(id)?.addEventListener('change', apply));
   document.getElementById('btn-oplog-reset')?.addEventListener('click', () => { Object.assign(ui, { type: '', staffId: '', targetType: '', targetId: '', result: '' }); window.render(); });
   document.getElementById('oplog-tbody')?.addEventListener('click', (e) => {
     const id = e.target.closest('[data-oplog-detail]')?.getAttribute('data-oplog-detail'); if (!id) return;
     const l = S.operationLogs.find(x => x.id === id); if (!l) return;
-    window.openDetailDrawer(`操作日志详情 · ${l.id}`, [
-      ['id', l.id], ['type（业务类型）', l.type], ['action', l.action],
-      ['staffId', l.staffId], ['操作职员姓名', l.staffName],
-      ['targetType', l.targetType], ['targetId', l.targetId],
-      ['reason（操作原因）', l.reason], ['result', l.result], ['timestamp', l.timestamp]
-    ]);
+    window.openDetailDrawer(`操作日志详情 · ${l.id}`, [['id', l.id], ['type', l.type], ['action', l.action], ['staffId', l.staffId], ['操作职员', l.staffName], ['targetType', l.targetType], ['targetId', l.targetId], ['reason', l.reason], ['result', l.result], ['timestamp', l.timestamp]]);
   });
 };
