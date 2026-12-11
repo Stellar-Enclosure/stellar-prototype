@@ -367,6 +367,33 @@
     .stellar-dark-input:focus { border-color: #9a89ff; box-shadow: 0 0 0 3px rgba(154, 137, 255, 0.22); }
     .stellar-submit { width: 100%; height: 48px; border-radius: 12px; border: none; background: linear-gradient(135deg, #8b7bff, #6c5ce7); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 6px; }
     .note-item { border: 1px solid var(--egon-color-border); border-radius: 8px; padding: 10px 12px; background: #FAFBFD; display: flex; flex-direction: column; gap: 6px; }
+
+    /* Directory Left-Tree + Right-Table Split Layout (Rust reference + Java IAM) */
+    .dir-split { display: grid; grid-template-columns: 256px minmax(0, 1fr); gap: 14px; align-items: start; flex: 1 1 0; min-height: 0; }
+    @media (max-width: 900px) { .dir-split { grid-template-columns: 1fr; } }
+    .dir-tree-pane {
+      background: #fff; border: 1px solid var(--egon-color-border); border-radius: 8px;
+      padding: 12px 8px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 200px); overflow-y: auto;
+    }
+    .dir-tree-title { font-size: 13px; font-weight: 600; color: var(--egon-color-text); padding: 0 8px 6px; border-bottom: 1px solid #F0F3F8; }
+    .dir-tree-list { display: flex; flex-direction: column; gap: 2px; }
+    .dir-tree-node {
+      width: 100%; border: none; background: transparent; border-radius: 6px; padding: 7px 10px;
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 13px; color: var(--egon-color-text); text-align: left; font-family: inherit;
+    }
+    .dir-tree-node:hover { background: var(--egon-color-background); }
+    .dir-tree-node.active { background: var(--egon-color-primary-bg); color: var(--egon-color-primary); font-weight: 500; }
+    .dir-tree-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dir-tree-count {
+      font-size: 11px; color: var(--egon-color-text-secondary); background: #F1F5F9;
+      padding: 1px 7px; border-radius: 999px; flex-shrink: 0;
+    }
+    .dir-tree-node.active .dir-tree-count { background: #D6E4FF; color: var(--egon-color-primary); }
+    .dir-main-pane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .modal-box.rich-form { width: 680px; }
+    .rich-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+    .rich-form-full { grid-column: 1 / -1; }
   </style>
 </head>
 <body>
@@ -530,6 +557,7 @@
     </div>
   </div>
 
+  <script src="./directory-module.js"></script>
   <script>
     const DOMAINS = ['平台治理', '身份与权限', '知识与协作'];
 
@@ -542,9 +570,10 @@
         summaryText: '角色 18 · 用户 42 · RBAC3 快照 v14 正常', tenantAdminAllowed: true,
         groups: [
           { key: 'directory', label: '目录', pages: [
-            { id: 'users', label: '用户', pattern: '/iam/users' },
             { id: 'orgs', label: '组织', pattern: '/iam/organizations' },
-            { id: 'positions', label: '岗位', pattern: '/iam/positions' }
+            { id: 'depts', label: '部门', pattern: '/iam/departments' },
+            { id: 'positions', label: '岗位', pattern: '/iam/positions' },
+            { id: 'users', label: '用户', pattern: '/iam/users' }
           ]},
           { key: 'authorization', label: '授权', pages: [
             { id: 'roles', label: '角色', pattern: '/iam/roles' },
@@ -667,12 +696,13 @@
         return `<span class="ant-tag ant-tag-success">${s}</span>`;
       if (['RUNNING', 'IN_PROGRESS', 'PROCESSING', 'SYNCING', '草稿', 'DRAFT', 'CANDIDATE'].includes(s))
         return `<span class="ant-tag ant-tag-processing">${s}</span>`;
-      if (['HIGH', 'PENDING', 'WARNING', '待处理', '未激活'].includes(s))
+      if (['HIGH', 'PENDING', 'WARNING', '待处理', '未激活', '已归档'].includes(s))
         return `<span class="ant-tag ant-tag-warning">${s}</span>`;
       if (['DISABLED', 'DENY', 'FAILED', 'ERROR', '已停用', '离职', 'DOWN', 'DEADLETTER'].includes(s))
         return `<span class="ant-tag ant-tag-error">${s}</span>`;
       return `<span class="ant-tag">${s}</span>`;
     };
+    window.STATUS_TAG = STATUS_TAG;
 
     const PAGE_SCHEMAS = {
       // ==================== 剑身 IAM ====================
@@ -1581,24 +1611,72 @@
     // GENERIC CRUD MODAL & DETAIL DRAWER (Works on EVERY business page!)
     // =========================================================================
     let activeCrudCtx = null;
+    let richAvatarVal = '';
 
-    function openCrudModal({ title, fields, initialValues, onSubmit }) {
+    function openCrudModal({ title, fields, initialValues, onSubmit, onFieldChange, rich = false }) {
       activeCrudCtx = { fields, onSubmit };
+      richAvatarVal = initialValues?.avatarUrl || '';
+      const box = document.querySelector('#crud-modal .modal-box');
+      if (box) box.className = rich ? 'modal-box rich-form' : 'modal-box';
       document.getElementById('crud-modal-title').textContent = title;
-      document.getElementById('crud-modal-body').innerHTML = fields.map(f => {
+      const bodyHtml = fields.map(f => {
         const val = initialValues?.[f.key] ?? f.defaultValue ?? '';
         let control = '';
-        if (f.type === 'select') {
-          control = `<select id="crud-f-${f.key}" class="ant-select">${f.options.map(o => `<option value="${o}" ${o === val ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+        let fullRow = f.type === 'textarea' || f.type === 'avatar';
+        if (f.type === 'avatar') {
+          const prev = richAvatarVal
+            ? `<img src="${richAvatarVal}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;" />`
+            : `<span style="width:52px;height:52px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">头</span>`;
+          control = `
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div id="crud-avatar-preview">${prev}</div>
+              <input type="file" id="crud-avatar-file" accept="image/png,image/jpeg,image/gif" style="display:none;" />
+              <button type="button" class="ant-btn ant-btn-sm" id="btn-crud-avatar-upload">📷 上传头像</button>
+              <button type="button" class="ant-btn ant-btn-sm" id="btn-crud-avatar-clear">清除</button>
+              <span style="font-size:12px;color:#64748B;">PNG/JPEG/GIF ≤ 2 MB</span>
+            </div>
+          `;
+        } else if (f.type === 'selectObj') {
+          control = `<select id="crud-f-${f.key}" data-crud-key="${f.key}" class="ant-select">${f.options.map(o => `<option value="${o.value}" ${String(o.value) === String(val) ? 'selected' : ''}>${o.label}</option>`).join('')}</select>`;
+        } else if (f.type === 'select') {
+          control = `<select id="crud-f-${f.key}" data-crud-key="${f.key}" class="ant-select">${f.options.map(o => `<option value="${o}" ${o === val ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
         } else if (f.type === 'textarea') {
-          control = `<textarea id="crud-f-${f.key}" rows="3" class="ant-textarea" placeholder="${f.placeholder || ''}">${String(val).replace(/</g, '&lt;')}</textarea>`;
+          control = `<textarea id="crud-f-${f.key}" rows="2" class="ant-textarea" placeholder="${f.placeholder || ''}">${String(val).replace(/</g, '&lt;')}</textarea>`;
         } else {
           control = `<input id="crud-f-${f.key}" class="ant-input" placeholder="${f.placeholder || ''}" value="${String(val).replace(/"/g, '&quot;')}" />`;
         }
-        return `<div class="ant-form-item"><label class="ant-form-label ${f.required ? 'required' : ''}" for="crud-f-${f.key}">${f.label}</label>${control}</div>`;
+        return `<div class="ant-form-item ${fullRow ? 'rich-form-full' : ''}"><label class="ant-form-label ${f.required ? 'required' : ''}" for="crud-f-${f.key}">${f.label}</label>${control}</div>`;
       }).join('');
+      document.getElementById('crud-modal-body').innerHTML = rich ? `<div class="rich-form-grid">${bodyHtml}</div>` : bodyHtml;
+
+      if (onFieldChange) {
+        document.querySelectorAll('#crud-modal-body [data-crud-key]').forEach(el => {
+          el.addEventListener('change', () => onFieldChange(el.getAttribute('data-crud-key'), el.value));
+        });
+      }
+      document.getElementById('btn-crud-avatar-upload')?.addEventListener('click', () => document.getElementById('crud-avatar-file')?.click());
+      document.getElementById('crud-avatar-file')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!['image/png', 'image/jpeg', 'image/gif'].includes(file.type) || file.size > 2 * 1024 * 1024) { showToast('请选择 2 MB 以内的图片', true); return; }
+        const r = new FileReader();
+        r.onload = () => {
+          richAvatarVal = r.result;
+          const prev = document.getElementById('crud-avatar-preview');
+          if (prev) prev.innerHTML = `<img src="${richAvatarVal}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;" />`;
+        };
+        r.readAsDataURL(file);
+      });
+      document.getElementById('btn-crud-avatar-clear')?.addEventListener('click', () => {
+        richAvatarVal = '';
+        const prev = document.getElementById('crud-avatar-preview');
+        if (prev) prev.innerHTML = `<span style="width:52px;height:52px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">头</span>`;
+      });
       document.getElementById('crud-modal').classList.add('open');
     }
+    window.openRichModal = (opts) => openCrudModal({ ...opts, rich: true });
+    window.showToast = showToast;
+    window.openDetailDrawer = openDetailDrawer;
 
     function closeCrudModal() { document.getElementById('crud-modal').classList.remove('open'); activeCrudCtx = null; }
 
@@ -1608,12 +1686,13 @@
       if (!activeCrudCtx) return;
       const result = {};
       for (const f of activeCrudCtx.fields) {
+        if (f.type === 'avatar') { result[f.key] = richAvatarVal; continue; }
         const v = (document.getElementById(`crud-f-${f.key}`)?.value || '').trim();
         if (f.required && !v) { showToast(`请填写「${f.label}」`, true); return; }
         result[f.key] = v;
       }
-      activeCrudCtx.onSubmit(result);
-      closeCrudModal();
+      const ok = activeCrudCtx.onSubmit(result);
+      if (ok !== false) closeCrudModal();
     });
 
     function openDetailDrawer(title, entries) {
@@ -2129,7 +2208,19 @@
       } else if (isChildPage) {
         const platform = platforms.find(p => p.key === activeTab.appId);
         const sub = activeTab.pagePattern;
-        if (platform.key === 'tianquan-jianshen' && sub === '/iam/diagnostics/simulation') {
+        if (platform.key === 'tianquan-jianshen' && sub === '/iam/organizations') {
+          stageContent.innerHTML = expiredHtml + window.renderOrganizationsPage();
+          window.wireOrganizationsHandlers();
+        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/departments') {
+          stageContent.innerHTML = expiredHtml + window.renderDepartmentsPage();
+          window.wireDepartmentsHandlers();
+        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/positions') {
+          stageContent.innerHTML = expiredHtml + window.renderPositionsPage();
+          window.wirePositionsHandlers();
+        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/users') {
+          stageContent.innerHTML = expiredHtml + window.renderUsersPage();
+          window.wireUsersHandlers();
+        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/diagnostics/simulation') {
           stageContent.innerHTML = expiredHtml + renderSimulationPage();
           wireSimulationHandlers();
         } else if (platform.key === 'tianxuan' && sub === '/dtp') {
@@ -2290,6 +2381,7 @@
       if (btn.getAttribute('data-user-action') === 'logout') renderLoginOverlay(true);
     });
 
+    window.render = render;
     render();
   </script>
 </body>
