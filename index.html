@@ -571,6 +571,7 @@
   </div>
 
   <script src="./directory-module.js"></script>
+  <script src="./rbac-module.js"></script>
   <script>
     const DOMAINS = ['平台治理', '身份与权限', '知识与协作'];
 
@@ -592,20 +593,14 @@
             { id: 'users', label: '用户', pattern: '/iam/users' }
           ]},
           { key: 'authorization', label: '授权', pages: [
-            { id: 'roles', label: '角色', pattern: '/iam/roles' },
-            { id: 'policies', label: '授权策略', pattern: '/iam/policies' },
-            { id: 'assignments', label: '角色绑定', pattern: '/iam/users/u-1001/role-assignments' },
+            { id: 'roles', label: '角色与权限', pattern: '/iam/roles' },
+            { id: 'policies', label: '互斥与约束策略', pattern: '/iam/policies' },
             { id: 'mgmt-policies', label: '委托策略', pattern: '/iam/management-policies' },
             { id: 'activation', label: '激活角色', pattern: '/iam/role-activation' }
           ]},
           { key: 'catalog', label: '资源目录', pages: [
-            { id: 'tenant-apps', label: '租户应用', pattern: '/iam/tenant-applications' },
-            { id: 'resources', label: '资源', pattern: '/iam/resources' },
-            { id: 'fields', label: '字段定义', pattern: '/iam/fields' },
-            { id: 'permissions', label: '权限', pattern: '/iam/permissions' },
-            { id: 'businesses', label: '业务目录', pattern: '/iam/businesses' },
-            { id: 'manifests', label: '候选与激活', pattern: '/iam/manifests' },
-            { id: 'manifest-diff', label: 'Manifest 差异', pattern: '/iam/manifest-diff' }
+            { id: 'catalog-apps', label: '应用与资源目录', pattern: '/iam/catalog/apps', superOnly: true },
+            { id: 'catalog-manifests', label: 'Manifest 版本与发布', pattern: '/iam/catalog/manifests', superOnly: true }
           ]},
           { key: 'diagnostics', label: '诊断', pages: [
             { id: 'simulation', label: '授权模拟', pattern: '/iam/diagnostics/simulation' },
@@ -2120,17 +2115,18 @@
       });
     }
 
-    // Custom interactive: Authorization Simulation
+    // Custom interactive: Authorization Simulation (RBAC3 role hierarchy + Union DataScope + Field DataScope)
     let simResult = null;
     function renderSimulationPage() {
+      const staffs = window.DIR_STORE.staffs;
+      const allActions = window.RBAC_STORE.resourceApps.flatMap(a => a.menus.flatMap(m => m.actions.map(act => ({ ...act, menuName: m.name, appName: a.appName }))));
       return `
-        <div class="page-header-row"><h2 class="page-header-title">授权模拟</h2></div>
+        <div class="page-header-row"><h2 class="page-header-title">授权模拟（RBAC3 继承展开 + DataScope 并集合并）</h2></div>
         <div class="ant-card">
           <div class="ant-card-body">
             <div class="portal-profile-fields">
-              <div class="ant-form-item"><label class="ant-form-label required">用户账号</label><select id="sim-user" class="ant-select"><option value="stellar-tester">stellar-tester (control)</option><option value="tenant-admin">tenant-admin (test1)</option><option value="sec-auditor">sec-auditor (已停用)</option></select></div>
-              <div class="ant-form-item"><label class="ant-form-label required">目标应用</label><select id="sim-app" class="ant-select"><option value="tianquan-jianshen">tianquan-jianshen</option><option value="tianshu">tianshu</option><option value="yuheng">yuheng</option><option value="tianxuan">tianxuan</option></select></div>
-              <div class="ant-form-item"><label class="ant-form-label required">权限字符</label><input id="sim-perm" class="ant-input" value="tianxuan:dtp:tune" /></div>
+              <div class="ant-form-item"><label class="ant-form-label required">选择职员</label><select id="sim-staff" class="ant-select">${staffs.map(st => `<option value="${st.id}">${st.realName} (${st.empNo}) · 主部门:${window.DIR_HELPERS.deptName(st.deptId)}</option>`).join('')}</select></div>
+              <div class="ant-form-item"><label class="ant-form-label required">目标动作权限</label><select id="sim-action" class="ant-select">${allActions.map(a => `<option value="${a.id}">[${a.appName}] ${a.menuName} / ${a.name} (${a.code})</option>`).join('')}</select></div>
               <div class="ant-form-item" style="justify-content:flex-end;"><button class="ant-btn ant-btn-primary" id="btn-run-sim">执行授权模拟</button></div>
             </div>
           </div>
@@ -2139,9 +2135,11 @@
           <div class="ant-card">
             <div class="ant-card-head"><span class="ant-card-head-title">模拟判定结果</span>${STATUS_TAG(simResult.decision)}</div>
             <div class="ant-card-body">
-              <div class="ant-desc-row"><span class="ant-desc-label">命中角色</span><span class="mono">${simResult.role}</span></div>
-              <div class="ant-desc-row"><span class="ant-desc-label">判定依据</span><span>${simResult.reason}</span></div>
-              <div class="ant-desc-row"><span class="ant-desc-label">快照版本</span><span class="mono">v14</span></div>
+              <div class="ant-desc-row"><span class="ant-desc-label">直接绑定角色</span><span>${simResult.directRoles}</span></div>
+              <div class="ant-desc-row"><span class="ant-desc-label">RBAC3 继承展开</span><span>${simResult.expandedRoles}</span></div>
+              <div class="ant-desc-row"><span class="ant-desc-label">行级 DataScope（并集）</span><span>${simResult.rowScope}</span></div>
+              <div class="ant-desc-row"><span class="ant-desc-label">职员可见部门（主+兼）</span><span>${simResult.staffDepts}</span></div>
+              <div class="ant-desc-row"><span class="ant-desc-label">字段级 DataScope 汇总</span><span style="white-space:pre-line;">${simResult.fieldSummary}</span></div>
             </div>
           </div>
         ` : ''}
@@ -2149,16 +2147,37 @@
     }
     function wireSimulationHandlers() {
       document.getElementById('btn-run-sim')?.addEventListener('click', () => {
-        const user = document.getElementById('sim-user').value;
-        const app = document.getElementById('sim-app').value;
-        const perm = document.getElementById('sim-perm').value.trim();
-        if (user === 'stellar-tester') {
-          simResult = { decision: 'ALLOW', role: 'SYSTEM_SUPER_ADMIN', reason: `系统超级管理员继承 ${app} 应用超级管理员权限，命中 ${perm}` };
-        } else if (user === 'tenant-admin' && app === 'tianquan-jianshen') {
-          simResult = { decision: 'ALLOW', role: 'TENANT_ADMIN', reason: `租户管理员在自身租户内拥有 IAM 权限，命中 ${perm}` };
-        } else {
-          simResult = { decision: 'DENY', role: user === 'tenant-admin' ? 'TENANT_ADMIN' : 'NONE', reason: `当前身份无权访问 ${app} 下的 ${perm}` };
+        const st = window.DIR_STORE.staffs.find(x => x.id === document.getElementById('sim-staff').value);
+        const aid = document.getElementById('sim-action').value;
+        const RH = window.RBAC_HELPERS, RS = window.RBAC_STORE;
+        const directCodes = st.roles || [];
+        const allCodes = new Set(directCodes);
+        directCodes.forEach(c => RH.ancestorRoles(c).forEach(anc => allCodes.add(anc.code)));
+        const matchedScopes = [];
+        for (const rc of allCodes) {
+          const cfg = RS.grantsByRole[rc]?.actions?.[aid];
+          if (cfg) matchedScopes.push(`${RH.roleByCode(rc)?.name || rc}: ${RH.scopeLabel(cfg.scope)}${cfg.targets?.length ? ` (${RH.formatTargets(cfg.targets)})` : ''}`);
         }
+        const fldLines = [];
+        for (const app of RS.resourceApps) for (const m of app.menus) {
+          if (!m.actions.some(a => a.id === aid)) continue;
+          for (const f of m.fields) {
+            const hits = [];
+            for (const rc of allCodes) {
+              const fc = RS.grantsByRole[rc]?.fields?.[f.id];
+              if (fc) hits.push(`${RH.roleByCode(rc)?.name}:${RH.accessLabel(fc.access)}@${RH.scopeLabel(fc.scope)}`);
+            }
+            fldLines.push(`${f.name} (${f.key}) → ${hits.length ? hits.join(' ∪ ') : `默认 ${RH.accessLabel(f.defaultAccess)}`}`);
+          }
+        }
+        simResult = {
+          decision: matchedScopes.length > 0 ? 'ALLOW' : 'DENY',
+          directRoles: directCodes.map(c => RH.roleByCode(c)?.name || c).join('、') || '无',
+          expandedRoles: [...allCodes].map(c => RH.roleByCode(c)?.name || c).join('、') || '无',
+          rowScope: matchedScopes.length > 0 ? matchedScopes.join(' ∪ ') : '无权限',
+          staffDepts: [st.deptId, ...(st.extraDeptIds || [])].map(id => window.DIR_HELPERS.deptName(id)).join('、'),
+          fieldSummary: fldLines.join('\n') || '该页面无受控字段'
+        };
         render();
       });
     }
@@ -2501,6 +2520,15 @@
         } else if (platform.key === 'tianquan' && sub === '/iam/users') {
           stageContent.innerHTML = expiredHtml + window.renderUsersPage();
           window.wireUsersHandlers();
+        } else if (platform.key === 'tianquan' && sub === '/iam/roles') {
+          stageContent.innerHTML = expiredHtml + window.renderRolesAndGrantsPage();
+          window.wireRolesAndGrantsHandlers();
+        } else if (platform.key === 'tianquan' && sub === '/iam/catalog/apps') {
+          stageContent.innerHTML = expiredHtml + window.renderCatalogAppsPage();
+          window.wireCatalogAppsHandlers();
+        } else if (platform.key === 'tianquan' && sub === '/iam/catalog/manifests') {
+          stageContent.innerHTML = expiredHtml + window.renderCatalogManifestsPage();
+          window.wireCatalogManifestsHandlers();
         } else if (platform.key === 'tianquan' && sub === '/iam/diagnostics/operation-logs') {
           stageContent.innerHTML = expiredHtml + window.renderOperationLogsPage();
           window.wireOperationLogsHandlers();
