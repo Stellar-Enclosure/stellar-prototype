@@ -30,9 +30,12 @@ window.OAUTH_STORE = {
     { id: 'rs-3', code: 'tianxuan-api', name: '天璇动态线程池 API', audience: 'https://api.stellar.internal/tianxuan', scopes: 'dtp:read, dtp:tune', status: '已启用', note: '运行治理后端' }
   ],
   sessions: [
-    { id: 'sess-101', staffId: 'staff-1001', username: 'stellar-tester', tenantId: 'control', device: 'Chrome 131 · macOS', ip: '10.244.1.18', loginAt: '2026-12-11 09:12:04', lastActiveAt: '2026-12-11 18:45:10', status: '在线' },
-    { id: 'sess-102', staffId: 'staff-1002', username: 'tenant-admin', tenantId: 'test1', device: 'Edge 131 · Windows 11', ip: '10.244.2.41', loginAt: '2026-12-11 10:05:33', lastActiveAt: '2026-12-11 18:32:19', status: '在线' },
-    { id: 'sess-103', staffId: 'staff-1004', username: 'chen.xiaoxue', tenantId: 'test1', device: 'Safari 18 · iOS', ip: '10.244.3.77', loginAt: '2026-12-10 21:40:00', lastActiveAt: '2026-12-11 15:11:02', status: '在线' }
+    { id: 'sess-101', staffId: 'staff-1001', username: 'stellar-tester', tenantId: 'control', channel: 'BROWSER', platform: 'macOS · Chrome 131', clientName: '星垣统一门户 (Portal)', ip: '10.244.1.18', loginAt: '2026-12-11 09:12:04', expiresAt: '2026-12-18 09:12:04', isCurrent: true, status: '在线' },
+    { id: 'sess-102', staffId: 'staff-1001', username: 'stellar-tester', tenantId: 'control', channel: 'APP', platform: 'iOS 18 · iPhone 16 Pro', clientName: '星垣移动 App', ip: '172.20.10.4', loginAt: '2026-12-11 11:20:15', expiresAt: '2026-12-25 11:20:15', isCurrent: false, status: '在线' },
+    { id: 'sess-103', staffId: 'staff-1001', username: 'stellar-tester', tenantId: 'control', channel: 'BROWSER', platform: 'Windows 11 · Edge 131', clientName: '星垣统一门户 (Portal)', ip: '10.244.1.89', loginAt: '2026-12-10 19:05:44', expiresAt: '2026-12-17 19:05:44', isCurrent: false, status: '在线' },
+    { id: 'sess-201', staffId: 'staff-1002', username: 'tenant-admin', tenantId: 'test1', channel: 'BROWSER', platform: 'Windows 11 · Edge 131', clientName: '星垣统一门户 (Portal)', ip: '10.244.2.41', loginAt: '2026-12-11 10:05:33', expiresAt: '2026-12-18 10:05:33', isCurrent: true, status: '在线' },
+    { id: 'sess-202', staffId: 'staff-1002', username: 'tenant-admin', tenantId: 'test1', channel: 'APP', platform: 'Android 15 · 星垣 App', clientName: '星垣移动 App', ip: '10.244.2.105', loginAt: '2026-12-11 14:18:09', expiresAt: '2026-12-25 14:18:09', isCurrent: false, status: '在线' },
+    { id: 'sess-203', staffId: 'staff-1004', username: 'chen.xiaoxue', tenantId: 'test1', channel: 'BROWSER', platform: 'macOS · Safari 18', clientName: '星垣统一门户 (Portal)', ip: '10.244.3.77', loginAt: '2026-12-10 21:40:00', expiresAt: '2026-12-17 21:40:00', isCurrent: false, status: '在线' }
   ],
   signingKeys: [
     { id: 'key-1', kid: 'stellar-rs256-202612', algorithm: 'RS256', use: 'sig', keyStatus: '主签发 (ACTIVE)', createdAt: '2026-12-01 00:00:00', expiresAt: '2027-03-01 00:00:00' },
@@ -41,7 +44,7 @@ window.OAUTH_STORE = {
   ui: {
     clients: { clientId: '', name: '', clientType: '', status: '' },
     servers: { code: '', name: '', status: '' },
-    sessions: { username: '', tenantId: '', ip: '' }
+    sessions: { username: '', tenantId: '', channel: '', ip: '' }
   }
 };
 
@@ -187,46 +190,79 @@ window.wireResourceServersHandlers = function () {
 };
 
 // ============================================================================
-// 3. 登录设备与会话 (/iam/security/sessions)
+// 3. 登录设备与会话 (/iam/security/sessions) — 支持同账号多端登录 & 仅下线单个终端
 // ============================================================================
 window.renderSessionsPage = function () {
   const S = window.OAUTH_STORE, ui = S.ui.sessions;
   const curTenant = window.RBAC_HELPERS.currentTenantCode();
   const isSuper = window.RBAC_HELPERS.isSuperSession();
-  const filtered = S.sessions.filter(s =>
-    (isSuper || s.tenantId === curTenant) &&
+  const scopedAll = S.sessions.filter(s => isSuper || s.tenantId === curTenant);
+  const countByUser = {};
+  scopedAll.forEach(s => { const k = `${s.tenantId}:${s.username}`; countByUser[k] = (countByUser[k] || 0) + 1; });
+
+  const filtered = scopedAll.filter(s =>
     (!ui.username || s.username.toLowerCase().includes(ui.username.toLowerCase())) &&
     (!ui.tenantId || s.tenantId.toLowerCase().includes(ui.tenantId.toLowerCase())) &&
+    (!ui.channel || s.channel === ui.channel) &&
     (!ui.ip || s.ip.includes(ui.ip))
   );
   return `
-    <div class="page-header-row"><h2 class="page-header-title">登录设备与在线会话</h2></div>
+    <div class="page-header-row">
+      <h2 class="page-header-title">登录设备与在线会话</h2>
+      <span class="ant-tag ant-tag-processing">支持多端同时登录（单账号上限 5 端）· 可精准踢出单个终端</span>
+    </div>
     <div class="filter-bar"><div class="filter-group">
       <input class="ant-input" id="ss-f-user" style="width:140px;" placeholder="登录账号" value="${ui.username.replace(/"/g, '&quot;')}" />
       ${isSuper ? `<input class="ant-input" id="ss-f-ten" style="width:110px;" placeholder="租户" value="${ui.tenantId.replace(/"/g, '&quot;')}" />` : ''}
-      <input class="ant-input" id="ss-f-ip" style="width:135px;" placeholder="客户端 IP" value="${ui.ip.replace(/"/g, '&quot;')}" />
+      <select class="ant-select" id="ss-f-chan"><option value="">全部终端类型</option><option value="BROWSER" ${ui.channel === 'BROWSER' ? 'selected' : ''}>浏览器</option><option value="APP" ${ui.channel === 'APP' ? 'selected' : ''}>App 移动端</option></select>
+      <input class="ant-input" id="ss-f-ip" style="width:135px;" placeholder="来源 IP" value="${ui.ip.replace(/"/g, '&quot;')}" />
       <button class="ant-btn ant-btn-primary" id="btn-ss-search">查询</button><button class="ant-btn" id="btn-ss-reset">重置</button>
     </div></div>
-    <div class="ant-table-wrap"><table class="ant-table"><thead><tr><th>会话 ID</th><th>账号</th><th>租户</th><th>设备 / 浏览器</th><th>IP 地址</th><th>登录时间</th><th>最近活跃</th><th>状态</th><th>操作</th></tr></thead><tbody id="ss-tbody">
-      ${filtered.length === 0 ? `<tr><td colspan="9" style="text-align:center;color:#64748B;padding:28px;">暂无在线会话</td></tr>` : filtered.map(s => `<tr>
-        <td class="mono">${s.id}</td><td class="mono"><strong>${s.username}</strong></td><td class="mono">${s.tenantId}</td>
-        <td>${s.device}</td><td class="mono">${s.ip}</td><td>${s.loginAt}</td><td>${s.lastActiveAt}</td>
-        <td>${window.STATUS_TAG(s.status === '在线' ? 'ACTIVE' : 'DISABLED')}</td>
-        <td><button class="ant-btn ant-btn-link danger" data-ss-kick="${s.id}">强制下线</button></td>
-      </tr>`).join('')}
-    </tbody></table><div class="table-footer"><span>共 ${filtered.length} 个活跃会话</span><span></span></div></div>
+    <div class="ant-table-wrap"><table class="ant-table"><thead><tr><th>会话 ID</th><th>账号（在线端数）</th><th>租户</th><th>终端类型</th><th>设备 / 平台</th><th>接入客户端</th><th>来源 IP</th><th>登录时间 / 有效期至</th><th>操作</th></tr></thead><tbody id="ss-tbody">
+      ${filtered.length === 0 ? `<tr><td colspan="9" style="text-align:center;color:#64748B;padding:28px;">暂无在线会话</td></tr>` : filtered.map(s => {
+        const cnt = countByUser[`${s.tenantId}:${s.username}`] || 1;
+        return `<tr>
+          <td class="mono">${s.id}${s.isCurrent ? ' <span class="ant-tag ant-tag-success">当前端</span>' : ''}</td>
+          <td><strong class="mono">${s.username}</strong> <span class="ant-tag">${cnt} / 5 端</span></td>
+          <td class="mono">${s.tenantId}</td>
+          <td><span class="ant-tag ${s.channel === 'BROWSER' ? 'ant-tag-processing' : 'ant-tag-warning'}">${s.channel === 'BROWSER' ? '浏览器' : 'App'}</span></td>
+          <td>${s.platform}</td>
+          <td>${s.clientName}</td>
+          <td class="mono">${s.ip}</td>
+          <td style="font-size:12px;"><div>${s.loginAt}</div><div style="color:#64748B;">至 ${s.expiresAt}</div></td>
+          <td><button class="ant-btn ant-btn-link danger" data-ss-kick="${s.id}">仅下线该端</button></td>
+        </tr>`;
+      }).join('')}
+    </tbody></table><div class="table-footer"><span>共 ${filtered.length} 个在线设备会话</span><span>下线某个终端仅吊销该端会话，不影响该账号在其他已登录终端的使用</span></div></div>
   `;
 };
 
 window.wireSessionsHandlers = function () {
   const S = window.OAUTH_STORE, H = window.DIR_HELPERS, ui = S.ui.sessions;
-  const apply = () => { ui.username = document.getElementById('ss-f-user').value.trim(); const tEl = document.getElementById('ss-f-ten'); if (tEl) ui.tenantId = tEl.value.trim(); ui.ip = document.getElementById('ss-f-ip').value.trim(); window.render(); };
+  const apply = () => {
+    ui.username = document.getElementById('ss-f-user').value.trim();
+    const tEl = document.getElementById('ss-f-ten'); if (tEl) ui.tenantId = tEl.value.trim();
+    ui.channel = document.getElementById('ss-f-chan').value;
+    ui.ip = document.getElementById('ss-f-ip').value.trim();
+    window.render();
+  };
   document.getElementById('btn-ss-search')?.addEventListener('click', apply);
-  document.getElementById('btn-ss-reset')?.addEventListener('click', () => { Object.assign(ui, { username: '', tenantId: '', ip: '' }); window.render(); });
+  document.getElementById('ss-f-chan')?.addEventListener('change', apply);
+  document.getElementById('btn-ss-reset')?.addEventListener('click', () => { Object.assign(ui, { username: '', tenantId: '', channel: '', ip: '' }); window.render(); });
   document.getElementById('ss-tbody')?.addEventListener('click', (e) => {
     const id = e.target.closest('[data-ss-kick]')?.getAttribute('data-ss-kick'); if (!id) return;
     const s = S.sessions.find(x => x.id === id); if (!s) return;
-    H.openConfirmWithReason({ title: `强制下线 · ${s.username}`, description: `确认吊销会话 ${s.id}（${s.device} / ${s.ip}）？`, onConfirm: (reason) => { S.sessions = S.sessions.filter(x => x.id !== id); H.recordOpLog({ biz: 'SECURITY_SESSION', action: 'SESSION_REVOKE', summary: { sessionId: id, username: s.username, ip: s.ip, reason } }); window.render(); window.showToast('会话已强制下线'); } });
+    const others = S.sessions.filter(x => x.username === s.username && x.tenantId === s.tenantId && x.id !== id).length;
+    H.openConfirmWithReason({
+      title: `仅下线该端 · ${s.username}`,
+      description: `确认仅吊销终端「${s.platform} (${s.ip})」的会话 ${s.id}？该账号其余 ${others} 个已登录终端将保持在线不受影响。`,
+      onConfirm: (reason) => {
+        S.sessions = S.sessions.filter(x => x.id !== id);
+        H.recordOpLog({ biz: 'SECURITY_SESSION', action: 'SESSION_REVOKE_SINGLE_DEVICE', summary: { sessionId: id, username: s.username, channel: s.channel, platform: s.platform, ip: s.ip, remainingSessions: others, reason } });
+        window.render();
+        window.showToast(`已仅下线「${s.platform}」，该账号其余 ${others} 端保持在线`);
+      }
+    });
   });
 };
 
