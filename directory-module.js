@@ -1113,18 +1113,32 @@ window.wireStaffsHandlers = function () {
     });
   });
 
-  // 独立角色绑定弹窗（仅勾选现有角色，卡权限控制）
+  // 独立角色绑定弹窗（仅展示当前租户可见的角色，租户管理员绝看不到系统超管，且校验互斥角色）
   const openRoleBindModal = (st) => {
+    const visRoles = window.RBAC_STORE
+      ? window.RBAC_STORE.roles.filter(r => window.RBAC_HELPERS.isRoleVisible(r) && r.status === '已启用')
+      : S.roleCatalog;
     window.openRichModal({
       title: `角色绑定 · ${st.realName} (${st.empNo})`,
       fields: [
-        { key: '_tip', label: '权限校验', type: 'readonly', defaultValue: '当前账号拥有「system:staff-role:assign」权限。请从现有角色目录中选择要绑定的角色：' },
-        { key: 'roles', label: '选择角色（展示角色名称）', type: 'checkboxes', options: S.roleCatalog.map(r => ({ value: r.code, label: `${r.name} · [${r.app}] (${r.risk})` })) },
+        { key: '_tip', label: '权限与可见范围校验', type: 'readonly', defaultValue: '仅展示当前租户可见的预置角色与本租户自定义角色（系统级角色对租户不可见）：' },
+        { key: 'roles', label: '选择角色', type: 'checkboxes', options: visRoles.map(r => ({ value: r.code, label: `${r.name} (${r.risk})` })) },
         { key: 'reason', label: '变更原因（写入操作日志）', type: 'textarea', required: true, placeholder: '请输入本次角色授权或回收的原因...' }
       ],
-      initialValues: { _tip: '当前账号拥有「system:staff-role:assign」权限。请从现有角色目录中选择要绑定的角色：', roles: st.roles || [], reason: '' },
+      initialValues: { _tip: '仅展示当前租户可见的预置角色与本租户自定义角色（系统级角色对租户不可见）：', roles: st.roles || [], reason: '' },
       onSubmit: (v) => {
-        st.roles = v.roles || [];
+        const chosen = v.roles || [];
+        if (window.RBAC_STORE) {
+          for (const c of chosen) {
+            const r = window.RBAC_HELPERS.roleByCode(c);
+            const conflict = (r?.mutexCodes || []).find(mc => chosen.includes(mc));
+            if (conflict) {
+              window.showToast(`互斥冲突：「${r.name}」与「${window.RBAC_HELPERS.roleByCode(conflict)?.name || conflict}」不可同时绑定`, true);
+              return false;
+            }
+          }
+        }
+        st.roles = chosen;
         H.recordOpLog({ type: 'STAFF_ROLE_BIND', action: '变更职员角色绑定', targetType: 'STAFF', targetId: st.id, reason: `${v.reason}（已绑：${st.roles.map(c => H.roleName(c)).join('、') || '无'}）` });
         window.render(); window.showToast('角色绑定已更新');
       }

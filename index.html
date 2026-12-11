@@ -499,6 +499,30 @@
     </div>
   </div>
 
+  <!-- Level-1 Grant Editor Modal (配置权限大弹窗) -->
+  <div class="modal-mask" id="grant-modal" style="z-index:130;">
+    <div class="modal-box wide" style="width:1040px;">
+      <div class="modal-head"><span id="grant-modal-title">配置权限</span><button class="ant-btn ant-btn-text ant-btn-sm" id="btn-grant-close">✕</button></div>
+      <div class="modal-body" id="grant-modal-body" style="gap:12px;"></div>
+      <div class="modal-foot">
+        <button class="ant-btn" id="btn-grant-cancel">关闭</button>
+        <button class="ant-btn ant-btn-primary" id="btn-grant-save">保存权限配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level-2 Scope Picker Modal (自定义 / 监管区划二层双树弹窗) -->
+  <div class="modal-mask" id="scope-modal" style="z-index:145;">
+    <div class="modal-box" style="width:820px;">
+      <div class="modal-head"><span id="scope-modal-title">配置数据范围</span><button class="ant-btn ant-btn-text ant-btn-sm" id="btn-scope-close">✕</button></div>
+      <div class="modal-body" id="scope-modal-body"></div>
+      <div class="modal-foot">
+        <button class="ant-btn" id="btn-scope-cancel">取消</button>
+        <button class="ant-btn ant-btn-primary" id="btn-scope-ok">确认范围</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Right Requirement Notes Drawer -->
   <div class="drawer-mask" id="notes-mask"></div>
   <div class="drawer-panel right" id="notes-drawer">
@@ -593,14 +617,10 @@
             { id: 'users', label: '用户', pattern: '/iam/users' }
           ]},
           { key: 'authorization', label: '授权', pages: [
-            { id: 'roles', label: '角色与权限', pattern: '/iam/roles' },
-            { id: 'policies', label: '互斥与约束策略', pattern: '/iam/policies' },
-            { id: 'mgmt-policies', label: '委托策略', pattern: '/iam/management-policies' },
-            { id: 'activation', label: '激活角色', pattern: '/iam/role-activation' }
+            { id: 'roles', label: '角色与权限', pattern: '/iam/roles' }
           ]},
           { key: 'catalog', label: '资源目录', pages: [
-            { id: 'catalog-apps', label: '应用与资源目录', pattern: '/iam/catalog/apps', superOnly: true },
-            { id: 'catalog-manifests', label: 'Manifest 版本与发布', pattern: '/iam/catalog/manifests', superOnly: true }
+            { id: 'catalog-apps', label: '应用与资源目录', pattern: '/iam/catalog/apps', superOnly: true }
           ]},
           { key: 'diagnostics', label: '诊断', pages: [
             { id: 'simulation', label: '授权模拟', pattern: '/iam/diagnostics/simulation' },
@@ -2162,12 +2182,17 @@
         for (const app of RS.resourceApps) for (const m of app.menus) {
           if (!m.actions.some(a => a.id === aid)) continue;
           for (const f of m.fields) {
+            const rank = RS.fieldAccessRank;
+            let best = f.defaultAccess;
             const hits = [];
             for (const rc of allCodes) {
-              const fc = RS.grantsByRole[rc]?.fields?.[f.id];
-              if (fc) hits.push(`${RH.roleByCode(rc)?.name}:${RH.accessLabel(fc.access)}@${RH.scopeLabel(fc.scope)}`);
+              const acc = RS.grantsByRole[rc]?.fields?.[f.id];
+              if (acc) {
+                hits.push(`${RH.roleByCode(rc)?.name}:${RH.accessLabel(acc)}`);
+                if ((rank[acc] ?? 0) > (rank[best] ?? 0)) best = acc;
+              }
             }
-            fldLines.push(`${f.name} (${f.key}) → ${hits.length ? hits.join(' ∪ ') : `默认 ${RH.accessLabel(f.defaultAccess)}`}`);
+            fldLines.push(`${f.name} (${f.key}) → 最终:${RH.accessLabel(best)}${hits.length ? `（来源: ${hits.join(' ∪ ')}）` : ''}`);
           }
         }
         simResult = {
@@ -2526,9 +2551,6 @@
         } else if (platform.key === 'tianquan' && sub === '/iam/catalog/apps') {
           stageContent.innerHTML = expiredHtml + window.renderCatalogAppsPage();
           window.wireCatalogAppsHandlers();
-        } else if (platform.key === 'tianquan' && sub === '/iam/catalog/manifests') {
-          stageContent.innerHTML = expiredHtml + window.renderCatalogManifestsPage();
-          window.wireCatalogManifestsHandlers();
         } else if (platform.key === 'tianquan' && sub === '/iam/diagnostics/operation-logs') {
           stageContent.innerHTML = expiredHtml + window.renderOperationLogsPage();
           window.wireOperationLogsHandlers();
@@ -2693,6 +2715,7 @@
       if (btn.getAttribute('data-user-action') === 'logout') renderLoginOverlay(true);
     });
 
+    window.getProtoRole = () => state.role;
     window.render = render;
     render();
   </script>
