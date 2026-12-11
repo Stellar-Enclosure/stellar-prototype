@@ -408,10 +408,10 @@
     .att-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 4px; background: #F1F5F9; border: 1px solid #CBD5E1; font-size: 12px; }
     .att-chip img { width: 22px; height: 22px; border-radius: 3px; object-fit: cover; }
 
-    /* Spacious Grant Editor Modal (1320px x 86vh) */
-    .modal-box.grant-wide { width: min(1320px, 95vw); height: 86vh; max-height: 86vh; }
+    /* Grant Editor Modal (正常舒适尺寸，移除放大占屏样式) */
+    .modal-box.grant-wide { width: min(1040px, 94vw); max-height: 84vh; }
     #grant-modal-body { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
-    .grant-split { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 14px; overflow: hidden; }
+    .grant-split { height: min(540px, calc(84vh - 185px)); min-height: 360px; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 12px; overflow: hidden; }
     .grant-tree-pane {
       background: #fff; border: 1px solid var(--egon-color-border); border-radius: 8px;
       padding: 10px 8px; display: flex; flex-direction: column; gap: 6px; height: 100%; overflow-y: auto;
@@ -517,7 +517,7 @@
     </div>
   </div>
 
-  <!-- Level-1 Grant Editor Modal (超大宽屏配置权限弹窗) -->
+  <!-- Level-1 Grant Editor Modal (配置权限弹窗) -->
   <div class="modal-mask" id="grant-modal" style="z-index:130;">
     <div class="modal-box grant-wide">
       <div class="modal-head"><span id="grant-modal-title">配置权限</span><button class="ant-btn ant-btn-text ant-btn-sm" id="btn-grant-close">✕</button></div>
@@ -614,6 +614,7 @@
 
   <script src="./directory-module.js"></script>
   <script src="./rbac-module.js"></script>
+  <script src="./oauth-module.js"></script>
   <script>
     const DOMAINS = ['平台治理', '身份与权限', '知识与协作'];
 
@@ -635,10 +636,14 @@
             { id: 'users', label: '用户', pattern: '/iam/users' }
           ]},
           { key: 'authorization', label: '授权', pages: [
-            { id: 'roles', label: '角色与权限', pattern: '/iam/roles' }
+            { id: 'roles', label: '角色与权限', pattern: '/iam/roles' },
+            { id: 'catalog-apps', label: '资源目录', pattern: '/iam/catalog/apps', superOnly: true }
           ]},
-          { key: 'catalog', label: '资源目录', pages: [
-            { id: 'catalog-apps', label: '应用与资源目录', pattern: '/iam/catalog/apps', superOnly: true }
+          { key: 'oauth-security', label: '身份与安全', pages: [
+            { id: 'oauth-clients', label: 'OAuth 客户端', pattern: '/iam/oauth/clients' },
+            { id: 'oauth-servers', label: '资源服务器', pattern: '/iam/oauth/resource-servers', superOnly: true },
+            { id: 'security-sessions', label: '登录设备与会话', pattern: '/iam/security/sessions' },
+            { id: 'security-keys', label: '签名密钥', pattern: '/iam/security/keys', superOnly: true }
           ]},
           { key: 'logs', label: '日志', pages: [
             { id: 'oplogs', label: '操作日志', pattern: '/iam/operation-logs' }
@@ -1894,79 +1899,11 @@
       const foot = document.querySelector('#crud-modal .modal-foot');
       if (foot) foot.style.display = 'none';
       document.getElementById('crud-modal-title').textContent = title;
-      document.getElementById('crud-modal-body').innerHTML = bodyHtml;
-      fields.forEach(f => {
-        if (f.type === 'list') renderListEditorInner(f.key, f);
-        if (f.type === 'multiFile') renderMultiFileInner(f.key);
-      });
       const modalBody = document.getElementById('crud-modal-body');
-      modalBody.oninput = (e) => {
-        const inp = e.target.closest('[data-lkey]');
-        if (!inp) return;
-        const lk = inp.getAttribute('data-lkey'), li = Number(inp.getAttribute('data-lidx')), sk = inp.getAttribute('data-skey');
-        if (richListVals[lk]?.[li]) richListVals[lk][li][sk] = inp.value;
-      };
-      modalBody.onclick = (e) => {
-        const addKey = e.target.closest('[data-ladd]')?.getAttribute('data-ladd');
-        if (addKey) {
-          const fd = fields.find(x => x.key === addKey);
-          const blank = {}; fd.itemFields.forEach(sf => { blank[sf.key] = ''; });
-          if (fd.withAttachments) blank.attachments = [];
-          richListVals[addKey].push(blank);
-          renderListEditorInner(addKey, fd);
-          return;
-        }
-        const delVal = e.target.closest('[data-ldel]')?.getAttribute('data-ldel');
-        if (delVal) {
-          const [lk, li] = delVal.split(':');
-          richListVals[lk].splice(Number(li), 1);
-          renderListEditorInner(lk, fields.find(x => x.key === lk));
-          return;
-        }
-        const attBtn = e.target.closest('[data-latt-btn]')?.getAttribute('data-latt-btn');
-        if (attBtn) { const [lk, li] = attBtn.split(':'); document.getElementById(`latt-${lk}-${li}`)?.click(); return; }
-        const attDel = e.target.closest('[data-latt-del]')?.getAttribute('data-latt-del');
-        if (attDel) {
-          const [lk, li, ai] = attDel.split(':');
-          richListVals[lk][Number(li)].attachments.splice(Number(ai), 1);
-          renderListEditorInner(lk, fields.find(x => x.key === lk));
-          return;
-        }
-        const mfBtn = e.target.closest('[data-mfile-btn]')?.getAttribute('data-mfile-btn');
-        if (mfBtn) { document.getElementById(`mfile-inp-${mfBtn}`)?.click(); return; }
-        const mfDel = e.target.closest('[data-mfile-del]')?.getAttribute('data-mfile-del');
-        if (mfDel) {
-          const [mk, mi] = mfDel.split(':');
-          richMultiFiles[mk].splice(Number(mi), 1);
-          renderMultiFileInner(mk);
-        }
-      };
-      modalBody.onchange = (e) => {
-        const latt = e.target.closest('[data-latt-key]');
-        if (latt) {
-          const lk = latt.getAttribute('data-latt-key'), li = Number(latt.getAttribute('data-latt-idx'));
-          const fd = fields.find(x => x.key === lk);
-          const files = [...(latt.files || [])];
-          files.forEach(file => {
-            const isImg = file.type.startsWith('image/');
-            const entry = { name: file.name, isImg, dataUrl: '' };
-            richListVals[lk][li].attachments.push(entry);
-            if (isImg) {
-              const r = new FileReader();
-              r.onload = () => { entry.dataUrl = r.result; renderListEditorInner(lk, fd); };
-              r.readAsDataURL(file);
-            }
-          });
-          renderListEditorInner(lk, fd);
-          return;
-        }
-        const mf = e.target.closest('[data-mfile-key]');
-        if (mf) {
-          const mk = mf.getAttribute('data-mfile-key');
-          [...(mf.files || [])].forEach(file => richMultiFiles[mk].push({ name: `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`, isImg: file.type.startsWith('image/') }));
-          renderMultiFileInner(mk);
-        }
-      };
+      modalBody.oninput = null;
+      modalBody.onclick = null;
+      modalBody.onchange = null;
+      modalBody.innerHTML = bodyHtml;
       document.getElementById('crud-modal').classList.add('open');
       onReady?.();
     };
@@ -2597,6 +2534,18 @@
         } else if (platform.key === 'tianquan' && sub === '/iam/catalog/apps') {
           stageContent.innerHTML = expiredHtml + window.renderCatalogAppsPage();
           window.wireCatalogAppsHandlers();
+        } else if (platform.key === 'tianquan' && sub === '/iam/oauth/clients') {
+          stageContent.innerHTML = expiredHtml + window.renderOAuthClientsPage();
+          window.wireOAuthClientsHandlers();
+        } else if (platform.key === 'tianquan' && sub === '/iam/oauth/resource-servers') {
+          stageContent.innerHTML = expiredHtml + window.renderResourceServersPage();
+          window.wireResourceServersHandlers();
+        } else if (platform.key === 'tianquan' && sub === '/iam/security/sessions') {
+          stageContent.innerHTML = expiredHtml + window.renderSessionsPage();
+          window.wireSessionsHandlers();
+        } else if (platform.key === 'tianquan' && sub === '/iam/security/keys') {
+          stageContent.innerHTML = expiredHtml + window.renderSigningKeysPage();
+          window.wireSigningKeysHandlers();
         } else if (platform.key === 'tianquan' && sub === '/iam/operation-logs') {
           stageContent.innerHTML = expiredHtml + window.renderOperationLogsPage();
           window.wireOperationLogsHandlers();
