@@ -394,6 +394,12 @@
     .modal-box.rich-form { width: 680px; }
     .rich-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
     .rich-form-full { grid-column: 1 / -1; }
+    .checkbox-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px;
+      padding: 8px 10px; border: 1px solid var(--egon-color-border); border-radius: 6px;
+      background: #FAFBFD; max-height: 120px; overflow-y: auto;
+    }
+    .checkbox-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -565,14 +571,16 @@
     const PLATFORMS = [
       {
         key: 'tianquan-jianshen', appName: '剑身', domain: '身份与权限', label: '权限治理', title: '权限治理',
-        defaultPath: '/iam/users', workbenchPath: '/xingyuan/tianquan-jianshen/workbench',
+        defaultPath: '/iam/staffs', workbenchPath: '/xingyuan/tianquan-jianshen/workbench',
         standaloneUrl: 'https://control.stellar.k8s.internal.egon.top/tianquan-jianshen/',
-        summaryText: '角色 18 · 用户 42 · RBAC3 快照 v14 正常', tenantAdminAllowed: true,
+        summaryText: '角色 18 · 职员 42 · RBAC3 快照 v14 正常', tenantAdminAllowed: true,
         groups: [
           { key: 'directory', label: '目录', pages: [
+            { id: 'regions', label: '监管区划', pattern: '/iam/regions' },
             { id: 'orgs', label: '组织', pattern: '/iam/organizations' },
             { id: 'depts', label: '部门', pattern: '/iam/departments' },
             { id: 'positions', label: '岗位', pattern: '/iam/positions' },
+            { id: 'staffs', label: '职员', pattern: '/iam/staffs' },
             { id: 'users', label: '用户', pattern: '/iam/users' }
           ]},
           { key: 'authorization', label: '授权', pages: [
@@ -594,6 +602,7 @@
           { key: 'diagnostics', label: '诊断', pages: [
             { id: 'simulation', label: '授权模拟', pattern: '/iam/diagnostics/simulation' },
             { id: 'audit', label: '授权审计', pattern: '/iam/diagnostics/audit' },
+            { id: 'oplogs', label: '操作日志', pattern: '/iam/diagnostics/operation-logs' },
             { id: 'runtime', label: '运行状态', pattern: '/iam/diagnostics/runtime' }
           ]}
         ]
@@ -696,7 +705,7 @@
         return `<span class="ant-tag ant-tag-success">${s}</span>`;
       if (['RUNNING', 'IN_PROGRESS', 'PROCESSING', 'SYNCING', '草稿', 'DRAFT', 'CANDIDATE'].includes(s))
         return `<span class="ant-tag ant-tag-processing">${s}</span>`;
-      if (['HIGH', 'PENDING', 'WARNING', '待处理', '未激活', '已归档'].includes(s))
+      if (['HIGH', 'PENDING', 'WARNING', '待处理', '未激活', '已归档', '已离职归档', '已锁定'].includes(s))
         return `<span class="ant-tag ant-tag-warning">${s}</span>`;
       if (['DISABLED', 'DENY', 'FAILED', 'ERROR', '已停用', '离职', 'DOWN', 'DEADLETTER'].includes(s))
         return `<span class="ant-tag ant-tag-error">${s}</span>`;
@@ -1622,8 +1631,15 @@
       const bodyHtml = fields.map(f => {
         const val = initialValues?.[f.key] ?? f.defaultValue ?? '';
         let control = '';
-        let fullRow = f.type === 'textarea' || f.type === 'avatar';
-        if (f.type === 'avatar') {
+        let fullRow = f.type === 'textarea' || f.type === 'avatar' || f.type === 'checkboxes' || f.type === 'readonly';
+        if (f.type === 'readonly') {
+          control = `<div class="ant-alert ant-alert-warning" style="font-size:13px;">${String(val).replace(/</g, '&lt;')}</div>`;
+        } else if (f.type === 'checkboxes') {
+          const checkedSet = new Set(Array.isArray(val) ? val : []);
+          control = `<div class="checkbox-grid" id="crud-f-${f.key}">${f.options.map(o => `
+            <label class="checkbox-item"><input type="checkbox" name="crud-cb-${f.key}" value="${o.value}" ${checkedSet.has(o.value) ? 'checked' : ''} /><span>${o.label}</span></label>
+          `).join('')}</div>`;
+        } else if (f.type === 'avatar') {
           const prev = richAvatarVal
             ? `<img src="${richAvatarVal}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;" />`
             : `<span style="width:52px;height:52px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">头</span>`;
@@ -1686,7 +1702,12 @@
       if (!activeCrudCtx) return;
       const result = {};
       for (const f of activeCrudCtx.fields) {
+        if (f.type === 'readonly') continue;
         if (f.type === 'avatar') { result[f.key] = richAvatarVal; continue; }
+        if (f.type === 'checkboxes') {
+          result[f.key] = [...document.querySelectorAll(`input[name="crud-cb-${f.key}"]:checked`)].map(el => el.value);
+          continue;
+        }
         const v = (document.getElementById(`crud-f-${f.key}`)?.value || '').trim();
         if (f.required && !v) { showToast(`请填写「${f.label}」`, true); return; }
         result[f.key] = v;
@@ -2208,7 +2229,10 @@
       } else if (isChildPage) {
         const platform = platforms.find(p => p.key === activeTab.appId);
         const sub = activeTab.pagePattern;
-        if (platform.key === 'tianquan-jianshen' && sub === '/iam/organizations') {
+        if (platform.key === 'tianquan-jianshen' && sub === '/iam/regions') {
+          stageContent.innerHTML = expiredHtml + window.renderRegionsPage();
+          window.wireRegionsHandlers();
+        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/organizations') {
           stageContent.innerHTML = expiredHtml + window.renderOrganizationsPage();
           window.wireOrganizationsHandlers();
         } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/departments') {
@@ -2217,9 +2241,15 @@
         } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/positions') {
           stageContent.innerHTML = expiredHtml + window.renderPositionsPage();
           window.wirePositionsHandlers();
+        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/staffs') {
+          stageContent.innerHTML = expiredHtml + window.renderStaffsPage();
+          window.wireStaffsHandlers();
         } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/users') {
           stageContent.innerHTML = expiredHtml + window.renderUsersPage();
           window.wireUsersHandlers();
+        } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/diagnostics/operation-logs') {
+          stageContent.innerHTML = expiredHtml + window.renderOperationLogsPage();
+          window.wireOperationLogsHandlers();
         } else if (platform.key === 'tianquan-jianshen' && sub === '/iam/diagnostics/simulation') {
           stageContent.innerHTML = expiredHtml + renderSimulationPage();
           wireSimulationHandlers();
