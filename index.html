@@ -407,6 +407,23 @@
     .att-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .att-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 4px; background: #F1F5F9; border: 1px solid #CBD5E1; font-size: 12px; }
     .att-chip img { width: 22px; height: 22px; border-radius: 3px; object-fit: cover; }
+
+    /* Spacious Grant Editor Modal (1320px x 86vh) */
+    .modal-box.grant-wide { width: min(1320px, 95vw); height: 86vh; max-height: 86vh; }
+    #grant-modal-body { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+    .grant-split { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 14px; overflow: hidden; }
+    .grant-tree-pane {
+      background: #fff; border: 1px solid var(--egon-color-border); border-radius: 8px;
+      padding: 10px 8px; display: flex; flex-direction: column; gap: 6px; height: 100%; overflow-y: auto;
+    }
+    .grant-right-pane {
+      height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px;
+    }
+    .jsonb-pre {
+      margin: 0; padding: 10px 12px; border-radius: 6px; background: #0F172A; color: #E2E8F0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px;
+      overflow-x: auto; white-space: pre; line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -500,11 +517,11 @@
     </div>
   </div>
 
-  <!-- Level-1 Grant Editor Modal (配置权限大弹窗) -->
+  <!-- Level-1 Grant Editor Modal (超大宽屏配置权限弹窗) -->
   <div class="modal-mask" id="grant-modal" style="z-index:130;">
-    <div class="modal-box wide" style="width:1040px;">
+    <div class="modal-box grant-wide">
       <div class="modal-head"><span id="grant-modal-title">配置权限</span><button class="ant-btn ant-btn-text ant-btn-sm" id="btn-grant-close">✕</button></div>
-      <div class="modal-body" id="grant-modal-body" style="gap:12px;"></div>
+      <div class="modal-body" id="grant-modal-body"></div>
       <div class="modal-foot">
         <button class="ant-btn" id="btn-grant-cancel">关闭</button>
         <button class="ant-btn ant-btn-primary" id="btn-grant-save">保存权限配置</button>
@@ -623,11 +640,8 @@
           { key: 'catalog', label: '资源目录', pages: [
             { id: 'catalog-apps', label: '应用与资源目录', pattern: '/iam/catalog/apps', superOnly: true }
           ]},
-          { key: 'diagnostics', label: '诊断', pages: [
-            { id: 'simulation', label: '授权模拟', pattern: '/iam/diagnostics/simulation' },
-            { id: 'audit', label: '授权审计', pattern: '/iam/diagnostics/audit' },
-            { id: 'oplogs', label: '操作日志', pattern: '/iam/diagnostics/operation-logs' },
-            { id: 'runtime', label: '运行状态', pattern: '/iam/diagnostics/runtime' }
+          { key: 'logs', label: '日志', pages: [
+            { id: 'oplogs', label: '操作日志', pattern: '/iam/operation-logs' }
           ]}
         ]
       },
@@ -1597,7 +1611,10 @@
       showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
     }
 
-    function approvedPlatforms() { return PLATFORMS.filter(p => state.role === 'super' || p.tenantAdminAllowed); }
+    function approvedPlatforms() {
+      const sub = window.RBAC_HELPERS ? window.RBAC_HELPERS.subscribedAppCodes() : new Set(['tianquan']);
+      return PLATFORMS.filter(p => sub.has(p.key));
+    }
     function currentCanonicalUrl() {
       if (state.profileOpen) return '/profile';
       if (state.activeFixedEntry === 'home') return '/';
@@ -1984,9 +2001,13 @@
 
     function openDetailDrawer(title, entries) {
       document.getElementById('detail-title').textContent = title;
-      document.getElementById('detail-body').innerHTML = entries.map(([k, v]) => `
-        <div class="ant-desc-row"><span class="ant-desc-label">${k}</span><span style="white-space:pre-line;">${String(v ?? '—').replace(/</g, '&lt;')}</span></div>
-      `).join('');
+      document.getElementById('detail-body').innerHTML = entries.map(([k, v]) => {
+        const isJson = String(k).includes('JSONB');
+        const valHtml = isJson
+          ? `<pre class="jsonb-pre">${String(v ?? '{}').replace(/</g, '&lt;')}</pre>`
+          : `<span style="white-space:pre-line;">${String(v ?? '—').replace(/</g, '&lt;')}</span>`;
+        return `<div class="ant-desc-row"><span class="ant-desc-label">${k}</span>${valHtml}</div>`;
+      }).join('');
       document.getElementById('detail-mask').classList.add('open');
       document.getElementById('detail-drawer').classList.add('open');
     }
@@ -2576,12 +2597,9 @@
         } else if (platform.key === 'tianquan' && sub === '/iam/catalog/apps') {
           stageContent.innerHTML = expiredHtml + window.renderCatalogAppsPage();
           window.wireCatalogAppsHandlers();
-        } else if (platform.key === 'tianquan' && sub === '/iam/diagnostics/operation-logs') {
+        } else if (platform.key === 'tianquan' && sub === '/iam/operation-logs') {
           stageContent.innerHTML = expiredHtml + window.renderOperationLogsPage();
           window.wireOperationLogsHandlers();
-        } else if (platform.key === 'tianquan' && sub === '/iam/diagnostics/simulation') {
-          stageContent.innerHTML = expiredHtml + renderSimulationPage();
-          wireSimulationHandlers();
         } else if (platform.key === 'tianxuan' && sub === '/dtp') {
           stageContent.innerHTML = expiredHtml + renderDtpPage();
           wireDtpHandlers();
