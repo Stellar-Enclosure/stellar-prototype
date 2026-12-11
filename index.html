@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星垣 Stellar Enclosure · 全量功能与体验优化原型</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-3: #94a3b8;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --radius: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --sidebar-w: 232px;
+      --topbar-h: 54px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+      color: var(--text); background: var(--bg); font-size: 14px; line-height: 1.5;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    /* Prototype Control Strip */
+    .proto-bar {
+      position: sticky; top: 0; z-index: 50;
+      height: var(--topbar-h); background: #0f172a; color: #f8fafc;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; gap: 12px; border-bottom: 1px solid #1e293b;
+    }
+    .proto-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; white-space: nowrap; }
+    .proto-logo {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #fff;
+    }
+    .proto-badge {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(147, 197, 253, 0.3);
+    }
+    .proto-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .proto-select {
+      background: #1e293b; color: #f1f5f9; border: 1px solid #334155;
+      border-radius: 7px; padding: 5px 10px; font-size: 12px;
+    }
+    .proto-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 7px; padding: 5px 11px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+      transition: all .15s;
+    }
+    .proto-btn:hover { background: #334155; }
+    .proto-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .proto-btn.primary:hover { background: var(--primary-hover); }
+    .proto-btn.amber { background: rgba(217, 119, 6, 0.2); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+
+    /* Shell Layout */
+    .shell { display: flex; height: calc(100vh - var(--topbar-h)); overflow: hidden; }
+    .sidebar {
+      width: var(--sidebar-w); flex-shrink: 0; background: var(--surface);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .side-section { padding: 14px 12px 6px; font-size: 11px; font-weight: 600; color: var(--text-3); letter-spacing: .04em; text-transform: uppercase; }
+    .nav-item {
+      margin: 2px 8px; padding: 8px 10px; border-radius: 8px; border: none; background: transparent;
+      display: flex; align-items: center; justify-content: space-between; width: calc(100% - 16px);
+      text-align: left; color: var(--text-2); transition: all .14s;
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+    .nav-left { display: flex; align-items: center; gap: 9px; }
+    .nav-icon {
+      width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .nav-tag { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #f1f5f9; color: var(--text-2); }
+    .nav-item.active .nav-tag { background: #dbeafe; color: var(--primary); }
+    .side-footer {
+      margin-top: auto; padding: 12px; border-top: 1px solid var(--border);
+      background: var(--surface-2); font-size: 12px;
+    }
+    .user-pill { display: flex; align-items: center; gap: 8px; }
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: 12px; flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .main { flex: 1; overflow-y: auto; padding: 22px 26px 48px; }
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+    .page-desc { margin: 4px 0 0; color: var(--text-2); font-size: 13px; }
+    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    /* UI Primitives */
+    .btn {
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface); font-size: 13px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px; transition: all .14s;
+    }
+    .btn:hover { background: var(--surface-2); border-color: #94a3b8; }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+
+    .grid { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow-sm);
+    }
+    .card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
+    .card-title { font-size: 15px; font-weight: 600; margin: 0; }
+    .kpi-label { font-size: 12px; color: var(--text-2); }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -.02em; }
+    .kpi-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap;
+    }
+    .tag.blue { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+    .tag.green { background: var(--success-soft); color: var(--success); border-color: #bbf7d0; }
+    .tag.amber { background: var(--warning-soft); color: var(--warning); border-color: #fde68a; }
+    .tag.red { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); border-color: #ddd6fe; }
+    .tag.gray { background: #f1f5f9; color: var(--text-2); border-color: #e2e8f0; }
+
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 8px 14px; border: none; background: transparent; color: var(--text-2);
+      font-weight: 500; font-size: 13px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: var(--surface-2); font-weight: 600; color: var(--text-2); font-size: 12px; white-space: nowrap; }
+    tr:hover td { background: #fafcff; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f1f5f9; padding: 2px 5px; border-radius: 4px; }
+
+    .input {
+      padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 7px;
+      background: var(--surface); font-size: 13px; outline: none;
+    }
+    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+    .progress { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 4px; min-width: 90px; }
+    .progress > span { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+
+    /* Workbench Card */
+    .wb-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px; transition: all .16s;
+    }
+    .wb-card:hover { border-color: #93c5fd; box-shadow: var(--shadow-md); transform: translateY(-1px); }
+    .wb-head { display: flex; align-items: center; justify-content: space-between; }
+    .wb-icon {
+      width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+      font-weight: 700; font-size: 16px; color: #fff;
+    }
+
+    /* Architecture Diagram */
+    .arch-layer {
+      border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--surface-2); margin-bottom: 12px;
+    }
+    .arch-layer-title { font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+    .arch-nodes { display: flex; gap: 10px; flex-wrap: wrap; }
+    .arch-node {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; min-width: 155px; flex: 1;
+    }
+    .arch-node strong { display: block; font-size: 13px; }
+    .arch-node span { font-size: 11px; color: var(--text-2); }
+
+    /* Fullscreen Auth & Loading UX Lab Overlay */
+    .ux-overlay {
+      position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 40;
+      display: none; background: #f8fafc;
+    }
+    .ux-overlay.open { display: flex; flex-direction: column; }
+    .ux-overlay-bar {
+      background: #fff; border-bottom: 1px solid var(--border); padding: 10px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .ux-stage { flex: 1; position: relative; overflow: auto; }
+    /* Old Ugly Mode */
+    .ux-old { padding: 14px; color: #334155; font-size: 14px; }
+    /* New Centered Branded Boot Shell */
+    .ux-new-wrap {
+      min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px;
+      background: radial-gradient(circle at 20% 20%, #eff6ff 0%, #f8fafc 45%, #f5f3ff 100%);
+    }
+    .ux-boot-card {
+      width: 100%; max-width: 420px; background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px); border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 16px; padding: 32px 28px; text-align: center;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+    }
+    .ux-spinner-ring {
+      width: 48px; height: 48px; margin: 0 auto 18px; border-radius: 50%;
+      border: 3px solid #e2e8f0; border-top-color: var(--primary);
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .ux-steps {
+      margin: 20px 0 0; padding: 12px 14px; background: #f8fafc; border-radius: 10px;
+      border: 1px solid #e2e8f0; text-align: left; display: flex; flex-direction: column; gap: 8px;
+    }
+    .ux-step { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
+    .ux-step.done { color: var(--success); }
+    .ux-step.active { color: var(--primary); font-weight: 600; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; flex-shrink: 0; }
+    .ux-step.done .dot { background: var(--success); }
+    .ux-step.active .dot { background: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+
+    /* Modal & Drawer */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.45);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 520px; background: #fff; border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25); overflow: hidden;
+    }
+    .modal-hd { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+    .modal-bd { padding: 18px 20px; max-height: 70vh; overflow-y: auto; }
+    .modal-ft { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: var(--surface-2); }
+
+    .drawer {
+      position: fixed; top: var(--topbar-h); right: 0; bottom: 0; width: 420px; max-width: 92vw;
+      background: #fff; border-left: 1px solid var(--border); box-shadow: -8px 0 30px rgba(15, 23, 42, 0.12);
+      z-index: 55; display: none; flex-direction: column;
+    }
+    .drawer.open { display: flex; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+    .field input, .field textarea, .field select { width: 100%; }
+
+    .note-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: var(--surface-2); }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 80;
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
+      font-size: 13px; box-shadow: var(--shadow-md); display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Prototype Control Bar -->
+  <header class="proto-bar">
+    <div class="proto-brand">
+      <div class="proto-logo">星</div>
+      <span>星垣 Stellar Enclosure</span>
+      <span class="proto-badge">交互原型 · Mock 基线 v1</span>
+    </div>
+    <div class="proto-controls">
+      <select id="tenantSelect" class="proto-select" title="切换租户域名">
+        <option value="control">租户: control.stellar.k8s.internal.egon.top</option>
+        <option value="test1">租户: test1.stellar.k8s.internal.egon.top</option>
+        <option value="test2">租户: test2.stellar.k8s.internal.egon.top</option>
+      </select>
+      <select id="roleSelect" class="proto-select" title="切换当前登录角色">
+        <option value="super_admin">角色: 系统超级管理员 (stellar-tester · 6工作台)</option>
+        <option value="tenant_admin">角色: 租户管理员 (tenant-admin · 3非紫微工作台)</option>
+      </select>
+      <button class="proto-btn amber" onclick="openUxLab('checking')">⚡ 认证/加载过渡态实验室</button>
+      <button class="proto-btn primary" onclick="toggleNotesDrawer()">📝 需求批注 (<span id="noteCount">0</span>)</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="side-section">平台总览</div>
+      <div id="navCore"></div>
+      <div class="side-section">业务与治理工作台</div>
+      <div id="navWorkbenches"></div>
+      <div class="side-footer">
+        <div class="user-pill">
+          <div class="avatar" id="userAvatar">ST</div>
+          <div style="min-width:0">
+            <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="userName">stellar-tester</div>
+            <div style="font-size:11px;color:var(--text-2)" id="userRoleLabel">SYSTEM_SUPER_ADMIN</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main View -->
+    <main class="main" id="mainView"></main>
+  </div>
+
+  <!-- Auth & Loading UX Lab Overlay -->
+  <section class="ux-overlay" id="uxLab">
+    <div class="ux-overlay-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>认证与加载过渡态实验室</strong>
+        <button class="btn sm" data-ux="checking" onclick="setUxState('checking')">1. 校验登录态</button>
+        <button class="btn sm" data-ux="oauth_check" onclick="setUxState('oauth_check')">2. 校验 OAuth</button>
+        <button class="btn sm" data-ux="oauth_redirect" onclick="setUxState('oauth_redirect')">3. 跳转 OAuth</button>
+        <button class="btn sm" data-ux="perm_loading" onclick="setUxState('perm_loading')">4. 加载身份与权限范围</button>
+        <button class="btn sm" data-ux="silent_refresh" onclick="setUxState('silent_refresh')">5. 静默续签(目标态)</button>
+        <button class="btn sm" data-ux="forbidden" onclick="setUxState('forbidden')">6. 无权限/越权拦截</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <label style="font-size:12px;display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;padding:4px 10px;border-radius:7px">
+          <input type="checkbox" id="uxCompareOld" onchange="renderUxLab()" />
+          对比旧版痛点（左上角纯文字）
+        </label>
+        <button class="btn sm primary" onclick="closeUxLab()">返回原型</button>
+      </div>
+    </div>
+    <div class="ux-stage" id="uxStage"></div>
+  </section>
+
+  <!-- DTP Resize Mock Modal -->
+  <div class="modal-backdrop" id="resizeModal">
+    <div class="modal">
+      <div class="modal-hd">
+        <span id="resizeTitle">动态调参</span>
+        <button class="btn sm" onclick="closeResizeModal()">✕</button>
+      </div>
+      <div class="modal-bd">
+        <div class="field"><label>生效范围</label>
+          <select class="input" id="rzScope">
+            <option value="single">仅当前实例</option>
+            <option value="batch">全应用在线实例批量下发</option>
+          </select>
+        </div>
+        <div class="grid grid-2">
+          <div class="field"><label>核心线程数 (corePoolSize)</label><input class="input" type="number" id="rzCore" value="8" /></div>
+          <div class="field"><label>最大线程数 (maximumPoolSize)</label><input class="input" type="number" id="rzMax" value="32" /></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="field"><label>队列容量 (queueCapacity)</label><input class="input" type="number" id="rzQueue" value="1024" /></div>
+          <div class="field"><label>空闲回收 (keepAliveSeconds)</label><input class="input" type="number" id="rzKeep" value="60" /></div>
+        </div>
+      </div>
+      <div class="modal-ft">
+        <button class="btn" onclick="closeResizeModal()">取消</button>
+        <button class="btn primary" onclick="submitResizeMock()">下发配置 (Mock)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Requirements Notes Drawer -->
+  <aside class="drawer" id="notesDrawer">
+    <div class="modal-hd">
+      <span>需求完善与批注清单</span>
+      <button class="btn sm" onclick="toggleNotesDrawer()">✕</button>
+    </div>
+    <div class="modal-bd" style="flex:1;max-height:none">
+      <p style="margin:0 0 12px;font-size:12px;color:var(--text-2)">
+        在此记录对当前模块、交互、UI、权限或加载态的修改意见。完成后点击“导出 Markdown”，直接发给我即可按清单实现。
+      </p>
+      <div class="field">
+        <label>所属模块</label>
+        <input class="input" id="noteModule" readonly />
+      </div>
+      <div class="field">
+        <label>需求/改进意见</label>
+        <textarea class="input" id="noteText" rows="3" placeholder="例如：1. 登录与权限加载全部改为居中品牌骨架屏；2. 静默刷新不打断当前表单编辑..."></textarea>
+      </div>
+      <button class="btn primary" style="width:100%;justify-content:center;margin-bottom:16px" onclick="addNote()">+ 添加到需求清单</button>
+      <div id="notesList"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="clearNotes()">清空</button>
+      <button class="btn primary" onclick="exportNotesMarkdown()">复制 Markdown 需求单</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===================== MOCK DATA (Grounded in real Stellar Enclosure baseline) =====================
+    const WORKBENCHES = [
+      { key: 'tianquan-jianshen', name: '天权 · 权限治理', short: '剑', domain: '身份与权限', ziweiOnly: false, color: '#2563eb', desc: '统一 IAM / RBAC3：组织、岗位、角色继承、权限目录、授权模拟与审计', path: '/jianshen/', metrics: '17 角色 · 160 权限项 · 2 活跃用户' },
+      { key: 'yuheng', name: '玉衡 · API 网关与 AI', short: '玉', domain: '紫微平台治理', ziweiOnly: true, color: '#7c3aed', desc: '网关分组、接口目录、暴露发布、LLM 模型路由与 MCP Server 审批工作台', path: '/yuheng/', metrics: '6 网关分组 · 4 MCP Server · 99.96% 成功率' },
+      { key: 'tianshu', name: '天枢 · 配置与注册中心', short: '枢', domain: '紫微平台治理', ziweiOnly: true, color: '#0891b2', desc: '配置项发布、K8s 服务注册中心 (Service Registry)、国际化 i18n、缓存与 AI 资源', path: '/tianshu/', metrics: '4 FRESH 服务 · 128 配置项 · 6 语言包' },
+      { key: 'yaoguang', name: '瑶光 · 知识库与 Wiki', short: '瑶', domain: '业务协作', ziweiOnly: false, color: '#059669', desc: '企业知识库、结构化 Wiki 文档协作与 RAG 知识问答助手', path: '/yaoguang/', metrics: '8 知识库 · 312 文档 · RAG 在线' },
+      { key: 'tianji', name: '天机 · 流程与智能体', short: '机', domain: '业务编排', ziweiOnly: false, color: '#ea580c', desc: '流程定义设计、发布管理、运行实例时间线、Agent Run 追踪与失败诊断', path: '/tianji/', metrics: '14 流程定义 · 38 运行实例 · 0 阻塞' },
+      { key: 'tianxuan', name: '天璇 · 动态线程池治理', short: '璇', domain: '紫微运行治理', ziweiOnly: true, color: '#4f46e5', desc: '全集群 DTP 实时线程池监控、在线扩缩容、虚拟线程限流、Prometheus 指标与审计', path: '/tianxuan/', metrics: '10 接入微服务 · 26 执行器 · 0 拒绝' },
+    ];
+
+    const MOCK = {
+      rbacUsers: [
+        { code: 'YG26000001', username: 'stellar-tester', name: 'Stellar Browser Tester', position: 'SYSTEM_SUPER_ADMIN', roles: 7, perms: 160, status: 'ACTIVE' },
+        { code: 'YG26000002', username: 'tenant-admin', name: 'Tenant Admin Tester', position: 'TENANT_ADMIN', roles: 4, perms: 96, status: 'ACTIVE' },
+      ],
+      rbacRoles: [
+        { code: 'APP_SUPER_ADMIN_TIANQUAN_JIANSHEN', app: 'tianquan-jianshen', inherits: 'TENANT_ADMIN_RBAC', perms: 46, scope: '全租户+平台' },
+        { code: 'APP_SUPER_ADMIN_TIANSHU', app: 'tianshu', inherits: '-', perms: 12, scope: '紫微专属' },
+        { code: 'APP_SUPER_ADMIN_YUHENG', app: 'yuheng', inherits: '-', perms: 19, scope: '紫微专属' },
+        { code: 'APP_SUPER_ADMIN_TIANXUAN', app: 'tianxuan', inherits: '-', perms: 5, scope: '紫微专属' },
+        { code: 'TENANT_ADMIN_RBAC', app: 'tianquan-jianshen', inherits: '-', perms: 46, scope: '租户可分配' },
+        { code: 'TENANT_ADMIN_YAOGUANG', app: 'yaoguang', inherits: '-', perms: 3, scope: '租户可分配' },
+        { code: 'TENANT_ADMIN_TIANJI', app: 'tianji', inherits: '-', perms: 37, scope: '租户可分配' },
+      ],
+      tianshuServices: [
+        { name: 'pveprod-tianquan-http', ns: 'ziwei-test', endpoints: '10.244.9.136:18120', freshness: 'FRESH', updated: '2026-12-11 15:48:12' },
+        { name: 'pveprod-tianshu-admin-http', ns: 'ziwei-test', endpoints: '10.244.9.131:18080', freshness: 'FRESH', updated: '2026-12-11 15:48:15' },
+        { name: 'pveprod-yuheng-admin', ns: 'ziwei-test', endpoints: '10.244.8.92:18080', freshness: 'FRESH', updated: '2026-12-11 15:48:10' },
+        { name: 'pveprod-tianxuan-service', ns: 'ziwei-test', endpoints: '10.244.8.77:8080', freshness: 'FRESH', updated: '2026-12-11 15:48:19' },
+      ],
+      tianshuConfigs: [
+        { key: 'egon.dtp.report.interval-ms', ns: 'default', env: 'test', version: 'v14', status: 'PUBLISHED', updated: '10 分钟前' },
+        { key: 'portal.directory.cache-ttl', ns: 'default', env: 'test', version: 'v6', status: 'PUBLISHED', updated: '2 小时前' },
+        { key: 'yuheng.mcp.approval.mode', ns: 'gateway', env: 'test', version: 'v3', status: 'DRAFT', updated: '刚刚' },
+      ],
+      yuhengRoutes: [
+        { group: 'control-tenant-entry', route: '/portal/**', upstream: 'portal-web-path:8080', auth: 'OIDC PKCE', status: 'ACTIVE' },
+        { group: 'control-tenant-entry', route: '/tianxuan/api/**', upstream: 'tianxuan-service:8080', auth: 'Bearer + RBAC3', status: 'ACTIVE' },
+        { group: 'ai-mcp-gateway', route: '/mcp/v1/tools/*', upstream: 'mcp-access-service:8080', auth: 'MCP Approval', status: 'ACTIVE' },
+        { group: 'ai-llm-gateway', route: '/llm/v1/chat/completions', upstream: 'model-access-service:8080', auth: 'Quota + Key', status: 'ACTIVE' },
+      ],
+      yaoguangDocs: [
+        { kb: '平台架构手册', title: '多租户统一身份与 OIDC PKCE 接入规范', author: 'stellar-tester', updated: '今天 14:20', rag: '已索引' },
+        { kb: '运维 SOP', title: 'Cilium Gateway 与 NetworkPolicy 排障手册', author: 'stellar-tester', updated: '今天 15:52', rag: '已索引' },
+        { kb: '研发规范', title: 'COLA 4.0 分层与 DTP 动态线程池接入指南', author: 'tenant-admin', updated: '昨天 19:10', rag: '已索引' },
+      ],
+      tianjiInstances: [
+        { id: 'PI-20261211-0091', def: 'tenant-onboarding-v3', mode: 'Process + Agent', step: 'Provision OAuth Client', status: 'RUNNING', duration: '4.2s' },
+        { id: 'PI-20261211-0088', def: 'mcp-tool-approval-v2', mode: 'Human Task', step: 'Security Review', status: 'WAITING_TASK', duration: '12m' },
+        { id: 'PI-20261211-0082', def: 'knowledge-rag-sync-v1', mode: 'Agent Run', step: 'Completed', status: 'COMPLETED', duration: '18.6s' },
+      ],
+      tianxuanApps: ['tianquan', 'tianshu-admin-stable', 'tianshu-config', 'yuheng-admin', 'yuheng-publisher', 'yaoguang-stable', 'yaoguang-worker', 'tianji-agent-api', 'mcp-access-service', 'model-access-service'],
+      tianxuanExecutors: [
+        { app: 'tianshu-admin-stable', inst: 'tianshu-admin-stable-6b794bcd97-ws6mw', name: 'dtpConfigDispatchExecutor', kind: 'PLATFORM', virtual: false, active: 3, pool: 8, core: 8, max: 32, qSize: 12, qCap: 1024, rejected: 0 },
+        { app: 'tianquan', inst: 'tianquan-5cfdc585b5-t6c8g', name: 'oauthAuditAsyncExecutor', kind: 'SPRING', virtual: false, active: 2, pool: 4, core: 4, max: 16, qSize: 4, qCap: 512, rejected: 0 },
+        { app: 'yuheng-admin', inst: 'yuheng-admin-65c4cf467b-g7hxq', name: 'mcpToolInvokeVirtualPool', kind: 'VIRTUAL', virtual: true, active: 6, pool: 64, core: 64, max: 64, qSize: 0, qCap: 0, rejected: 0 },
+        { app: 'tianji-agent-api', inst: 'tianji-agent-api-55649dd7bf-cvsb2', name: 'agentWorkflowExecutor', kind: 'PLATFORM', virtual: false, active: 9, pool: 12, core: 8, max: 24, qSize: 48, qCap: 256, rejected: 0 },
+      ],
+    };
+
+    // ===================== STATE =====================
+    const state = {
+      route: 'portal',
+      role: 'super_admin',
+      tenant: 'control',
+      subTab: {},
+      uxState: 'checking',
+      editingDtpIndex: null,
+      notes: JSON.parse(localStorage.getItem('stellar_proto_notes_v1') || '[]'),
+    };
+
+    function visibleWorkbenches() {
+      return WORKBENCHES.filter((w) => state.role === 'super_admin' || !w.ziweiOnly);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    // ===================== SIDEBAR RENDER =====================
+    function renderSidebar() {
+      const coreItems = [
+        { key: 'portal', name: '星垣工作台首页', short: '星', color: '#2563eb', tag: 'Portal' },
+        { key: 'architecture', name: '基线架构与痛点分析', short: '架', color: '#0f172a', tag: 'Spec' },
+      ];
+      document.getElementById('navCore').innerHTML = coreItems.map((item) => `
+        <button class="nav-item ${state.route === item.key ? 'active' : ''}" onclick="navigate('${item.key}')">
+          <span class="nav-left">
+            <span class="nav-icon" style="background:${item.color};color:#fff">${item.short}</span>
+            <span>${item.name}</span>
+          </span>
+          <span class="nav-tag">${item.tag}</span>
+        </button>
+      `).join('');
+
+      const wbs = visibleWorkbenches();
+      document.getElementById('navWorkbenches').innerHTML = wbs.map((w) => `
+        <button class="nav-item ${state.route === w.key ? 'active' : ''}" onclick="navigate('${w.key}')">
+          <span class="nav-left">
+            <span class="nav-icon" style="background:${w.color};color:#fff">${w.short}</span>
+            <span>${w.name}</span>
+          </span>
+          ${w.ziweiOnly ? '<span class="nav-tag">紫微</span>' : ''}
+        </button>
+      `).join('');
+
+      const isSuper = state.role === 'super_admin';
+      document.getElementById('userAvatar').textContent = isSuper ? 'ST' : 'TA';
+      document.getElementById('userName').textContent = isSuper ? 'stellar-tester' : 'tenant-admin';
+      document.getElementById('userRoleLabel').textContent = isSuper ? 'SYSTEM_SUPER_ADMIN (6 工作台)' : 'TENANT_ADMIN (3 业务工作台)';
+      document.getElementById('noteCount').textContent = state.notes.length;
+      document.getElementById('noteModule').value = currentRouteTitle();
+    }
+
+    function currentRouteTitle() {
+      if (state.route === 'portal') return '星垣工作台首页 (Portal)';
+      if (state.route === 'architecture') return '基线架构与体验优化';
+      const wb = WORKBENCHES.find((w) => w.key === state.route);
+      return wb ? wb.name : state.route;
+    }
+
+    function navigate(route) {
+      const allowed = ['portal', 'architecture', ...visibleWorkbenches().map((w) => w.key)];
+      if (!allowed.includes(route)) {
+        openUxLab('forbidden');
+        return;
+      }
+      state.route = route;
+      renderAll();
+    }
+
+    // ===================== VIEWS =====================
+    function renderPortalView() {
+      const wbs = visibleWorkbenches();
+      const domain = `${state.tenant}.stellar.k8s.internal.egon.top`;
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">星垣工作台 · 统一门户</h1>
+            <p class="page-desc">当前租户入口：<code>https://${domain}/portal/</code> · 已自动按当前角色权限过滤可见工作台（共 ${wbs.length} 个）</p>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="openUxLab('perm_loading')">预览「加载当前身份与权限范围」优化态</button>
+            <button class="btn primary" onclick="navigate('architecture')">查看基线架构与全部功能</button>
+          </div>
+        </div>
+
+        <div class="grid grid-4" style="margin-bottom:18px">
+          <div class="card"><div class="kpi-label">当前可见工作台</div><div class="kpi-val">${wbs.length} / 6</div><div class="kpi-sub">${state.role === 'super_admin' ? '含紫微平台治理能力' : '已严格隔离紫微平台'}</div></div>
+          <div class="card"><div class="kpi-label">统一身份会话</div><div class="kpi-val" style="color:var(--success)">在线</div><div class="kpi-sub">auth-${state.tenant} · 静默续签已开启</div></div>
+          <div class="card"><div class="kpi-label">已接入 DTP 微服务</div><div class="kpi-val">10</div><div class="kpi-sub">天璇实时监控 · 0 拒绝任务</div></div>
+          <div class="card"><div class="kpi-label">网关与服务健康</div><div class="kpi-val">100%</div><div class="kpi-sub">4/4 核心服务 FRESH</div></div>
+        </div>
+
+        <div class="grid grid-3">
+          ${wbs.map((w) => `
+            <div class="wb-card">
+              <div class="wb-head">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div class="wb-icon" style="background:${w.color}">${w.short}</div>
+                  <div>
+                    <div style="font-weight:700;font-size:15px">${w.name}</div>
+                    <div style="font-size:12px;color:var(--text-2)">${w.domain}</div>
+                  </div>
+                </div>
+                <span class="tag green">● 正常</span>
+              </div>
+              <div style="font-size:13px;color:var(--text-2);min-height:40px">${w.desc}</div>
+              <div style="font-size:12px;color:var(--text-3);background:var(--surface-2);padding:7px 10px;border-radius:7px">${w.metrics}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+                <code>${w.path}</code>
+                <button class="btn sm primary" onclick="navigate('${w.key}')">进入工作台 →</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderArchitectureView() {
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">基线架构、全量功能与前端体验痛点分析</h1>
+            <p class="page-desc">基于当前代码仓库与 <code>ziwei-test</code> 运行态梳理，可直接批注补充需求</p>
+          </div>
+          <div class="actions">
+            <button class="btn primary" onclick="openUxLab('checking')">进入认证/加载过渡态对比实验室</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-hd"><h2 class="card-title">1. 当前前端认证 & Loading 痛点原因与目标优化方案</h2><span class="tag amber">核心待改进</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>当前痛点现象</th><th>技术根因</th><th>建议目标方案（可在实验室预览）</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>频繁出现「校验登录态 / 校验 OAuth / 跳转 OAuth」近乎空白页</strong></td>
+                  <td>Portal 与 6 个子工作台各自独立执行 OIDC PKCE 初始化，过渡态仅渲染一行无样式纯文本。</td>
+                  <td>在 <code>web-sdk</code> 统一封装 <code>&lt;AuthBootShell /&gt;</code>：居中品牌卡片 + 步骤进度指示 + 300ms 延迟显现（快速命中缓存时不闪烁）。</td>
+                </tr>
+                <tr>
+                  <td><strong>「加载当前身份与权限范围」Loading 挤在左上角</strong></td>
+                  <td>各子应用的 <code>RouteGuards</code> / <code>PermissionGate</code> 未包裹全屏居中容器，直接渲染裸 <code>&lt;Spin /&gt;</code>。</td>
+                  <td>统一全屏 Flex 居中骨架屏（带星垣品牌徽标与平滑淡入），并将权限快照持久化到 <code>sessionStorage</code> 实现先展示后静默校验。</td>
+                </tr>
+                <tr>
+                  <td><strong>应用权限过期弹出丑陋的手动刷新提示</strong></td>
+                  <td>前端定时失效直接阻断页面，而非在请求层自动无感刷新。</td>
+                  <td>改为请求拦截器 401/权限版本变化时自动静默刷新 + 单飞合并（Single-Flight），失败才优雅引导重新登录。</td>
+                </tr>
+                <tr>
+                  <td><strong>Portal 内嵌子应用跳转授权体验割裂</strong></td>
+                  <td>子应用在 Wujie 嵌入态下仍走完整顶层重定向。</td>
+                  <td>由 Portal 统一维护主会话，子应用优先静默换票（Silent Iframe / Broadcast），仅首次授权弹居中轻量确认框。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-hd"><h2 class="card-title">2. 系统基线分层架构（ziwei-test）</h2><span class="tag blue">已上线基线</span></div>
+          <div class="arch-layer">
+            <div class="arch-layer-title"><span>① 多租户统一入口层（Cilium Gateway · *.stellar.k8s.internal.egon.top）</span><span>TLS 终止 + 路径路由</span></div>
+            <div class="arch-nodes">
+              <div class="arch-node"><strong>auth-{tenant}</strong><span>统一 OIDC / OAuth2 授权中心</span></div>
+              <div class="arch-node"><strong>{tenant}/portal/</strong><span>星垣工作台统一门户 (Wujie 宿主)</span></div>
+              <div class="arch-node"><strong>{tenant}/jianshen · tianshu · yuheng · yaoguang · tianji · tianxuan</strong><span>6 大路径式前端 SPA + API 转发</span></div>
+            </div>
+          </div>
+          <div class="arch-layer">
+            <div class="arch-layer-title"><span>② 统一身份与权限底座（tianquan 单体融合服务）</span><span>IdP + RBAC3 + Portal Directory</span></div>
+            <div class="arch-nodes">
+              <div class="arch-node"><strong>OAuth2 / OIDC (守柄)</strong><span>PKCE、多租户 Issuer、Client/Grant/Consent</span></div>
+              <div class="arch-node"><strong>RBAC3 引擎 (剑身)</strong><span>岗位→角色继承→应用超级管理员 / 租户管理员</span></div>
+              <div class="arch-node"><strong>Portal Directory</strong><span>结合天枢逻辑目录实时返回当前用户可见工作台</span></div>
+            </div>
+          </div>
+          <div class="arch-layer">
+            <div class="arch-layer-title"><span>③ 紫微平台能力 + 业务应用微服务</span><span>Spring Boot 4 + COLA + DTP Starter</span></div>
+            <div class="arch-nodes">
+              <div class="arch-node"><strong>天枢 (tianshu)</strong><span>配置中心、服务注册中心、i18n、AI/SI</span></div>
+              <div class="arch-node"><strong>玉衡 (yuheng)</strong><span>API 网关、LLM 路由、MCP 审批工作台</span></div>
+              <div class="arch-node"><strong>天璇 (tianxuan)</strong><span>DTP 动态线程池监控、调参、审计</span></div>
+              <div class="arch-node"><strong>瑶光 (yaoguang)</strong><span>知识库、Wiki 文档、RAG 助手</span></div>
+              <div class="arch-node"><strong>天机 (tianji)</strong><span>流程引擎、工单 Case、Agent 编排</span></div>
+            </div>
+          </div>
+          <div class="arch-layer" style="margin-bottom:0">
+            <div class="arch-layer-title"><span>④ 数据与可观测基础设施</span><span>CNPG PostgreSQL · Redis Cluster · Prometheus/Grafana/Tempo</span></div>
+            <div class="arch-nodes">
+              <div class="arch-node"><strong>PostgreSQL (data-test)</strong><span>tianquan_shoubing_test / tianshu_test / yuheng_test / yaoguang_test / tianji_test / tianxuan_test</span></div>
+              <div class="arch-node"><strong>Redis Cluster</strong><span>Snowflake 租约、DTP 实时快照与 Pub/Sub 指令</span></div>
+              <div class="arch-node"><strong>Observability</strong><span>Prometheus + Alloy OTLP + Grafana Tempo Trace</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><h2 class="card-title">3. 角色与工作台隔离矩阵（RBAC3 基线）</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>岗位 / 角色体系</th><th>天权·剑身</th><th>瑶光</th><th>天机</th><th>天枢 (紫微)</th><th>玉衡 (紫微)</th><th>天璇 (紫微)</th></tr></thead>
+              <tbody>
+                <tr><td><strong>SYSTEM_SUPER_ADMIN</strong> (<code>stellar-tester</code>)</td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td></tr>
+                <tr><td><strong>TENANT_ADMIN</strong> (<code>tenant-admin</code>)</td><td><span class="tag green">✓ RBAC+用户</span></td><td><span class="tag green">✓ 租户管理</span></td><td><span class="tag green">✓ 租户管理</span></td><td><span class="tag red">✕ 不可见</span></td><td><span class="tag red">✕ 不可见</span></td><td><span class="tag red">✕ 不可见</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderJianshenView() {
+      const tab = state.subTab.jianshen || 'users';
+      return `
+        <div class="page-header">
+          <div><h1 class="page-title">天权 · 剑身（权限治理中心）</h1><p class="page-desc">统一用户目录、组织岗位、RBAC3 角色继承图、权限目录、授权模拟与审计日志</p></div>
+          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 打开新建用户/分配岗位弹窗')">+ 新建租户用户</button></div>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn ${tab==='users'?'active':''}" onclick="setTab('jianshen','users')">用户与岗位 (${MOCK.rbacUsers.length})</button>
+          <button class="tab-btn ${tab==='roles'?'active':''}" onclick="setTab('jianshen','roles')">角色继承与授权 (${MOCK.rbacRoles.length})</button>
+          <button class="tab-btn ${tab==='sim'?'active':''}" onclick="setTab('jianshen','sim')">授权模拟</button>
+        </div>
+        <div class="card">
+          ${tab === 'users' ? `
+            <div class="table-wrap"><table>
+              <thead><tr><th>工号</th><th>用户名</th><th>显示名</th><th>岗位</th><th>激活角色</th><th>有效权限</th><th>状态</th></tr></thead>
+              <tbody>${MOCK.rbacUsers.map((u) => `
+                <tr><td><code>${u.code}</code></td><td><strong>${u.username}</strong></td><td>${u.name}</td><td><span class="tag purple">${u.position}</span></td><td>${u.roles}</td><td>${u.perms}</td><td><span class="tag green">${u.status}</span></td></tr>
+              `).join('')}</tbody>
+            </table></div>
+          ` : tab === 'roles' ? `
+            <div class="table-wrap"><table>
+              <thead><tr><th>角色编码</th><th>所属应用</th><th>继承自</th><th>权限数</th><th>作用域</th></tr></thead>
+              <tbody>${MOCK.rbacRoles.map((r) => `
+                <tr><td><code>${r.code}</code></td><td>${r.app}</td><td>${r.inherits === '-' ? '-' : `<code>${r.inherits}</code>`}</td><td>${r.perms}</td><td><span class="tag ${r.scope==='紫微专属'?'amber':'blue'}">${r.scope}</span></td></tr>
+              `).join('')}</tbody>
+            </table></div>
+          ` : `
+            <div class="grid grid-3" style="margin-bottom:12px">
+              <div class="field"><label>目标用户</label><select class="input"><option>stellar-tester</option><option>tenant-admin</option></select></div>
+              <div class="field"><label>目标应用</label><select class="input"><option>tianxuan</option><option>tianshu</option><option>yaoguang</option></select></div>
+              <div class="field"><label>权限码</label><input class="input" value="tianxuan-service:dtp:resize" /></div>
+            </div>
+            <button class="btn primary" onclick="showToast('Mock 模拟结果：ALLOW（命中 APP_SUPER_ADMIN_TIANXUAN）')">执行授权模拟</button>
+          `}
+        </div>
+      `;
+    }
+
+    function renderTianshuView() {
+      const tab = state.subTab.tianshu || 'registry';
+      return `
+        <div class="page-header">
+          <div><h1 class="page-title">天枢 · 配置与注册中心</h1><p class="page-desc">服务注册观测 (K8s Service Registry)、命名空间与配置发布、国际化 i18n、缓存与 AI/SI 资源</p></div>
+          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 触发全量配置发布任务')">+ 发布配置</button></div>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn ${tab==='registry'?'active':''}" onclick="setTab('tianshu','registry')">服务注册中心 (${MOCK.tianshuServices.length})</button>
+          <button class="tab-btn ${tab==='configs'?'active':''}" onclick="setTab('tianshu','configs')">配置项管理 (${MOCK.tianshuConfigs.length})</button>
+          <button class="tab-btn ${tab==='i18n'?'active':''}" onclick="setTab('tianshu','i18n')">国际化 i18n</button>
+        </div>
+        <div class="card">
+          ${tab === 'registry' ? `
+            <div class="table-wrap"><table>
+              <thead><tr><th>观测服务名</th><th>命名空间</th><th>Endpoints</th><th>健康度</th><th>最近观测时间</th></tr></thead>
+              <tbody>${MOCK.tianshuServices.map((s) => `
+                <tr><td><strong>${s.name}</strong></td><td><code>${s.ns}</code></td><td><code>${s.endpoints}</code></td><td><span class="tag green">${s.freshness}</span></td><td>${s.updated}</td></tr>
+              `).join('')}</tbody>
+            </table></div>
+          ` : tab === 'configs' ? `
+            <div class="table-wrap"><table>
+              <thead><tr><th>配置 Key</th><th>命名空间</th><th>环境</th><th>版本</th><th>状态</th><th>更新时间</th></tr></thead>
+              <tbody>${MOCK.tianshuConfigs.map((c) => `
+                <tr><td><code>${c.key}</code></td><td>${c.ns}</td><td>${c.env}</td><td>${c.version}</td><td><span class="tag ${c.status==='PUBLISHED'?'green':'amber'}">${c.status}</span></td><td>${c.updated}</td></tr>
+              `).join('')}</tbody>
+            </table></div>
+          ` : `
+            <p style="margin:0;color:var(--text-2)">已内置 <code>zh-CN</code> / <code>en-US</code> 公共与管理端语言包（<code>common</code>、<code>tianshu</code>、<code>yuheng</code>），支持按页签增量发布。</p>
+          `}
+        </div>
+      `;
+    }
+
+    function renderYuhengView() {
+      return `
+        <div class="page-header">
+          <div><h1 class="page-title">玉衡 · API 网关与 AI 治理</h1><p class="page-desc">网关分组、接口目录、暴露发布、LLM 模型路由配置与 MCP Server 审批工作台</p></div>
+          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 新建网关暴露发布单')">+ 新建发布单</button></div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><h3 class="card-title">活跃网关路由与 AI 接入</h3><span class="tag green">4/4 已生效</span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>网关分组</th><th>匹配路径</th><th>上游服务</th><th>认证策略</th><th>状态</th></tr></thead>
+            <tbody>${MOCK.yuhengRoutes.map((r) => `
+              <tr><td><strong>${r.group}</strong></td><td><code>${r.route}</code></td><td><code>${r.upstream}</code></td><td><span class="tag blue">${r.auth}</span></td><td><span class="tag green">${r.status}</span></td></tr>
+            `).join('')}</tbody>
+          </table></div>
+        </div>
+      `;
+    }
+
+    function renderYaoguangView() {
+      return `
+        <div class="page-header">
+          <div><h1 class="page-title">瑶光 · 知识库与 Wiki</h1><p class="page-desc">结构化文档协作、多知识库权限管理与 RAG 智能问答助手</p></div>
+          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 新建 Wiki 文档')">+ 新建文档</button></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>所属知识库</th><th>文档标题</th><th>最近维护</th><th>更新时间</th><th>向量索引</th></tr></thead>
+            <tbody>${MOCK.yaoguangDocs.map((d) => `
+              <tr><td><span class="tag blue">${d.kb}</span></td><td><strong>${d.title}</strong></td><td>${d.author}</td><td>${d.updated}</td><td><span class="tag green">${d.rag}</span></td></tr>
+            `).join('')}</tbody>
+          </table></div>
+        </div>
+      `;
+    }
+
+    function renderTianjiView() {
+      return `
+        <div class="page-header">
+          <div><h1 class="page-title">天机 · 流程与智能体编排</h1><p class="page-desc">流程定义设计、发布版本、实例执行时间线、人工任务与 Agent Run 追踪</p></div>
+          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 启动测试流程实例')">+ 发起流程实例</button></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>实例 ID</th><th>流程定义</th><th>执行模式</th><th>当前节点</th><th>状态</th><th>耗时</th></tr></thead>
+            <tbody>${MOCK.tianjiInstances.map((i) => `
+              <tr><td><code>${i.id}</code></td><td><strong>${i.def}</strong></td><td><span class="tag purple">${i.mode}</span></td><td>${i.step}</td><td><span class="tag ${i.status==='COMPLETED'?'green':i.status==='RUNNING'?'blue':'amber'}">${i.status}</span></td><td>${i.duration}</td></tr>
+            `).join('')}</tbody>
+          </table></div>
+        </div>
+      `;
+    }
+
+    function renderTianxuanView() {
+      return `
+        <div class="page-header">
+          <div><h1 class="page-title">天璇 · 动态线程池与运行治理</h1><p class="page-desc">实时监控全集群 10 个微服务 DTP 执行器快照、动态调参、Prometheus 指标与审计回执</p></div>
+          <div class="actions">
+            <span class="tag green">● 天璇服务在线 (10 应用已上报)</span>
+            <button class="btn" onclick="showToast('已刷新全部 DTP 执行器快照')">刷新快照</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div style="font-size:12px;color:var(--text-2);margin-bottom:8px">已接入 DTP 微服务（与线上 <code>/api/v1/tianxuan/dtp/apps</code> 一致）：</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">${MOCK.tianxuanApps.map((a) => `<span class="tag blue">${a}</span>`).join('')}</div>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>应用 / 执行器</th><th>类型</th><th>线程 / 并发</th><th>队列使用率</th><th>拒绝数</th><th>操作</th></tr></thead>
+            <tbody>${MOCK.tianxuanExecutors.map((e, idx) => {
+              const pct = e.qCap > 0 ? Math.round((e.qSize / e.qCap) * 100) : 0;
+              return `
+                <tr>
+                  <td><strong>${e.name}</strong><div style="font-size:11px;color:var(--text-2)">${e.app} · <code>${e.inst}</code></div></td>
+                  <td><span class="tag ${e.virtual?'purple':'blue'}">${e.kind}</span></td>
+                  <td>活跃 <strong>${e.active}</strong> / 当前 ${e.pool} <div style="font-size:11px;color:var(--text-2)">Core ${e.core} · Max ${e.max}</div></td>
+                  <td>${e.virtual ? '<span style="color:var(--text-3)">虚拟调度</span>' : `${e.qSize}/${e.qCap} (${pct}%)<div class="progress"><span style="width:${pct}%"></span></div>`}</td>
+                  <td><span class="tag green">${e.rejected}</span></td>
+                  <td><button class="btn sm primary" onclick="openResizeModal(${idx})">动态调参</button></td>
+                </tr>
+              `;
+            }).join('')}</tbody>
+          </table></div>
+        </div>
+      `;
+    }
+
+    function setTab(scope, key) {
+      state.subTab[scope] = key;
+      renderMain();
+    }
+
+    function renderMain() {
+      const views = {
+        portal: renderPortalView,
+        architecture: renderArchitectureView,
+        'tianquan-jianshen': renderJianshenView,
+        tianshu: renderTianshuView,
+        yuheng: renderYuhengView,
+        yaoguang: renderYaoguangView,
+        tianji: renderTianjiView,
+        tianxuan: renderTianxuanView,
+      };
+      document.getElementById('mainView').innerHTML = (views[state.route] || renderPortalView)();
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderMain();
+    }
+
+    // ===================== AUTH & LOADING UX LAB =====================
+    const UX_SCENES = {
+      checking: {
+        oldText: '正在校验登录态...',
+        title: '正在连接星垣工作台',
+        sub: '自动检测当前浏览器会话，命中本地凭证将无感进入',
+        step: 0,
+      },
+      oauth_check: {
+        oldText: '正在校验 OAuth 会话...',
+        title: '正在验证统一身份凭证',
+        sub: '与 auth-control 核对安全状态与租户隔离上下文',
+        step: 1,
+      },
+      oauth_redirect: {
+        oldText: '正在跳转 OAuth 登录...',
+        title: '即将前往统一身份认证',
+        sub: '正在建立安全 PKCE 授权通道，完成后将自动返回当前页面',
+        step: 1,
+      },
+      perm_loading: {
+        oldText: '加载当前身份与权限范围...',
+        title: '正在装配您的工作台权限',
+        sub: '按当前岗位与 RBAC3 角色加载可见菜单与数据范围',
+        step: 2,
+      },
+      silent_refresh: {
+        oldText: '应用权限已过期，请点击刷新应用权限',
+        title: '后台静默续签（用户无感知）',
+        sub: '请求拦截器在后台自动完成令牌与权限快照续签，不打断当前页面与表单编辑',
+        step: 3,
+      },
+      forbidden: {
+        oldText: '403 Forbidden - 无权限访问',
+        title: '当前角色无权访问该紫微平台能力',
+        sub: '您当前以租户管理员 (TENANT_ADMIN) 登录，仅可访问租户权限与业务工作台',
+        step: -1,
+      },
+    };
+
+    function openUxLab(scene) {
+      state.uxState = scene || 'checking';
+      document.getElementById('uxLab').classList.add('open');
+      renderUxLab();
+    }
+    function closeUxLab() {
+      document.getElementById('uxLab').classList.remove('open');
+    }
+    function setUxState(scene) {
+      state.uxState = scene;
+      renderUxLab();
+    }
+    function renderUxLab() {
+      document.querySelectorAll('#uxLab [data-ux]').forEach((b) => {
+        b.classList.toggle('primary', b.dataset.ux === state.uxState);
+      });
+      const cfg = UX_SCENES[state.uxState];
+      const showOld = document.getElementById('uxCompareOld').checked;
+      const stage = document.getElementById('uxStage');
+      if (showOld) {
+        stage.innerHTML = `
+          <div class="ux-old">
+            <div style="display:inline-block;padding:4px 8px;background:#fee2e2;color:#b91c1c;border-radius:4px;font-size:12px;margin-bottom:10px">
+              旧版现状（左上角裸文字 / 无居中 / 像白屏）
+            </div>
+            <div>${cfg.oldText}</div>
+          </div>
+        `;
+        return;
+      }
+      const steps = ['校验本地登录态', '统一身份 OAuth2 / PKCE 认证', '加载当前身份与 RBAC3 权限范围', '进入星垣工作台'];
+      stage.innerHTML = `
+        <div class="ux-new-wrap">
+          <div class="ux-boot-card">
+            ${cfg.step === -1
+              ? '<div style="width:52px;height:52px;margin:0 auto 16px;border-radius:14px;background:#fef2f2;color:#dc2626;display:grid;place-items:center;font-size:24px;font-weight:700">!</div>'
+              : cfg.step === 3
+                ? '<div style="width:52px;height:52px;margin:0 auto 16px;border-radius:14px;background:#f0fdf4;color:#16a34a;display:grid;place-items:center;font-size:24px;font-weight:700">✓</div>'
+                : '<div class="ux-spinner-ring"></div>'}
+            <div style="font-size:18px;font-weight:700;margin-bottom:6px">${cfg.title}</div>
+            <div style="font-size:13px;color:var(--text-2)">${cfg.sub}</div>
+            ${cfg.step >= 0 ? `
+              <div class="ux-steps">
+                ${steps.map((s, i) => `
+                  <div class="ux-step ${i < cfg.step ? 'done' : i === cfg.step ? 'active' : ''}">
+                    <span class="dot"></span>
+                    <span>${s}</span>
+                    <span style="margin-left:auto;font-size:11px">${i < cfg.step ? '已完成' : i === cfg.step ? '进行中...' : '等待'}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div style="margin-top:20px;display:flex;justify-content:center;gap:8px">
+                <button class="btn primary" onclick="closeUxLab();navigate('portal')">返回可见工作台</button>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // ===================== DTP RESIZE MODAL =====================
+    function openResizeModal(idx) {
+      state.editingDtpIndex = idx;
+      const e = MOCK.tianxuanExecutors[idx];
+      document.getElementById('resizeTitle').textContent = `动态调参 · ${e.app} / ${e.name}`;
+      document.getElementById('rzCore').value = e.core;
+      document.getElementById('rzMax').value = e.max;
+      document.getElementById('rzQueue').value = e.qCap || 512;
+      document.getElementById('resizeModal').classList.add('open');
+    }
+    function closeResizeModal() {
+      document.getElementById('resizeModal').classList.remove('open');
+    }
+    function submitResizeMock() {
+      const e = MOCK.tianxuanExecutors[state.editingDtpIndex];
+      e.core = Number(document.getElementById('rzCore').value);
+      e.max = Number(document.getElementById('rzMax').value);
+      e.qCap = Number(document.getElementById('rzQueue').value);
+      closeResizeModal();
+      renderMain();
+      showToast(`已下发 ${e.name} 新参数 (Core=${e.core}, Max=${e.max})`);
+    }
+
+    // ===================== NOTES DRAWER =====================
+    function toggleNotesDrawer() {
+      document.getElementById('notesDrawer').classList.toggle('open');
+      renderNotes();
+    }
+    function addNote() {
+      const text = document.getElementById('noteText').value.trim();
+      if (!text) return;
+      state.notes.unshift({
+        id: Date.now(),
+        module: document.getElementById('noteModule').value,
+        text,
+        time: new Date().toLocaleTimeString(),
+      });
+      localStorage.setItem('stellar_proto_notes_v1', JSON.stringify(state.notes));
+      document.getElementById('noteText').value = '';
+      renderNotes();
+      renderSidebar();
+      showToast('已记录到需求清单');
+    }
+    function removeNote(id) {
+      state.notes = state.notes.filter((n) => n.id !== id);
+      localStorage.setItem('stellar_proto_notes_v1', JSON.stringify(state.notes));
+      renderNotes();
+      renderSidebar();
+    }
+    function clearNotes() {
+      state.notes = [];
+      localStorage.removeItem('stellar_proto_notes_v1');
+      renderNotes();
+      renderSidebar();
+    }
+    function renderNotes() {
+      const el = document.getElementById('notesList');
+      if (!state.notes.length) {
+        el.innerHTML = '<div style="text-align:center;color:var(--text-3);padding:24px 0;font-size:13px">暂无批注，可在任意页面随时补充需求</div>';
+        return;
+      }
+      el.innerHTML = state.notes.map((n) => `
+        <div class="note-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <span class="tag blue">${n.module}</span>
+            <button class="btn sm" onclick="removeNote(${n.id})">删除</button>
+          </div>
+          <div style="font-size:13px;white-space:pre-wrap">${n.text}</div>
+        </div>
+      `).join('');
+    }
+    function exportNotesMarkdown() {
+      const md = [
+        '# 星垣 Stellar Enclosure · 前端体验与需求完善清单',
+        '',
+        ...state.notes.map((n, i) => `${i + 1}. **[${n.module}]** ${n.text}`),
+      ].join('\n');
+      navigator.clipboard?.writeText(md).then(
+        () => showToast('已复制 Markdown 需求单到剪贴板'),
+        () => alert(md),
+      );
+    }
+
+    // ===================== EVENTS =====================
+    document.getElementById('roleSelect').addEventListener('change', (e) => {
+      state.role = e.target.value;
+      const allowed = ['portal', 'architecture', ...visibleWorkbenches().map((w) => w.key)];
+      if (!allowed.includes(state.route)) state.route = 'portal';
+      renderAll();
+      showToast(`已切换为 ${state.role === 'super_admin' ? '系统超级管理员 (6 工作台)' : '租户管理员 (3 工作台)'}`);
+    });
+    document.getElementById('tenantSelect').addEventListener('change', (e) => {
+      state.tenant = e.target.value;
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
