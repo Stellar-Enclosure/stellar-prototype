@@ -18,11 +18,11 @@ window.DIR_STORE = {
     { code: 'AUDIT_READONLY', name: '安全审计只读', app: '天权', risk: 'LOW' }
   ],
 
-  // 0. 租户表 (Tenant)
+  // 0. 租户表 (Tenant — subscribedApps 控制购买/开通了哪些业务应用，与该租户角色列表及权限上限实时联动)
   tenants: [
-    { id: 't-1', code: 'control', name: '平台控制租户', domain: 'control.stellar.k8s.internal.egon.top', adminAccount: 'stellar-tester', status: '已启用', createdAt: '2024-01-01', note: '平台级集中治理与测试租户' },
-    { id: 't-2', code: 'test1', name: '测试业务租户一', domain: 'test1.stellar.k8s.internal.egon.top', adminAccount: 'tenant-admin', status: '已启用', createdAt: '2024-06-01', note: '独立业务租户（隔离紫微治理权限）' },
-    { id: 't-3', code: 'test2', name: '测试业务租户二', domain: 'test2.stellar.k8s.internal.egon.top', adminAccount: 'tenant2-admin', status: '已启用', createdAt: '2025-02-10', note: '多租户隔离验证租户' }
+    { id: 't-1', code: 'control', name: '平台控制租户', domain: 'control.stellar.k8s.internal.egon.top', adminAccount: 'stellar-tester', subscribedApps: ['hr', 'expense', 'crm'], status: '已启用', createdAt: '2024-01-01', note: '平台级集中治理与测试租户' },
+    { id: 't-2', code: 'test1', name: '测试业务租户一', domain: 'test1.stellar.k8s.internal.egon.top', adminAccount: 'tenant-admin', subscribedApps: ['hr', 'expense'], status: '已启用', createdAt: '2024-06-01', note: '已购买 HR 与费控应用（未购买 CRM）' },
+    { id: 't-3', code: 'test2', name: '测试业务租户二', domain: 'test2.stellar.k8s.internal.egon.top', adminAccount: 'tenant2-admin', subscribedApps: ['expense'], status: '已启用', createdAt: '2025-02-10', note: '仅购买费控应用（未购买 HR 与 CRM）' }
   ],
 
   // 1. 监管区划层级配置 (Region Levels)
@@ -239,7 +239,7 @@ window.DIR_HELPERS = {
       value: r, label: r === 'P6' ? 'P6（可转管理序列 M1 起）' : r
     }));
   },
-  roleName(code) { return window.DIR_STORE.roleCatalog.find(r => r.code === code)?.name || code; },
+  roleName(code) { return window.RBAC_STORE?.roles.find(r => r.code === code)?.name || window.DIR_STORE.roleCatalog.find(r => r.code === code)?.name || code; },
   levelName(code) { return window.DIR_STORE.regionLevels.find(l => l.code === code)?.name || code || '—'; },
   nowIso() { return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); },
   recordOpLog({ type, action, targetType, targetId, reason = '', result = 'SUCCESS' }) {
@@ -375,20 +375,26 @@ window.renderTenantsPage = function () {
     </div></div>
     <div class="ant-table-wrap">
       <table class="ant-table">
-        <thead><tr><th>租户编码</th><th>租户名称</th><th>访问域名</th><th>默认管理员</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead>
+        <thead><tr><th>租户编码</th><th>租户名称</th><th>访问域名</th><th>默认管理员</th><th>已开通业务应用</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="ten-tbody">
-          ${filtered.length === 0 ? `<tr><td colspan="7" style="text-align:center;color:#64748B;padding:28px;">暂无匹配租户</td></tr>` : filtered.map(t => `<tr>
-            <td class="mono"><strong>${t.code}</strong></td><td>${t.name}</td><td class="mono">${t.domain}</td>
-            <td class="mono">${t.adminAccount}</td><td>${t.createdAt}</td><td>${window.STATUS_TAG(t.status)}</td>
-            <td><div class="table-actions">
-              <button class="ant-btn ant-btn-link" data-ten-act="detail" data-id="${t.id}">详情</button>
-              <button class="ant-btn ant-btn-link" data-ten-act="edit" data-id="${t.id}">编辑</button>
-              <button class="ant-btn ant-btn-link" data-ten-act="status" data-id="${t.id}">${t.status === '已启用' ? '停用' : '启用'}</button>
-            </div></td>
-          </tr>`).join('')}
+          ${filtered.length === 0 ? `<tr><td colspan="7" style="text-align:center;color:#64748B;padding:28px;">暂无匹配租户</td></tr>` : filtered.map(t => {
+            const appTags = t.code === 'control'
+              ? '<span class="ant-tag ant-tag-processing">全平台应用</span>'
+              : (t.subscribedApps || []).map(ac => `<span class="ant-tag ant-tag-success" style="margin:1px;">${window.RBAC_HELPERS?.appName(ac) || ac}</span>`).join('') || '<span style="color:#94A3B8;">仅基础目录</span>';
+            return `<tr>
+              <td class="mono"><strong>${t.code}</strong></td><td>${t.name}</td><td class="mono">${t.domain}</td>
+              <td class="mono">${t.adminAccount}</td><td>${appTags}</td><td>${window.STATUS_TAG(t.status)}</td>
+              <td><div class="table-actions">
+                ${t.code !== 'control' ? `<button class="ant-btn ant-btn-link" data-ten-act="apps" data-id="${t.id}">开通应用</button>` : ''}
+                <button class="ant-btn ant-btn-link" data-ten-act="detail" data-id="${t.id}">详情</button>
+                <button class="ant-btn ant-btn-link" data-ten-act="edit" data-id="${t.id}">编辑</button>
+                ${t.code !== 'control' ? `<button class="ant-btn ant-btn-link" data-ten-act="status" data-id="${t.id}">${t.status === '已启用' ? '停用' : '启用'}</button>` : ''}
+              </div></td>
+            </tr>`;
+          }).join('')}
         </tbody>
       </table>
-      <div class="table-footer"><span>共 ${filtered.length} 个租户</span><span></span></div>
+      <div class="table-footer"><span>共 ${filtered.length} 个租户</span><span>开通/退订业务应用将实时联动该租户可见的应用管理员角色及自定义角色权限上限</span></div>
     </div>
   `;
 };
@@ -413,10 +419,10 @@ window.wireTenantsHandlers = function () {
         H.recordOpLog({ type: 'TENANT_UPDATE', action: '编辑租户', targetType: 'TENANT', targetId: editing.id, reason: `更新租户 ${editing.code}` });
         window.showToast('租户已更新');
       } else {
-        const item = { id: `t-${Date.now()}`, ...v, createdAt: new Date().toISOString().slice(0, 10) };
+        const item = { id: `t-${Date.now()}`, ...v, subscribedApps: [], createdAt: new Date().toISOString().slice(0, 10) };
         S.tenants.push(item);
         H.recordOpLog({ type: 'TENANT_CREATE', action: '新增租户', targetType: 'TENANT', targetId: item.id, reason: `创建租户 ${item.code}` });
-        window.showToast('租户创建成功');
+        window.showToast('租户创建成功，请点击「开通应用」授权业务系统');
       }
       window.render();
     }
@@ -429,8 +435,26 @@ window.wireTenantsHandlers = function () {
   document.getElementById('ten-tbody')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-ten-act]'); if (!btn) return;
     const act = btn.getAttribute('data-ten-act'), t = S.tenants.find(x => x.id === btn.getAttribute('data-id')); if (!t) return;
-    if (act === 'edit') openModal(t);
-    else if (act === 'detail') window.openDetailDrawer(`租户详情 · ${t.name}`, [['租户编码', t.code], ['租户名称', t.name], ['访问域名', t.domain], ['默认管理员', t.adminAccount], ['创建时间', t.createdAt], ['状态', t.status], ['备注', t.note]]);
+    if (act === 'apps') {
+      const paidApps = (window.RBAC_STORE?.resourceApps || []).filter(a => a.category === 'TENANT_PAID');
+      window.openRichModal({
+        title: `开通业务应用 · ${t.name} (${t.code})`,
+        fields: [
+          { key: '_tip', label: '联动规则', type: 'readonly', defaultValue: '勾选开通后，该租户将自动获得对应的「应用管理员」预置角色及自定义角色划分该应用权限的能力；取消勾选将自动回收。' },
+          { key: 'apps', label: '选择开通的业务应用（天权基础目录默认开通）', type: 'checkboxes', options: paidApps.map(a => ({ value: a.appCode, label: a.appName })) },
+          { key: 'reason', label: '变更说明（写入操作日志）', type: 'textarea', required: true, defaultValue: '商业合同订阅变更' }
+        ],
+        initialValues: { _tip: '勾选开通后，该租户将自动获得对应的「应用管理员」预置角色及自定义角色划分该应用权限的能力；取消勾选将自动回收。', apps: t.subscribedApps || [], reason: '商业合同订阅变更' },
+        onSubmit: (v) => {
+          t.subscribedApps = v.apps || [];
+          const pruned = window.RBAC_HELPERS?.cascadePruneAllTenants() || [];
+          H.recordOpLog({ type: 'TENANT_APP_SUBSCRIPTION', action: '变更租户开通应用', targetType: 'TENANT', targetId: t.code, reason: `${v.reason}（已开通：${t.subscribedApps.join(',') || '无'}）` });
+          window.render();
+          window.showToast(pruned.length ? `已更新开通应用，并自动回收裁剪角色：${pruned.join('、')}` : `租户 ${t.code} 开通应用已更新`);
+        }
+      });
+    } else if (act === 'edit') openModal(t);
+    else if (act === 'detail') window.openDetailDrawer(`租户详情 · ${t.name}`, [['租户编码', t.code], ['租户名称', t.name], ['访问域名', t.domain], ['默认管理员', t.adminAccount], ['已开通业务应用', (t.subscribedApps || []).map(c => window.RBAC_HELPERS?.appName(c) || c).join('、') || '仅基础目录'], ['创建时间', t.createdAt], ['状态', t.status], ['备注', t.note]]);
     else if (act === 'status') {
       const next = t.status === '已启用' ? '已停用' : '已启用';
       H.openConfirmWithReason({

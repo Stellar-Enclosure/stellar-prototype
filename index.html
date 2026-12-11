@@ -419,9 +419,10 @@
       </div>
       <div class="portal-brandbar-right">
         <div class="proto-toolbar">
-          <select id="sel-role" class="ant-select ant-select-sm" title="切换测试角色">
+          <select id="sel-role" class="ant-select ant-select-sm" title="切换测试租户与角色">
             <option value="super">control · 系统超级管理员</option>
-            <option value="tenant">test1 · 租户管理员</option>
+            <option value="test1">test1 · 租户管理员（已买 HR+费控）</option>
+            <option value="test2">test2 · 租户管理员（仅买费控）</option>
           </select>
           <button class="ant-btn ant-btn-sm" id="btn-open-login">登录页</button>
           <button class="ant-btn ant-btn-sm" id="btn-auth-lab">加载态对比</button>
@@ -1582,7 +1583,8 @@
       activeAuthScenario: AUTH_SCENARIOS[0].id,
       profiles: {
         super: { username: 'stellar-tester', displayName: 'stellar-tester', gender: 'UNDISCLOSED', mobile: '+8613800000001', email: 'stellar-tester@egon.top', avatarUrl: '', subject: 'usr_control_81000001', tenantId: 'control', lastLoginAt: '2026-12-11 16:08:22', version: 3 },
-        tenant: { username: 'tenant-admin', displayName: 'tenant-admin', gender: 'UNDISCLOSED', mobile: '+8613800000002', email: 'tenant-admin@test1.egon.top', avatarUrl: '', subject: 'usr_test1_82000001', tenantId: 'test1', lastLoginAt: '2026-12-11 15:42:10', version: 1 }
+        test1: { username: 'tenant-admin', displayName: 'tenant-admin', gender: 'UNDISCLOSED', mobile: '+8613800000002', email: 'tenant-admin@test1.egon.top', avatarUrl: '', subject: 'usr_test1_82000001', tenantId: 'test1', lastLoginAt: '2026-12-11 15:42:10', version: 1 },
+        test2: { username: 'tenant2-admin', displayName: 'tenant2-admin', gender: 'UNDISCLOSED', mobile: '+8613800000009', email: 'admin@test2.egon.top', avatarUrl: '', subject: 'usr_test2_83000001', tenantId: 'test2', lastLoginAt: '2026-12-11 15:50:00', version: 1 }
       }
     };
     PLATFORMS.forEach(p => { state.openGroups[p.key] = new Set(p.groups.map(g => g.key)); });
@@ -2157,7 +2159,7 @@
             <div class="ant-card-body">
               <div class="ant-desc-row"><span class="ant-desc-label">直接绑定角色</span><span>${simResult.directRoles}</span></div>
               <div class="ant-desc-row"><span class="ant-desc-label">RBAC3 继承展开</span><span>${simResult.expandedRoles}</span></div>
-              <div class="ant-desc-row"><span class="ant-desc-label">行级 DataScope（并集）</span><span>${simResult.rowScope}</span></div>
+              <div class="ant-desc-row"><span class="ant-desc-label">行级 DataScope（并集）</span><span style="white-space:pre-line;" class="mono">${simResult.rowScope}</span></div>
               <div class="ant-desc-row"><span class="ant-desc-label">职员可见部门（主+兼）</span><span>${simResult.staffDepts}</span></div>
               <div class="ant-desc-row"><span class="ant-desc-label">字段级 DataScope 汇总</span><span style="white-space:pre-line;">${simResult.fieldSummary}</span></div>
             </div>
@@ -2174,9 +2176,29 @@
         const allCodes = new Set(directCodes);
         directCodes.forEach(c => RH.ancestorRoles(c).forEach(anc => allCodes.add(anc.code)));
         const matchedScopes = [];
+        const sqlParts = [];
+        const curTenant = RH.currentTenantCode();
         for (const rc of allCodes) {
           const cfg = RS.grantsByRole[rc]?.actions?.[aid];
-          if (cfg) matchedScopes.push(`${RH.roleByCode(rc)?.name || rc}: ${RH.scopeLabel(cfg.scope)}${cfg.targets?.length ? ` (${RH.formatTargets(cfg.targets)})` : ''}`);
+          if (!cfg) continue;
+          const rName = RH.roleByCode(rc)?.name || rc;
+          matchedScopes.push(`${rName}: ${RH.scopeLabel(cfg.scope)}${cfg.targets?.length ? ` (${RH.formatTargets(cfg.targets)})` : ''}`);
+          if (cfg.scope === 'ALL') sqlParts.push('1=1');
+          else if (cfg.scope === 'ORG') sqlParts.push(`org_id = '${st.orgId}'`);
+          else if (cfg.scope === 'ORG_AND_SUB') sqlParts.push(`org_id IN (${[...window.DIR_HELPERS.descendantOrgIds(st.orgId)].map(x => `'${x}'`).join(',')})`);
+          else if (cfg.scope === 'DEPT') sqlParts.push(`dept_id IN (${[st.deptId, ...(st.extraDeptIds || [])].map(x => `'${x}'`).join(',')})`);
+          else if (cfg.scope === 'DEPT_AND_SUB') {
+            const ds = new Set(); [st.deptId, ...(st.extraDeptIds || [])].forEach(d => window.DIR_HELPERS.descendantDeptIds(d).forEach(x => ds.add(x)));
+            sqlParts.push(`dept_id IN (${[...ds].map(x => `'${x}'`).join(',')})`);
+          } else if (cfg.scope === 'SELF') sqlParts.push(`create_staff_id = '${st.id}'`);
+          else if (cfg.scope === 'REGION' || cfg.scope === 'CUSTOM') {
+            const deptT = (cfg.targets || []).filter(t => t.type === 'DEPT');
+            const regOrgs = RH.orgsMatchedByRegionTargets(cfg.targets || []);
+            const subConds = [];
+            if (deptT.length) subConds.push(`dept_id IN (${deptT.map(t => `'${t.id}'`).join(',')})`);
+            if (regOrgs.length) subConds.push(`org_id IN (${regOrgs.map(o => `'${o.id}' /*由区划反查关联组织*/`).join(',')})`);
+            sqlParts.push(subConds.join(' OR ') || '1=0 /*所选区划无关联组织*/');
+          }
         }
         const fldLines = [];
         for (const app of RS.resourceApps) for (const m of app.menus) {
@@ -2195,11 +2217,14 @@
             fldLines.push(`${f.name} (${f.key}) → 最终:${RH.accessLabel(best)}${hits.length ? `（来源: ${hits.join(' ∪ ')}）` : ''}`);
           }
         }
+        const compiledSql = matchedScopes.length === 0 ? 'DENY (不执行查询)'
+          : sqlParts.includes('1=1') ? `WHERE tenant_id = '${curTenant}'`
+          : `WHERE tenant_id = '${curTenant}' AND (${[...new Set(sqlParts)].join(' OR ')})`;
         simResult = {
           decision: matchedScopes.length > 0 ? 'ALLOW' : 'DENY',
           directRoles: directCodes.map(c => RH.roleByCode(c)?.name || c).join('、') || '无',
           expandedRoles: [...allCodes].map(c => RH.roleByCode(c)?.name || c).join('、') || '无',
-          rowScope: matchedScopes.length > 0 ? matchedScopes.join(' ∪ ') : '无权限',
+          rowScope: matchedScopes.length > 0 ? `${matchedScopes.join(' ∪ ')}\n编译 SQL（业务表无 region_id）：${compiledSql}` : '无权限',
           staffDepts: [st.deptId, ...(st.extraDeptIds || [])].map(id => window.DIR_HELPERS.deptName(id)).join('、'),
           fieldSummary: fldLines.join('\n') || '该页面无受控字段'
         };
@@ -2379,7 +2404,7 @@
       else avatarEl.textContent = (curProfile.displayName || curProfile.username).slice(0, 1).toUpperCase();
       document.getElementById('lang-menu-text').textContent = state.langChanging ? '🌐 正在切换语言…' : '🌐 语言';
       document.querySelectorAll('.locale-check').forEach(el => { el.textContent = el.getAttribute('data-check') === state.lang ? '✓' : ''; });
-      document.getElementById('btn-switch-tenant').innerHTML = `<span>切换到租户 ${isSuper ? 'test1' : 'control'}</span>`;
+      document.getElementById('btn-switch-tenant').innerHTML = `<span>切换到租户 ${state.role === 'super' ? 'test1' : state.role === 'test1' ? 'test2' : 'control'}</span>`;
       document.getElementById('notes-count').textContent = String(state.notes.length);
 
       document.getElementById('btn-fixed-home').className = `ant-btn ant-btn-sm ant-btn-icon-only ${state.activeFixedEntry === 'home' ? 'ant-btn-primary' : 'ant-btn-text'}`;
@@ -2630,7 +2655,7 @@
       document.getElementById('login-security-list').innerHTML = c.security.map(s => `<li>${s}</li>`).join('');
       document.getElementById('login-lang-label').textContent = c.langBtn;
       document.getElementById('login-tenant-label').textContent = c.tenant;
-      document.getElementById('login-tenant-id').textContent = isSuper ? 'control (1000000000000000001)' : 'test1 (1000000000000000002)';
+      document.getElementById('login-tenant-id').textContent = state.role === 'super' ? 'control (1000000000000000001)' : state.role === 'test1' ? 'test1 (1000000000000000002)' : 'test2 (1000000000000000003)';
       document.getElementById('login-title').textContent = c.title;
       document.getElementById('login-desc').textContent = c.desc;
       document.getElementById('login-user-label').textContent = c.user;
@@ -2702,10 +2727,10 @@
     });
     document.getElementById('btn-switch-tenant').addEventListener('click', () => {
       userDd.classList.remove('open'); langSub.classList.remove('open');
-      state.role = state.role === 'super' ? 'tenant' : 'super';
+      state.role = state.role === 'super' ? 'test1' : state.role === 'test1' ? 'test2' : 'super';
       document.getElementById('sel-role').value = state.role;
       state.tabs = []; state.activeTabKey = null; state.activeFixedEntry = 'home'; state.profileOpen = false;
-      render(); showToast(`已切换至租户 ${state.role === 'super' ? 'control' : 'test1'}`);
+      render(); showToast(`已切换至租户 ${state.profiles[state.role].tenantId}`);
     });
     document.addEventListener('click', () => { userDd.classList.remove('open'); langSub.classList.remove('open'); });
     userDd.addEventListener('click', (e) => {
