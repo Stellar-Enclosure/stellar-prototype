@@ -1,1064 +1,1970 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>星垣 Stellar Enclosure · 全量功能与体验优化原型</title>
+  <title>星垣工作台 · 1:1 现网基线原型（含认证/加载态对比与需求批注）</title>
   <style>
     :root {
-      --bg: #f4f6fa;
-      --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --border: #e5e7eb;
-      --border-strong: #d1d5db;
-      --text: #0f172a;
-      --text-2: #475569;
-      --text-3: #94a3b8;
-      --primary: #2563eb;
-      --primary-soft: #eff6ff;
-      --primary-hover: #1d4ed8;
-      --success: #16a34a;
-      --success-soft: #f0fdf4;
-      --warning: #d97706;
-      --warning-soft: #fffbeb;
-      --danger: #dc2626;
-      --danger-soft: #fef2f2;
-      --purple: #7c3aed;
-      --purple-soft: #f5f3ff;
-      --radius: 10px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-      --sidebar-w: 232px;
-      --topbar-h: 54px;
+      --portal-brand-height: 60px;
+      --portal-tabs-height: 47px;
+      --portal-sider-width: 233px;
+      --portal-sider-collapsed-width: 54px;
+      --egon-color-background: #F3F6FB;
+      --egon-color-background-alt: #FFFFFF;
+      --egon-color-border: #E3E8F1;
+      --egon-color-primary: #315ACB;
+      --egon-color-primary-hover: #2548A8;
+      --egon-color-primary-bg: #EAF0FD;
+      --egon-color-text: #18253C;
+      --egon-color-text-secondary: #64748B;
+      --egon-color-success: #52C41A;
+      --egon-color-success-bg: #F6FFED;
+      --egon-color-success-border: #B7EB8F;
+      --egon-color-warning: #FAAD14;
+      --egon-color-warning-bg: #FFFBE6;
+      --egon-color-warning-border: #FFE58F;
+      --egon-color-error: #FF4D4F;
+      --egon-color-error-bg: #FFF2F0;
+      --egon-color-error-border: #FFCCC7;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     }
+
     * { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0; height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
-      color: var(--text); background: var(--bg); font-size: 14px; line-height: 1.5;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--egon-color-text);
+      background: var(--egon-color-background);
+      -webkit-font-smoothing: antialiased;
     }
-    button, input, select, textarea { font: inherit; color: inherit; }
-    button { cursor: pointer; }
 
-    /* Prototype Control Strip */
-    .proto-bar {
-      position: sticky; top: 0; z-index: 50;
-      height: var(--topbar-h); background: #0f172a; color: #f8fafc;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 16px; gap: 12px; border-bottom: 1px solid #1e293b;
+    /* ===== Real Portal Shell (from portal/src/app/portal.css) ===== */
+    .portal-layout {
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
-    .proto-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; white-space: nowrap; }
-    .proto-logo {
-      width: 28px; height: 28px; border-radius: 8px;
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #fff;
+
+    .portal-brandbar {
+      height: var(--portal-brand-height);
+      min-height: var(--portal-brand-height);
+      padding: 0 16px;
+      background: var(--egon-color-background-alt);
+      border-bottom: 1px solid var(--egon-color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .portal-brandbar-left,
+    .portal-brandbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .portal-brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--egon-color-text);
+      white-space: nowrap;
+    }
+
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #315ACB 0%, #5B82F3 100%);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    /* Prototype-only control strip embedded cleanly in brandbar */
+    .proto-toolbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #F8FAFC;
+      border: 1px dashed #CBD5E1;
+      font-size: 12px;
     }
     .proto-badge {
-      font-size: 11px; padding: 2px 7px; border-radius: 999px;
-      background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(147, 197, 253, 0.3);
-    }
-    .proto-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .proto-select {
-      background: #1e293b; color: #f1f5f9; border: 1px solid #334155;
-      border-radius: 7px; padding: 5px 10px; font-size: 12px;
-    }
-    .proto-btn {
-      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
-      border-radius: 7px; padding: 5px 11px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
-      transition: all .15s;
-    }
-    .proto-btn:hover { background: #334155; }
-    .proto-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .proto-btn.primary:hover { background: var(--primary-hover); }
-    .proto-btn.amber { background: rgba(217, 119, 6, 0.2); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
-
-    /* Shell Layout */
-    .shell { display: flex; height: calc(100vh - var(--topbar-h)); overflow: hidden; }
-    .sidebar {
-      width: var(--sidebar-w); flex-shrink: 0; background: var(--surface);
-      border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto;
-    }
-    .side-section { padding: 14px 12px 6px; font-size: 11px; font-weight: 600; color: var(--text-3); letter-spacing: .04em; text-transform: uppercase; }
-    .nav-item {
-      margin: 2px 8px; padding: 8px 10px; border-radius: 8px; border: none; background: transparent;
-      display: flex; align-items: center; justify-content: space-between; width: calc(100% - 16px);
-      text-align: left; color: var(--text-2); transition: all .14s;
-    }
-    .nav-item:hover { background: var(--surface-2); color: var(--text); }
-    .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
-    .nav-left { display: flex; align-items: center; gap: 9px; }
-    .nav-icon {
-      width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center;
-      font-size: 12px; font-weight: 700; flex-shrink: 0;
-    }
-    .nav-tag { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #f1f5f9; color: var(--text-2); }
-    .nav-item.active .nav-tag { background: #dbeafe; color: var(--primary); }
-    .side-footer {
-      margin-top: auto; padding: 12px; border-top: 1px solid var(--border);
-      background: var(--surface-2); font-size: 12px;
-    }
-    .user-pill { display: flex; align-items: center; gap: 8px; }
-    .avatar {
-      width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: #fff;
-      display: grid; place-items: center; font-weight: 700; font-size: 12px; flex-shrink: 0;
+      background: #EAF0FD;
+      color: #315ACB;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
     }
 
-    /* Main Content */
-    .main { flex: 1; overflow-y: auto; padding: 22px 26px 48px; }
-    .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
-    .page-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
-    .page-desc { margin: 4px 0 0; color: var(--text-2); font-size: 13px; }
-    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-
-    /* UI Primitives */
-    .btn {
-      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border-strong);
-      background: var(--surface); font-size: 13px; font-weight: 500;
-      display: inline-flex; align-items: center; gap: 6px; transition: all .14s;
+    /* ===== Ant Design style buttons & controls ===== */
+    .ant-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #D9D9D9;
+      background: #FFFFFF;
+      color: var(--egon-color-text);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+      font-family: inherit;
     }
-    .btn:hover { background: var(--surface-2); border-color: #94a3b8; }
-    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .btn.primary:hover { background: var(--primary-hover); }
-    .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+    .ant-btn:hover { border-color: var(--egon-color-primary); color: var(--egon-color-primary); }
+    .ant-btn-sm { height: 26px; padding: 0 8px; font-size: 12px; border-radius: 5px; }
+    .ant-btn-text { border-color: transparent; background: transparent; }
+    .ant-btn-text:hover { background: rgba(24, 37, 60, 0.05); border-color: transparent; color: var(--egon-color-text); }
+    .ant-btn-primary { background: var(--egon-color-primary); border-color: var(--egon-color-primary); color: #fff; }
+    .ant-btn-primary:hover { background: var(--egon-color-primary-hover); border-color: var(--egon-color-primary-hover); color: #fff; }
+    .ant-btn-link { border: none; background: transparent; color: var(--egon-color-primary); padding: 0; height: auto; }
+    .ant-btn-link:hover { color: var(--egon-color-primary-hover); text-decoration: underline; }
+    .ant-btn-icon-only { width: 32px; padding: 0; }
+    .ant-btn-sm.ant-btn-icon-only { width: 26px; }
+    .ant-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .grid { display: grid; gap: 14px; }
-    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
-    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 16px; box-shadow: var(--shadow-sm);
+    .ant-select, .ant-input {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid #D9D9D9;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--egon-color-text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
     }
-    .card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
-    .card-title { font-size: 15px; font-weight: 600; margin: 0; }
-    .kpi-label { font-size: 12px; color: var(--text-2); }
-    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -.02em; }
-    .kpi-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .ant-select:focus, .ant-input:focus { border-color: var(--egon-color-primary); box-shadow: 0 0 0 2px rgba(49, 90, 203, 0.12); }
+    .ant-select-sm { height: 26px; font-size: 12px; padding: 0 6px; }
 
-    .tag {
-      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600;
-      padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap;
-    }
-    .tag.blue { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
-    .tag.green { background: var(--success-soft); color: var(--success); border-color: #bbf7d0; }
-    .tag.amber { background: var(--warning-soft); color: var(--warning); border-color: #fde68a; }
-    .tag.red { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
-    .tag.purple { background: var(--purple-soft); color: var(--purple); border-color: #ddd6fe; }
-    .tag.gray { background: #f1f5f9; color: var(--text-2); border-color: #e2e8f0; }
-
-    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
-    .tab-btn {
-      padding: 8px 14px; border: none; background: transparent; color: var(--text-2);
-      font-weight: 500; font-size: 13px; border-bottom: 2px solid transparent; margin-bottom: -1px;
-    }
-    .tab-btn:hover { color: var(--text); }
-    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    th { background: var(--surface-2); font-weight: 600; color: var(--text-2); font-size: 12px; white-space: nowrap; }
-    tr:hover td { background: #fafcff; }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f1f5f9; padding: 2px 5px; border-radius: 4px; }
-
-    .input {
-      padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 7px;
-      background: var(--surface); font-size: 13px; outline: none;
-    }
-    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
-
-    .progress { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 4px; min-width: 90px; }
-    .progress > span { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
-
-    /* Workbench Card */
-    .wb-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 18px; display: flex; flex-direction: column; gap: 12px; transition: all .16s;
-    }
-    .wb-card:hover { border-color: #93c5fd; box-shadow: var(--shadow-md); transform: translateY(-1px); }
-    .wb-head { display: flex; align-items: center; justify-content: space-between; }
-    .wb-icon {
-      width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
-      font-weight: 700; font-size: 16px; color: #fff;
+    /* ===== WorkbenchTabs (from portal/src/app/portal.css & WorkbenchTabs.tsx) ===== */
+    .workbench-tabbar {
+      height: var(--portal-tabs-height);
+      min-height: var(--portal-tabs-height);
+      padding: 0 12px;
+      background: var(--egon-color-background-alt);
+      border-bottom: 1px solid var(--egon-color-border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
     }
 
-    /* Architecture Diagram */
-    .arch-layer {
-      border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--surface-2); margin-bottom: 12px;
+    .workbench-tabbar-fixed {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      padding-right: 8px;
+      border-right: 1px solid var(--egon-color-border);
     }
-    .arch-layer-title { font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
-    .arch-nodes { display: flex; gap: 10px; flex-wrap: wrap; }
-    .arch-node {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 12px; min-width: 155px; flex: 1;
-    }
-    .arch-node strong { display: block; font-size: 13px; }
-    .arch-node span { font-size: 11px; color: var(--text-2); }
 
-    /* Fullscreen Auth & Loading UX Lab Overlay */
-    .ux-overlay {
-      position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 40;
-      display: none; background: #f8fafc;
+    .workbench-tabbar-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: thin;
     }
-    .ux-overlay.open { display: flex; flex-direction: column; }
-    .ux-overlay-bar {
-      background: #fff; border-bottom: 1px solid var(--border); padding: 10px 20px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+
+    .workbench-tab-chip {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      border-radius: 6px;
+      border: 1px solid var(--egon-color-border);
+      background: var(--egon-color-background);
+      max-width: 240px;
     }
-    .ux-stage { flex: 1; position: relative; overflow: auto; }
-    /* Old Ugly Mode */
-    .ux-old { padding: 14px; color: #334155; font-size: 14px; }
-    /* New Centered Branded Boot Shell */
-    .ux-new-wrap {
-      min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px;
-      background: radial-gradient(circle at 20% 20%, #eff6ff 0%, #f8fafc 45%, #f5f3ff 100%);
+
+    .workbench-tab-chip-active {
+      background: var(--egon-color-primary-bg);
+      border-color: var(--egon-color-primary);
     }
-    .ux-boot-card {
-      width: 100%; max-width: 420px; background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px); border: 1px solid rgba(226, 232, 240, 0.9);
-      border-radius: 16px; padding: 32px 28px; text-align: center;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+
+    .workbench-tab-trigger {
+      border: 0;
+      background: transparent;
+      padding: 4px 8px;
+      cursor: pointer;
+      color: var(--egon-color-text);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: inherit;
     }
-    .ux-spinner-ring {
-      width: 48px; height: 48px; margin: 0 auto 18px; border-radius: 50%;
-      border: 3px solid #e2e8f0; border-top-color: var(--primary);
-      animation: spin 0.85s linear infinite;
+
+    .workbench-tab-chip-active .workbench-tab-trigger {
+      color: var(--egon-color-primary);
+      font-weight: 500;
     }
+
+    .workbench-tab-close {
+      border: 0;
+      background: transparent;
+      padding: 4px 6px 4px 2px;
+      cursor: pointer;
+      color: var(--egon-color-text-secondary);
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+    }
+    .workbench-tab-close:hover { color: var(--egon-color-text); }
+
+    /* ===== Stage Layout ===== */
+    .portal-stage-layout {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* Home Left Rail (54px) */
+    .portal-home-rail {
+      width: var(--portal-sider-collapsed-width);
+      min-width: var(--portal-sider-collapsed-width);
+      background: #FFFFFF;
+      border-right: 1px solid var(--egon-color-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-top: 12px;
+      overflow-y: auto;
+    }
+    .rail-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--egon-color-text);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rail-btn:hover { background: var(--egon-color-primary-bg); color: var(--egon-color-primary); }
+
+    /* App Workbench Sider (233px collapsible) */
+    .portal-app-sider {
+      width: var(--portal-sider-width);
+      min-width: var(--portal-sider-width);
+      background: #FFFFFF;
+      border-right: 1px solid var(--egon-color-border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      transition: width 0.18s ease, min-width 0.18s ease;
+    }
+    .portal-app-sider.collapsed {
+      width: var(--portal-sider-collapsed-width);
+      min-width: var(--portal-sider-collapsed-width);
+    }
+    .portal-app-sider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 12px 8px;
+      border-bottom: 1px solid var(--egon-color-border);
+      min-height: 44px;
+    }
+    .sider-menu {
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sider-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--egon-color-text);
+      user-select: none;
+    }
+    .sider-group-header:hover { background: rgba(24, 37, 60, 0.04); }
+    .sider-group-arrow { font-size: 10px; color: var(--egon-color-text-secondary); transition: transform 0.15s; }
+    .sider-group-arrow.open { transform: rotate(90deg); }
+    .sider-group-items {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 12px;
+      margin-bottom: 4px;
+    }
+    .sider-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--egon-color-text);
+      border: none;
+      background: transparent;
+      text-align: left;
+      width: 100%;
+      font-family: inherit;
+    }
+    .sider-item:hover { background: rgba(24, 37, 60, 0.04); color: var(--egon-color-primary); }
+    .sider-item.active { background: var(--egon-color-primary-bg); color: var(--egon-color-primary); font-weight: 500; }
+
+    /* Main Content Stage */
+    .portal-stage-content {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .portal-stage-content-full {
+      padding: 0;
+      gap: 0;
+    }
+
+    /* ===== Ant Design Card / PageHeader / Alert / Tag / Table ===== */
+    .page-header {
+      margin-bottom: 4px;
+    }
+    .page-header-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin: 0 0 4px 0;
+      color: var(--egon-color-text);
+    }
+    .page-header-sub {
+      font-size: 13px;
+      color: var(--egon-color-text-secondary);
+      margin: 0;
+    }
+
+    .ant-card {
+      background: #FFFFFF;
+      border: 1px solid var(--egon-color-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .ant-card-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--egon-color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 46px;
+    }
+    .ant-card-head-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--egon-color-text);
+    }
+    .ant-card-body {
+      padding: 16px;
+    }
+
+    .portal-home-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 1100px) { .portal-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .portal-home-grid { grid-template-columns: 1fr; } }
+
+    .ant-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      font-size: 12px;
+      line-height: 20px;
+      border-radius: 4px;
+      border: 1px solid var(--egon-color-border);
+      background: #FAFAFA;
+      color: var(--egon-color-text-secondary);
+      white-space: nowrap;
+    }
+    .ant-tag-success { background: var(--egon-color-success-bg); border-color: var(--egon-color-success-border); color: #389E0D; }
+    .ant-tag-warning { background: var(--egon-color-warning-bg); border-color: var(--egon-color-warning-border); color: #D46B08; }
+    .ant-tag-processing { background: var(--egon-color-primary-bg); border-color: #ADC6FF; color: var(--egon-color-primary); }
+    .ant-tag-error { background: var(--egon-color-error-bg); border-color: var(--egon-color-error-border); color: #CF1322; }
+
+    .ant-alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid;
+      font-size: 13px;
+    }
+    .ant-alert-warning { background: var(--egon-color-warning-bg); border-color: var(--egon-color-warning-border); color: #614700; }
+    .ant-alert-info { background: #E6F4FF; border-color: #91CAFF; color: #003EB3; }
+    .ant-alert-error { background: var(--egon-color-error-bg); border-color: var(--egon-color-error-border); color: #A8071A; }
+
+    .ant-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid var(--egon-color-border);
+      border-radius: 8px;
+    }
+    table.ant-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.ant-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: #FAFAFA;
+      border-bottom: 1px solid var(--egon-color-border);
+      font-weight: 600;
+      color: var(--egon-color-text);
+      white-space: nowrap;
+    }
+    table.ant-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #F0F3F8;
+      color: var(--egon-color-text);
+      vertical-align: middle;
+    }
+    table.ant-table tr:last-child td { border-bottom: none; }
+    table.ant-table tr:hover td { background: #FAFBFD; }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+
+    /* Child Full-width Page Shell (Wujie embedded view) */
+    .child-page-topbar {
+      padding: 10px 16px;
+      background: #F8FAFD;
+      border-bottom: 1px solid var(--egon-color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--egon-color-text-secondary);
+    }
+    .child-page-body {
+      padding: 16px;
+      flex: 1 1 0;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #fff;
+      padding: 12px 14px;
+      border: 1px solid var(--egon-color-border);
+      border-radius: 8px;
+    }
+    .filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--egon-color-border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--egon-color-text-secondary); margin-bottom: 6px; }
+    .kpi-value { font-size: 22px; font-weight: 600; color: var(--egon-color-text); }
+
+    /* Agent Page (exact portal-agent-page) */
+    .portal-agent-page {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .portal-agent-tasks {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 900px) { .portal-agent-tasks { grid-template-columns: 1fr; } }
+
+    /* Profile Page (exact portal-profile-columns) */
+    .portal-profile-page { width: 100%; max-width: 1000px; margin: 0 auto; padding: 12px; }
+    .portal-profile-columns { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .portal-profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; }
+
+    /* ===== Drawers & Dropdowns & Modals ===== */
+    .drawer-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 100;
+      display: none;
+    }
+    .drawer-mask.open { display: block; }
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      background: #fff;
+      z-index: 101;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
+      transform: translateX(-100%);
+      transition: transform 0.2s ease;
+    }
+    .drawer-panel.left { left: 0; width: 340px; }
+    .drawer-panel.right { right: 0; width: 440px; max-width: 94vw; transform: translateX(100%); }
+    .drawer-panel.open { transform: translateX(0); }
+    .drawer-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--egon-color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .drawer-body {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .launcher-domain-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--egon-color-text-secondary);
+      margin-bottom: 8px;
+    }
+    .launcher-app-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border: 1px solid var(--egon-color-border);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--egon-color-text);
+      margin-bottom: 6px;
+      font-family: inherit;
+    }
+    .launcher-app-btn:hover { border-color: var(--egon-color-primary); color: var(--egon-color-primary); background: #FAFCFF; }
+
+    /* User Dropdown */
+    .dropdown-wrap { position: relative; }
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 4px);
+      min-width: 180px;
+      background: #fff;
+      border: 1px solid var(--egon-color-border);
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+      padding: 4px;
+      z-index: 60;
+      display: none;
+    }
+    .dropdown-menu.open { display: block; }
+    .dropdown-item {
+      width: 100%;
+      text-align: left;
+      padding: 7px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--egon-color-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+    }
+    .dropdown-item:hover { background: var(--egon-color-background); }
+    .dropdown-item.danger { color: #CF1322; }
+    .dropdown-divider { height: 1px; background: var(--egon-color-border); margin: 4px 0; }
+
+    /* ===== Auth / Loading Simulator Modal ===== */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal-box {
+      width: 1080px;
+      max-width: 96vw;
+      max-height: 90vh;
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid var(--egon-color-border);
+      box-shadow: 0 16px 48px rgba(15, 23, 42, 0.24);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--egon-color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sim-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) { .sim-compare { grid-template-columns: 1fr; } }
+    .sim-pane {
+      border: 1px solid var(--egon-color-border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+    }
+    .sim-pane-head {
+      padding: 10px 12px;
+      background: #F8FAFC;
+      border-bottom: 1px solid var(--egon-color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .sim-viewport {
+      height: 300px;
+      position: relative;
+      background: #FFFFFF;
+      overflow: hidden;
+    }
+
+    /* Ant Spin animation */
     @keyframes spin { to { transform: rotate(360deg); } }
-    .ux-steps {
-      margin: 20px 0 0; padding: 12px 14px; background: #f8fafc; border-radius: 10px;
-      border: 1px solid #e2e8f0; text-align: left; display: flex; flex-direction: column; gap: 8px;
+    .ant-spin-dot {
+      width: 22px;
+      height: 22px;
+      border: 2.5px solid #D6E4FF;
+      border-top-color: var(--egon-color-primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
     }
-    .ux-step { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
-    .ux-step.done { color: var(--success); }
-    .ux-step.active { color: var(--primary); font-weight: 600; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; flex-shrink: 0; }
-    .ux-step.done .dot { background: var(--success); }
-    .ux-step.active .dot { background: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+    .ant-spin-dot-lg { width: 32px; height: 32px; border-width: 3px; }
+    .ant-result-box {
+      padding: 48px 32px;
+      text-align: center;
+    }
+    .ant-result-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #1677FF;
+      color: #fff;
+      font-size: 28px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
 
-    /* Modal & Drawer */
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.45);
-      display: none; align-items: center; justify-content: center; padding: 20px;
+    /* Improved proposal loader */
+    .improved-center-loader {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #F8FAFF 0%, #F3F6FB 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: 100%; max-width: 520px; background: #fff; border-radius: 14px;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25); overflow: hidden;
+    .improved-card {
+      background: #fff;
+      border: 1px solid var(--egon-color-border);
+      border-radius: 12px;
+      padding: 24px 32px;
+      box-shadow: 0 6px 24px rgba(24, 37, 60, 0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-width: 280px;
     }
-    .modal-hd { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
-    .modal-bd { padding: 18px 20px; max-height: 70vh; overflow-y: auto; }
-    .modal-ft { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: var(--surface-2); }
+    .skeleton-line {
+      height: 10px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #EDF1F7 25%, #E2E8F0 50%, #EDF1F7 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
-    .drawer {
-      position: fixed; top: var(--topbar-h); right: 0; bottom: 0; width: 420px; max-width: 92vw;
-      background: #fff; border-left: 1px solid var(--border); box-shadow: -8px 0 30px rgba(15, 23, 42, 0.12);
-      z-index: 55; display: none; flex-direction: column;
+    .note-item {
+      border: 1px solid var(--egon-color-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #FAFBFD;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-    .drawer.open { display: flex; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
-    .field input, .field textarea, .field select { width: 100%; }
-
-    .note-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: var(--surface-2); }
-    .toast {
-      position: fixed; bottom: 20px; right: 20px; z-index: 80;
-      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
-      font-size: 13px; box-shadow: var(--shadow-md); display: none;
-    }
-    .toast.show { display: block; }
   </style>
 </head>
 <body>
+  <div class="portal-layout">
+    <!-- 1. Real Portal Brandbar (portal/src/app/PortalLayout.tsx:218) -->
+    <header class="portal-brandbar">
+      <div class="portal-brandbar-left">
+        <button class="ant-btn ant-btn-text ant-btn-icon-only" id="btn-launcher" title="应用目录" aria-label="应用目录">⊞</button>
+        <div class="brand-logo">星</div>
+        <span class="portal-brand-title">星垣工作台</span>
+      </div>
 
-  <!-- Top Prototype Control Bar -->
-  <header class="proto-bar">
-    <div class="proto-brand">
-      <div class="proto-logo">星</div>
-      <span>星垣 Stellar Enclosure</span>
-      <span class="proto-badge">交互原型 · Mock 基线 v1</span>
-    </div>
-    <div class="proto-controls">
-      <select id="tenantSelect" class="proto-select" title="切换租户域名">
-        <option value="control">租户: control.stellar.k8s.internal.egon.top</option>
-        <option value="test1">租户: test1.stellar.k8s.internal.egon.top</option>
-        <option value="test2">租户: test2.stellar.k8s.internal.egon.top</option>
-      </select>
-      <select id="roleSelect" class="proto-select" title="切换当前登录角色">
-        <option value="super_admin">角色: 系统超级管理员 (stellar-tester · 6工作台)</option>
-        <option value="tenant_admin">角色: 租户管理员 (tenant-admin · 3非紫微工作台)</option>
-      </select>
-      <button class="proto-btn amber" onclick="openUxLab('checking')">⚡ 认证/加载过渡态实验室</button>
-      <button class="proto-btn primary" onclick="toggleNotesDrawer()">📝 需求批注 (<span id="noteCount">0</span>)</button>
-    </div>
-  </header>
+      <div class="portal-brandbar-right">
+        <!-- Prototype-only toolbar -->
+        <div class="proto-toolbar">
+          <span class="proto-badge">1:1 基线原型</span>
+          <select id="sel-role" class="ant-select ant-select-sm" title="切换测试角色">
+            <option value="super">control · 系统超级管理员 (6应用)</option>
+            <option value="tenant">test1 · 租户管理员 (仅剑身IAM)</option>
+          </select>
+          <button class="ant-btn ant-btn-sm" id="btn-auth-lab">认证/加载态对比</button>
+          <button class="ant-btn ant-btn-sm" id="btn-toggle-expired" title="模拟现网『应用权限已过期』横幅">模拟权限过期</button>
+          <button class="ant-btn ant-btn-sm ant-btn-primary" id="btn-notes">需求批注 (<span id="notes-count">0</span>)</button>
+        </div>
 
-  <div class="shell">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="side-section">平台总览</div>
-      <div id="navCore"></div>
-      <div class="side-section">业务与治理工作台</div>
-      <div id="navWorkbenches"></div>
-      <div class="side-footer">
-        <div class="user-pill">
-          <div class="avatar" id="userAvatar">ST</div>
-          <div style="min-width:0">
-            <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="userName">stellar-tester</div>
-            <div style="font-size:11px;color:var(--text-2)" id="userRoleLabel">SYSTEM_SUPER_ADMIN</div>
+        <!-- Real User Menu Dropdown (portal/src/app/PortalLayout.tsx:241) -->
+        <div class="dropdown-wrap">
+          <button class="ant-btn ant-btn-text" id="btn-user-menu">
+            <span style="width:24px;height:24px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;" id="user-avatar">S</span>
+            <span id="user-display-name">stellar-tester</span>
+            <span style="font-size:10px;color:#64748B;">▾</span>
+          </button>
+          <div class="dropdown-menu" id="user-dropdown">
+            <button class="dropdown-item" data-user-action="profile"><span>个人资料</span></button>
+            <button class="dropdown-item" data-user-action="lang"><span>语言</span><span id="lang-label" style="color:#64748B;font-size:12px;">简体中文</span></button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item danger" data-user-action="logout"><span>退出登录</span></button>
           </div>
         </div>
       </div>
-    </aside>
+    </header>
 
-    <!-- Main View -->
-    <main class="main" id="mainView"></main>
-  </div>
-
-  <!-- Auth & Loading UX Lab Overlay -->
-  <section class="ux-overlay" id="uxLab">
-    <div class="ux-overlay-bar">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <strong>认证与加载过渡态实验室</strong>
-        <button class="btn sm" data-ux="checking" onclick="setUxState('checking')">1. 校验登录态</button>
-        <button class="btn sm" data-ux="oauth_check" onclick="setUxState('oauth_check')">2. 校验 OAuth</button>
-        <button class="btn sm" data-ux="oauth_redirect" onclick="setUxState('oauth_redirect')">3. 跳转 OAuth</button>
-        <button class="btn sm" data-ux="perm_loading" onclick="setUxState('perm_loading')">4. 加载身份与权限范围</button>
-        <button class="btn sm" data-ux="silent_refresh" onclick="setUxState('silent_refresh')">5. 静默续签(目标态)</button>
-        <button class="btn sm" data-ux="forbidden" onclick="setUxState('forbidden')">6. 无权限/越权拦截</button>
+    <!-- 2. Real WorkbenchTabs (portal/src/app/workbench/WorkbenchTabs.tsx:334) -->
+    <div class="workbench-tabbar" data-testid="workbench-tabbar">
+      <div class="workbench-tabbar-fixed">
+        <button class="ant-btn ant-btn-sm ant-btn-icon-only" id="btn-fixed-agent" title="Agent 助手" aria-label="Agent 助手">🤖</button>
+        <button class="ant-btn ant-btn-sm ant-btn-icon-only ant-btn-primary" id="btn-fixed-home" title="门户首页" aria-label="门户首页">🏠</button>
       </div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <label style="font-size:12px;display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;padding:4px 10px;border-radius:7px">
-          <input type="checkbox" id="uxCompareOld" onchange="renderUxLab()" />
-          对比旧版痛点（左上角纯文字）
-        </label>
-        <button class="btn sm primary" onclick="closeUxLab()">返回原型</button>
-      </div>
+      <div class="workbench-tabbar-scroll" id="workbench-tabs-scroll" role="tablist" aria-label="已打开工作区页签"></div>
     </div>
-    <div class="ux-stage" id="uxStage"></div>
-  </section>
 
-  <!-- DTP Resize Mock Modal -->
-  <div class="modal-backdrop" id="resizeModal">
-    <div class="modal">
-      <div class="modal-hd">
-        <span id="resizeTitle">动态调参</span>
-        <button class="btn sm" onclick="closeResizeModal()">✕</button>
-      </div>
-      <div class="modal-bd">
-        <div class="field"><label>生效范围</label>
-          <select class="input" id="rzScope">
-            <option value="single">仅当前实例</option>
-            <option value="batch">全应用在线实例批量下发</option>
-          </select>
-        </div>
-        <div class="grid grid-2">
-          <div class="field"><label>核心线程数 (corePoolSize)</label><input class="input" type="number" id="rzCore" value="8" /></div>
-          <div class="field"><label>最大线程数 (maximumPoolSize)</label><input class="input" type="number" id="rzMax" value="32" /></div>
-        </div>
-        <div class="grid grid-2">
-          <div class="field"><label>队列容量 (queueCapacity)</label><input class="input" type="number" id="rzQueue" value="1024" /></div>
-          <div class="field"><label>空闲回收 (keepAliveSeconds)</label><input class="input" type="number" id="rzKeep" value="60" /></div>
-        </div>
-      </div>
-      <div class="modal-ft">
-        <button class="btn" onclick="closeResizeModal()">取消</button>
-        <button class="btn primary" onclick="submitResizeMock()">下发配置 (Mock)</button>
-      </div>
+    <!-- 3. Real Stage Layout (portal/src/app/PortalLayout.tsx:266) -->
+    <div class="portal-stage-layout" id="portal-stage-layout">
+      <!-- Dynamic: Home Rail OR App Sider OR None (for full-width child business page) -->
+      <aside id="left-rail-host" style="display:none;"></aside>
+      <main id="stage-content" class="portal-stage-content"></main>
     </div>
   </div>
 
-  <!-- Requirements Notes Drawer -->
-  <aside class="drawer" id="notesDrawer">
-    <div class="modal-hd">
-      <span>需求完善与批注清单</span>
-      <button class="btn sm" onclick="toggleNotesDrawer()">✕</button>
+  <!-- Left App Launcher Drawer (exact portal/src/app/PortalLayout.tsx:359) -->
+  <div class="drawer-mask" id="launcher-mask"></div>
+  <div class="drawer-panel left" id="launcher-drawer">
+    <div class="drawer-header">
+      <span>应用目录</span>
+      <button class="ant-btn ant-btn-text ant-btn-sm" id="btn-close-launcher">✕</button>
     </div>
-    <div class="modal-bd" style="flex:1;max-height:none">
-      <p style="margin:0 0 12px;font-size:12px;color:var(--text-2)">
-        在此记录对当前模块、交互、UI、权限或加载态的修改意见。完成后点击“导出 Markdown”，直接发给我即可按清单实现。
-      </p>
-      <div class="field">
-        <label>所属模块</label>
-        <input class="input" id="noteModule" readonly />
-      </div>
-      <div class="field">
-        <label>需求/改进意见</label>
-        <textarea class="input" id="noteText" rows="3" placeholder="例如：1. 登录与权限加载全部改为居中品牌骨架屏；2. 静默刷新不打断当前表单编辑..."></textarea>
-      </div>
-      <button class="btn primary" style="width:100%;justify-content:center;margin-bottom:16px" onclick="addNote()">+ 添加到需求清单</button>
-      <div id="notesList"></div>
+    <div class="drawer-body">
+      <input class="ant-input" id="launcher-search" placeholder="搜索业务域或应用（如：平台治理、天枢）" />
+      <div id="launcher-list"></div>
     </div>
-    <div class="modal-ft">
-      <button class="btn" onclick="clearNotes()">清空</button>
-      <button class="btn primary" onclick="exportNotesMarkdown()">复制 Markdown 需求单</button>
-    </div>
-  </aside>
+  </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- Right Requirement Notes Drawer -->
+  <div class="drawer-mask" id="notes-mask"></div>
+  <div class="drawer-panel right" id="notes-drawer">
+    <div class="drawer-header">
+      <span>需求批注与优化清单</span>
+      <button class="ant-btn ant-btn-text ant-btn-sm" id="btn-close-notes">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="ant-alert ant-alert-info" style="font-size:12px;">
+        <span>针对当前页面或认证/加载体验写下改造需求，保存在本地浏览器，可一键导出 Markdown。</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:12px;color:var(--egon-color-text-secondary);">关联路径：<span class="mono" id="note-current-path">/</span></div>
+        <select id="note-category" class="ant-select">
+          <option value="认证与加载态">认证与加载态（OAuth/Loading/权限刷新）</option>
+          <option value="门户与页签交互">门户与页签交互（Portal/WorkbenchTabs）</option>
+          <option value="子应用页面功能">子应用页面功能（菜单/表格/交互）</option>
+          <option value="权限与多租户">权限与多租户（RBAC/Tenant）</option>
+        </select>
+        <textarea id="note-text" rows="3" class="ant-input" style="height:auto;padding:8px 10px;" placeholder="输入具体需求或要修改的交互细节..."></textarea>
+        <div style="display:flex;gap:8px;">
+          <button class="ant-btn ant-btn-primary" id="btn-add-note" style="flex:1;">添加需求批注</button>
+          <button class="ant-btn" id="btn-export-notes">导出 Markdown</button>
+        </div>
+      </div>
+      <div id="notes-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Auth & Loading States Lab Modal (Exact Codebase Reproduction vs Proposed Fix) -->
+  <div class="modal-mask" id="auth-lab-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:15px;">认证跳转与加载态 1:1 现网复现 vs 优化提案</strong>
+          <div style="font-size:12px;color:var(--egon-color-text-secondary);margin-top:2px;">左侧完全按现网真实组件代码渲染；右侧为建议统一收口后的体验方案</div>
+        </div>
+        <button class="ant-btn ant-btn-text ant-btn-sm" id="btn-close-auth-lab">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="filter-group" id="auth-lab-tabs"></div>
+        <div id="auth-lab-meta" class="ant-alert ant-alert-info" style="font-size:12px;"></div>
+        <div class="sim-compare">
+          <div class="sim-pane">
+            <div class="sim-pane-head">
+              <span>现网真实代码渲染（痛点复现）</span>
+              <span class="ant-tag ant-tag-error">现状</span>
+            </div>
+            <div class="sim-viewport" id="sim-current"></div>
+          </div>
+          <div class="sim-pane">
+            <div class="sim-pane-head">
+              <span>优化提案（统一居中 + 静默预检）</span>
+              <span class="ant-tag ant-tag-success">提案</span>
+            </div>
+            <div class="sim-viewport" id="sim-proposed"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
-    // ===================== MOCK DATA (Grounded in real Stellar Enclosure baseline) =====================
-    const WORKBENCHES = [
-      { key: 'tianquan-jianshen', name: '天权 · 权限治理', short: '剑', domain: '身份与权限', ziweiOnly: false, color: '#2563eb', desc: '统一 IAM / RBAC3：组织、岗位、角色继承、权限目录、授权模拟与审计', path: '/jianshen/', metrics: '17 角色 · 160 权限项 · 2 活跃用户' },
-      { key: 'yuheng', name: '玉衡 · API 网关与 AI', short: '玉', domain: '紫微平台治理', ziweiOnly: true, color: '#7c3aed', desc: '网关分组、接口目录、暴露发布、LLM 模型路由与 MCP Server 审批工作台', path: '/yuheng/', metrics: '6 网关分组 · 4 MCP Server · 99.96% 成功率' },
-      { key: 'tianshu', name: '天枢 · 配置与注册中心', short: '枢', domain: '紫微平台治理', ziweiOnly: true, color: '#0891b2', desc: '配置项发布、K8s 服务注册中心 (Service Registry)、国际化 i18n、缓存与 AI 资源', path: '/tianshu/', metrics: '4 FRESH 服务 · 128 配置项 · 6 语言包' },
-      { key: 'yaoguang', name: '瑶光 · 知识库与 Wiki', short: '瑶', domain: '业务协作', ziweiOnly: false, color: '#059669', desc: '企业知识库、结构化 Wiki 文档协作与 RAG 知识问答助手', path: '/yaoguang/', metrics: '8 知识库 · 312 文档 · RAG 在线' },
-      { key: 'tianji', name: '天机 · 流程与智能体', short: '机', domain: '业务编排', ziweiOnly: false, color: '#ea580c', desc: '流程定义设计、发布管理、运行实例时间线、Agent Run 追踪与失败诊断', path: '/tianji/', metrics: '14 流程定义 · 38 运行实例 · 0 阻塞' },
-      { key: 'tianxuan', name: '天璇 · 动态线程池治理', short: '璇', domain: '紫微运行治理', ziweiOnly: true, color: '#4f46e5', desc: '全集群 DTP 实时线程池监控、在线扩缩容、虚拟线程限流、Prometheus 指标与审计', path: '/tianxuan/', metrics: '10 接入微服务 · 26 执行器 · 0 拒绝' },
+    // =========================================================================
+    // 1. REAL BASELINE DATA (Extracted 1:1 from portal + 6 child web repos)
+    // =========================================================================
+    const DOMAINS = ['平台治理', '身份与权限', '知识与协作'];
+
+    // From portal/src/pages/PortalHomePage.tsx (PORTAL_PLATFORM_ITEMS)
+    // Note: tianquan-shoubing merged into tianquan-service; active 6 web apps below
+    const PLATFORMS = [
+      {
+        key: 'tianquan-jianshen',
+        appName: '剑身',
+        domain: '身份与权限',
+        label: '权限治理',
+        title: '权限治理',
+        defaultPath: '/iam/roles',
+        workbenchPath: '/xingyuan/tianquan-jianshen/workbench',
+        standaloneUrl: 'https://control.stellar.k8s.internal.egon.top/tianquan-jianshen/',
+        summaryText: '角色 18 · 用户 42 · RBAC3 快照 v14 正常',
+        tenantAdminAllowed: true,
+        groups: [
+          {
+            key: 'iam', label: 'IAM',
+            pages: [{ id: 'overview', label: '治理概览', pattern: '/iam/overview' }]
+          },
+          {
+            key: 'directory', label: '目录',
+            pages: [
+              { id: 'users', label: '用户', pattern: '/iam/users' },
+              { id: 'orgs', label: '组织', pattern: '/iam/organizations' },
+              { id: 'positions', label: '岗位', pattern: '/iam/positions' }
+            ]
+          },
+          {
+            key: 'authorization', label: '授权',
+            pages: [
+              { id: 'roles', label: '角色', pattern: '/iam/roles' },
+              { id: 'policies', label: '授权策略', pattern: '/iam/policies' },
+              { id: 'assignments', label: '角色绑定', pattern: '/iam/users/u-1001/role-assignments' },
+              { id: 'mgmt-policies', label: '委托策略', pattern: '/iam/management-policies' },
+              { id: 'activation', label: '激活角色', pattern: '/iam/role-activation' }
+            ]
+          },
+          {
+            key: 'catalog', label: '资源目录',
+            pages: [
+              { id: 'tenant-apps', label: '租户应用', pattern: '/iam/tenant-applications' },
+              { id: 'resources', label: '资源', pattern: '/iam/resources' },
+              { id: 'fields', label: '字段定义', pattern: '/iam/fields' },
+              { id: 'permissions', label: '权限', pattern: '/iam/permissions' },
+              { id: 'businesses', label: '业务目录', pattern: '/iam/businesses' },
+              { id: 'manifests', label: '候选与激活', pattern: '/iam/manifests' },
+              { id: 'manifest-diff', label: 'Manifest 差异', pattern: '/iam/manifest-diff' }
+            ]
+          },
+          {
+            key: 'diagnostics', label: '诊断',
+            pages: [
+              { id: 'simulation', label: '授权模拟', pattern: '/iam/diagnostics/simulation' },
+              { id: 'audit', label: '授权审计', pattern: '/iam/diagnostics/audit' },
+              { id: 'runtime', label: '运行状态', pattern: '/iam/diagnostics/runtime' }
+            ]
+          }
+        ]
+      },
+      {
+        key: 'yuheng',
+        appName: '玉衡',
+        domain: '平台治理',
+        label: 'API 网关',
+        title: 'API 网关',
+        defaultPath: '/dashboard',
+        workbenchPath: '/xingyuan/yuheng/workbench',
+        standaloneUrl: 'https://control.stellar.k8s.internal.egon.top/yuheng/',
+        summaryText: '网关组 4 · 接口 126 · MCP Server 3 · 模型渠道 2',
+        tenantAdminAllowed: false,
+        groups: [
+          {
+            key: 'overview', label: '总览',
+            pages: [{ id: 'dashboard', label: '总览', pattern: '/dashboard' }]
+          },
+          {
+            key: 'yuheng-governance', label: '网关治理',
+            pages: [
+              { id: 'groups', label: 'Yuheng Group', pattern: '/yuheng-groups' },
+              { id: 'apps', label: 'Application / Credential', pattern: '/applications' },
+              { id: 'openapi', label: 'OpenAPI 同步', pattern: '/openapi-sync' },
+              { id: 'catalog', label: '接口目录', pattern: '/interface-catalog' }
+            ]
+          },
+          {
+            key: 'mcp', label: 'MCP',
+            pages: [{ id: 'mcp-servers', label: 'MCP Control Plane', pattern: '/mcp/servers' }]
+          },
+          {
+            key: 'llm', label: '模型网关',
+            pages: [{ id: 'llm-cfg', label: '模型与渠道', pattern: '/llm/configuration' }]
+          },
+          {
+            key: 'observability', label: '观测与审计',
+            pages: [
+              { id: 'traces', label: '调用观测', pattern: '/observability/traces' },
+              { id: 'audit', label: '审计日志', pattern: '/audit' }
+            ]
+          }
+        ]
+      },
+      {
+        key: 'tianshu',
+        appName: '天枢',
+        domain: '平台治理',
+        label: '配置中心',
+        title: '配置中心',
+        defaultPath: '/registry',
+        workbenchPath: '/xingyuan/tianshu/workbench',
+        standaloneUrl: 'https://control.stellar.k8s.internal.egon.top/tianshu/',
+        summaryText: '已注册服务 14 · 在线实例 28 · 配置项 96 · i18n 包 12',
+        tenantAdminAllowed: false,
+        groups: [
+          {
+            key: 'si-resources', label: 'SI 资源',
+            pages: [
+              { id: 'si', label: 'SI 目录', pattern: '/si' },
+              { id: 'si-matrix', label: '环境矩阵', pattern: '/si/matrix' }
+            ]
+          },
+          {
+            key: 'ai-resources', label: 'AI 资源',
+            pages: [
+              { id: 'prompts', label: 'Prompts', pattern: '/ai/prompts' },
+              { id: 'skills', label: 'Skills', pattern: '/ai/skills' }
+            ]
+          },
+          {
+            key: 'runtime', label: '运行态',
+            pages: [
+              { id: 'registry', label: '服务注册中心', pattern: '/registry' },
+              { id: 'instances', label: '实例', pattern: '/instances' },
+              { id: 'oplogs', label: '操作日志', pattern: '/operation-logs' },
+              { id: 'publish-tasks', label: '发布任务', pattern: '/publish-tasks' },
+              { id: 'caches', label: '缓存', pattern: '/caches' }
+            ]
+          },
+          {
+            key: 'configuration', label: '配置管理',
+            pages: [{ id: 'configs', label: '配置项', pattern: '/configs' }]
+          },
+          {
+            key: 'metadata', label: '元数据',
+            pages: [
+              { id: 'meta-res', label: '资源元数据', pattern: '/metadata/resources' },
+              { id: 'i18n', label: '国际化 i18n', pattern: '/i18n' },
+              { id: 'meta-biz', label: '业务线', pattern: '/metadata/businesses' },
+              { id: 'meta-env', label: '环境', pattern: '/metadata/environments' },
+              { id: 'meta-app', label: '应用', pattern: '/metadata/applications' },
+              { id: 'meta-ns', label: '命名空间', pattern: '/metadata/namespaces' },
+              { id: 'meta-bind', label: '绑定', pattern: '/metadata/bindings' }
+            ]
+          }
+        ]
+      },
+      {
+        key: 'yaoguang',
+        appName: '瑶光',
+        domain: '知识与协作',
+        label: '知识库与 Wiki',
+        title: '知识库与 Wiki',
+        defaultPath: '/knowledge',
+        workbenchPath: '/xingyuan/yaoguang/workbench',
+        standaloneUrl: 'https://control.stellar.k8s.internal.egon.top/yaoguang/',
+        summaryText: '知识空间 6 · 文档 84 · 向量索引就绪',
+        tenantAdminAllowed: false,
+        groups: [
+          {
+            key: 'knowledge', label: '企业知识',
+            pages: [{ id: 'knowledge', label: '知识库', pattern: '/knowledge' }]
+          }
+        ]
+      },
+      {
+        key: 'tianji',
+        appName: '天机',
+        domain: '平台治理',
+        label: '流程编排',
+        title: '流程编排',
+        defaultPath: '/process-definitions',
+        workbenchPath: '/xingyuan/tianji/workbench',
+        standaloneUrl: 'https://control.stellar.k8s.internal.egon.top/tianji/',
+        summaryText: '流程定义 9 · 运行中实例 12 · Worker 失败 1',
+        tenantAdminAllowed: false,
+        groups: [
+          {
+            key: 'design', label: '编排设计',
+            pages: [{ id: 'defs', label: '流程设计', pattern: '/process-definitions' }]
+          },
+          {
+            key: 'runtime', label: '运行监控',
+            pages: [
+              { id: 'instances', label: '流程实例查找', pattern: '/process-instances' },
+              { id: 'runs', label: '运行记录', pattern: '/runs' },
+              { id: 'cases', label: '案件查询', pattern: '/cases' }
+            ]
+          },
+          {
+            key: 'operations', label: '运维诊断',
+            pages: [
+              { id: 'releases', label: '流程发布元数据', pattern: '/operations/process-releases' },
+              { id: 'correlations', label: '流程关联查询', pattern: '/operations/process-correlations' },
+              { id: 'failures', label: 'Worker 失败观察', pattern: '/operations/worker-failures' }
+            ]
+          }
+        ]
+      },
+      {
+        key: 'tianxuan',
+        appName: '天璇',
+        domain: '平台治理',
+        label: '运行治理',
+        title: '运行治理',
+        defaultPath: '/dtp',
+        workbenchPath: '/xingyuan/tianxuan/workbench',
+        standaloneUrl: 'https://control.stellar.k8s.internal.egon.top/tianxuan/',
+        summaryText: '动态线程池 11 · 告警阈值正常 · 最近调参 2 分钟前',
+        tenantAdminAllowed: false,
+        groups: [
+          {
+            key: 'dtp', label: '运行治理',
+            pages: [{ id: 'dtp-workbench', label: '动态线程池工作台', pattern: '/dtp' }]
+          }
+        ]
+      }
     ];
 
-    const MOCK = {
-      rbacUsers: [
-        { code: 'YG26000001', username: 'stellar-tester', name: 'Stellar Browser Tester', position: 'SYSTEM_SUPER_ADMIN', roles: 7, perms: 160, status: 'ACTIVE' },
-        { code: 'YG26000002', username: 'tenant-admin', name: 'Tenant Admin Tester', position: 'TENANT_ADMIN', roles: 4, perms: 96, status: 'ACTIVE' },
-      ],
-      rbacRoles: [
-        { code: 'APP_SUPER_ADMIN_TIANQUAN_JIANSHEN', app: 'tianquan-jianshen', inherits: 'TENANT_ADMIN_RBAC', perms: 46, scope: '全租户+平台' },
-        { code: 'APP_SUPER_ADMIN_TIANSHU', app: 'tianshu', inherits: '-', perms: 12, scope: '紫微专属' },
-        { code: 'APP_SUPER_ADMIN_YUHENG', app: 'yuheng', inherits: '-', perms: 19, scope: '紫微专属' },
-        { code: 'APP_SUPER_ADMIN_TIANXUAN', app: 'tianxuan', inherits: '-', perms: 5, scope: '紫微专属' },
-        { code: 'TENANT_ADMIN_RBAC', app: 'tianquan-jianshen', inherits: '-', perms: 46, scope: '租户可分配' },
-        { code: 'TENANT_ADMIN_YAOGUANG', app: 'yaoguang', inherits: '-', perms: 3, scope: '租户可分配' },
-        { code: 'TENANT_ADMIN_TIANJI', app: 'tianji', inherits: '-', perms: 37, scope: '租户可分配' },
-      ],
-      tianshuServices: [
-        { name: 'pveprod-tianquan-http', ns: 'ziwei-test', endpoints: '10.244.9.136:18120', freshness: 'FRESH', updated: '2026-12-11 15:48:12' },
-        { name: 'pveprod-tianshu-admin-http', ns: 'ziwei-test', endpoints: '10.244.9.131:18080', freshness: 'FRESH', updated: '2026-12-11 15:48:15' },
-        { name: 'pveprod-yuheng-admin', ns: 'ziwei-test', endpoints: '10.244.8.92:18080', freshness: 'FRESH', updated: '2026-12-11 15:48:10' },
-        { name: 'pveprod-tianxuan-service', ns: 'ziwei-test', endpoints: '10.244.8.77:8080', freshness: 'FRESH', updated: '2026-12-11 15:48:19' },
-      ],
-      tianshuConfigs: [
-        { key: 'egon.dtp.report.interval-ms', ns: 'default', env: 'test', version: 'v14', status: 'PUBLISHED', updated: '10 分钟前' },
-        { key: 'portal.directory.cache-ttl', ns: 'default', env: 'test', version: 'v6', status: 'PUBLISHED', updated: '2 小时前' },
-        { key: 'yuheng.mcp.approval.mode', ns: 'gateway', env: 'test', version: 'v3', status: 'DRAFT', updated: '刚刚' },
-      ],
-      yuhengRoutes: [
-        { group: 'control-tenant-entry', route: '/portal/**', upstream: 'portal-web-path:8080', auth: 'OIDC PKCE', status: 'ACTIVE' },
-        { group: 'control-tenant-entry', route: '/tianxuan/api/**', upstream: 'tianxuan-service:8080', auth: 'Bearer + RBAC3', status: 'ACTIVE' },
-        { group: 'ai-mcp-gateway', route: '/mcp/v1/tools/*', upstream: 'mcp-access-service:8080', auth: 'MCP Approval', status: 'ACTIVE' },
-        { group: 'ai-llm-gateway', route: '/llm/v1/chat/completions', upstream: 'model-access-service:8080', auth: 'Quota + Key', status: 'ACTIVE' },
-      ],
-      yaoguangDocs: [
-        { kb: '平台架构手册', title: '多租户统一身份与 OIDC PKCE 接入规范', author: 'stellar-tester', updated: '今天 14:20', rag: '已索引' },
-        { kb: '运维 SOP', title: 'Cilium Gateway 与 NetworkPolicy 排障手册', author: 'stellar-tester', updated: '今天 15:52', rag: '已索引' },
-        { kb: '研发规范', title: 'COLA 4.0 分层与 DTP 动态线程池接入指南', author: 'tenant-admin', updated: '昨天 19:10', rag: '已索引' },
-      ],
-      tianjiInstances: [
-        { id: 'PI-20261211-0091', def: 'tenant-onboarding-v3', mode: 'Process + Agent', step: 'Provision OAuth Client', status: 'RUNNING', duration: '4.2s' },
-        { id: 'PI-20261211-0088', def: 'mcp-tool-approval-v2', mode: 'Human Task', step: 'Security Review', status: 'WAITING_TASK', duration: '12m' },
-        { id: 'PI-20261211-0082', def: 'knowledge-rag-sync-v1', mode: 'Agent Run', step: 'Completed', status: 'COMPLETED', duration: '18.6s' },
-      ],
-      tianxuanApps: ['tianquan', 'tianshu-admin-stable', 'tianshu-config', 'yuheng-admin', 'yuheng-publisher', 'yaoguang-stable', 'yaoguang-worker', 'tianji-agent-api', 'mcp-access-service', 'model-access-service'],
-      tianxuanExecutors: [
-        { app: 'tianshu-admin-stable', inst: 'tianshu-admin-stable-6b794bcd97-ws6mw', name: 'dtpConfigDispatchExecutor', kind: 'PLATFORM', virtual: false, active: 3, pool: 8, core: 8, max: 32, qSize: 12, qCap: 1024, rejected: 0 },
-        { app: 'tianquan', inst: 'tianquan-5cfdc585b5-t6c8g', name: 'oauthAuditAsyncExecutor', kind: 'SPRING', virtual: false, active: 2, pool: 4, core: 4, max: 16, qSize: 4, qCap: 512, rejected: 0 },
-        { app: 'yuheng-admin', inst: 'yuheng-admin-65c4cf467b-g7hxq', name: 'mcpToolInvokeVirtualPool', kind: 'VIRTUAL', virtual: true, active: 6, pool: 64, core: 64, max: 64, qSize: 0, qCap: 0, rejected: 0 },
-        { app: 'tianji-agent-api', inst: 'tianji-agent-api-55649dd7bf-cvsb2', name: 'agentWorkflowExecutor', kind: 'PLATFORM', virtual: false, active: 9, pool: 12, core: 8, max: 24, qSize: 48, qCap: 256, rejected: 0 },
-      ],
-    };
+    // Exact Auth & Loading Scenarios from codebase
+    const AUTH_SCENARIOS = [
+      {
+        id: 'yuheng-yaoguang-spin',
+        label: '玉衡/瑶光：校验登录态（左上角）',
+        source: 'yuheng-web/src/auth/RouteGuards.tsx:13 & yaoguang-web/src/auth/RouteGuards.tsx:13',
+        code: 'if (auth.loading) return <div role="status" aria-live="polite" style={{padding: 24}}><Spin description="校验登录态" /></div>',
+        cause: '组件直接返回 padding: 24 的普通 div，没有居中布局（无 flex/min-height: 100vh），且 AntD 5 的 Spin 在非嵌套模式下文字排版简陋，视觉上就是空白页左上角孤零零几个字。',
+        renderCurrent: () => `
+          <div role="status" style="padding:24px; text-align:left;">
+            <div style="display:inline-flex; flex-direction:column; align-items:center; gap:6px; color:#315ACB;">
+              <span class="ant-spin-dot"></span>
+              <span style="font-size:13px;">校验登录态</span>
+            </div>
+          </div>
+        `,
+        renderProposed: () => `
+          <div class="improved-center-loader">
+            <div class="improved-card">
+              <div class="brand-logo" style="width:36px;height:36px;font-size:16px;">星</div>
+              <span class="ant-spin-dot"></span>
+              <div style="font-weight:600;font-size:14px;">正在进入玉衡 API 网关</div>
+              <div style="font-size:12px;color:#64748B;">已复用门户统一会话，无需重新跳转 OAuth</div>
+              <div style="width:180px;display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                <div class="skeleton-line" style="width:100%;"></div>
+                <div class="skeleton-line" style="width:70%;"></div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'jianshen-perm-spin',
+        label: '剑身：加载当前身份与权限范围',
+        source: 'tianquan-jianshen-web/src/features/auth/CurrentAuthorizationProvider.tsx:106-108',
+        code: 'if (phase === "LOADING") return <main className="tianquan-jianshen-centered"><Spin size="large" description="加载当前身份与权限范围" /></main>',
+        cause: '在 Wujie 嵌入或未撑满父容器高度时，tianquan-jianshen-centered 未获得 100vh/100% 高度导致 Spin 贴在左上角或顶部；且每次切入子应用都阻塞整页重新拉取权限快照。',
+        renderCurrent: () => `
+          <div style="padding:12px;">
+            <div style="display:inline-flex; flex-direction:column; align-items:center; gap:8px; color:#315ACB;">
+              <span class="ant-spin-dot ant-spin-dot-lg"></span>
+              <span style="font-size:13px;">加载当前身份与权限范围</span>
+            </div>
+          </div>
+        `,
+        renderProposed: () => `
+          <div class="improved-center-loader">
+            <div class="improved-card">
+              <div class="brand-logo" style="width:36px;height:36px;font-size:16px;">剑</div>
+              <span class="ant-spin-dot ant-spin-dot-lg"></span>
+              <div style="font-weight:600;font-size:14px;">正在同步权限快照</div>
+              <div style="font-size:12px;color:#64748B;">全屏居中 + 骨架屏过渡（Portal 启动时后台预热）</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'portal-oauth-redirect',
+        label: 'Portal：正在前往统一身份登录',
+        source: 'portal/src/app/router.tsx:110-113 (RequirePortalSession)',
+        code: '<Result status="info" title="正在前往统一身份登录" />',
+        cause: '直接使用 Ant Design Result 空状态页，一个大蓝圈感叹号加一行字，没有任何品牌感、进度反馈或取消/切租户提示，且在静默校验期也会短暂闪现。',
+        renderCurrent: () => `
+          <div class="ant-result-box">
+            <div class="ant-result-icon">!</div>
+            <div style="font-size:20px;font-weight:500;">正在前往统一身份登录</div>
+          </div>
+        `,
+        renderProposed: () => `
+          <div class="improved-center-loader">
+            <div class="improved-card">
+              <div class="brand-logo" style="width:40px;height:40px;font-size:18px;">星</div>
+              <div style="font-weight:600;font-size:15px;">星垣工作台 · 统一身份认证</div>
+              <div style="font-size:12px;color:#64748B;">正在安全跳转至当前租户认证中心（control）...</div>
+              <span class="ant-spin-dot" style="margin-top:4px;"></span>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'portal-oauth-callback',
+        label: 'Portal：正在验证登录（OAuth 回调）',
+        source: 'portal/src/app/router.tsx:56 (OAuthCallbackPage)',
+        code: '<Result status="info" title="正在验证登录" />',
+        cause: 'OAuth 回调换取 token 期间渲染空白 Result 页，随后进入门户再触发一次应用列表加载，造成连续 2~3 次白屏闪烁。',
+        renderCurrent: () => `
+          <div class="ant-result-box">
+            <div class="ant-result-icon">!</div>
+            <div style="font-size:20px;font-weight:500;">正在验证登录</div>
+          </div>
+        `,
+        renderProposed: () => `
+          <div class="improved-center-loader">
+            <div class="improved-card">
+              <div class="brand-logo" style="width:40px;height:40px;font-size:18px;">星</div>
+              <div style="font-weight:600;font-size:15px;">身份验证完成，正在进入工作台</div>
+              <div style="font-size:12px;color:#64748B;">并发加载租户应用目录与用户资料，避免二次闪屏</div>
+              <span class="ant-spin-dot" style="margin-top:4px;"></span>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'portal-perm-expired',
+        label: 'Portal：应用权限已过期（手动刷新）',
+        source: 'portal/src/app/PortalLayout.tsx:348-352',
+        code: '<Alert type="warning" showIcon title="应用权限已过期" action={<Button>刷新应用权限</Button>} />',
+        cause: 'snapshotExpiresAt 过期后前端直接把整个应用目录标为过期并弹出警告横幅，逼用户手动点「刷新应用权限」；实际应在接口请求前或窗口聚焦时由拦截器静默续期。',
+        renderCurrent: () => `
+          <div style="padding:16px;background:#F3F6FB;height:100%;">
+            <div class="ant-alert ant-alert-warning" style="margin-bottom:14px;">
+              <span>⚠️ 应用权限已过期</span>
+              <button class="ant-btn ant-btn-sm">刷新应用权限</button>
+            </div>
+            <div style="color:#64748B;font-size:12px;">同时左侧「应用目录」抽屉内也直接阻断，不再显示应用列表，必须手动点击按钮。</div>
+          </div>
+        `,
+        renderProposed: () => `
+          <div style="padding:16px;background:#F3F6FB;height:100%;display:flex;flex-direction:column;gap:12px;">
+            <div class="ant-alert ant-alert-info">
+              <span>✓ 采用 SWR（Stale-While-Revalidate）+ 请求前拦截器自动静默续期</span>
+            </div>
+            <div style="background:#fff;border:1px solid #E3E8F1;border-radius:8px;padding:12px;font-size:12px;line-height:1.7;color:#18253C;">
+              <div>1. 快照临近过期（剩余 &lt; 60s）或窗口重新激活时，后台静默刷新，<strong>不弹黄色警告条</strong>。</div>
+              <div>2. 任意业务请求发起前若检测到快照过期，拦截器自动续期并重放原请求，用户完全无感。</div>
+              <div>3. 仅当连续刷新失败（如后端真 401/403 或网络中断）时才提示轻量化重试。</div>
+            </div>
+          </div>
+        `
+      }
+    ];
 
-    // ===================== STATE =====================
+    // =========================================================================
+    // 2. STATE (Exact WorkbenchTabs + Portal Navigation Model)
+    // =========================================================================
     const state = {
-      route: 'portal',
-      role: 'super_admin',
-      tenant: 'control',
-      subTab: {},
-      uxState: 'checking',
-      editingDtpIndex: null,
-      notes: JSON.parse(localStorage.getItem('stellar_proto_notes_v1') || '[]'),
+      role: 'super', // 'super' | 'tenant'
+      lang: 'zh-CN',
+      expiredBanner: false,
+      siderCollapsed: false,
+      openGroups: {}, // { [platformKey]: Set<groupKey> }
+      // Navigation matching Portal WorkbenchNavigationState
+      activeFixedEntry: 'home', // 'home' | 'agent' | null
+      activeTabKey: null, // tabKey when a tab is active
+      profileOpen: false,
+      tabs: [], // { tabKey, appId, title, canonicalUrl, isWorkbench, pagePattern? }
+      notes: JSON.parse(localStorage.getItem('stellar_proto_notes_v2') || '[]'),
+      activeAuthScenario: AUTH_SCENARIOS[0].id
     };
 
-    function visibleWorkbenches() {
-      return WORKBENCHES.filter((w) => state.role === 'super_admin' || !w.ziweiOnly);
+    // Initialize all menu groups expanded by default
+    PLATFORMS.forEach(p => {
+      state.openGroups[p.key] = new Set(p.groups.map(g => g.key));
+    });
+
+    function approvedPlatforms() {
+      return PLATFORMS.filter(p => state.role === 'super' || p.tenantAdminAllowed);
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    function currentCanonicalUrl() {
+      if (state.profileOpen) return '/profile';
+      if (state.activeFixedEntry === 'home') return '/';
+      if (state.activeFixedEntry === 'agent') return '/agent';
+      const tab = state.tabs.find(t => t.tabKey === state.activeTabKey);
+      return tab ? tab.canonicalUrl : '/';
     }
 
-    // ===================== SIDEBAR RENDER =====================
-    function renderSidebar() {
-      const coreItems = [
-        { key: 'portal', name: '星垣工作台首页', short: '星', color: '#2563eb', tag: 'Portal' },
-        { key: 'architecture', name: '基线架构与痛点分析', short: '架', color: '#0f172a', tag: 'Spec' },
-      ];
-      document.getElementById('navCore').innerHTML = coreItems.map((item) => `
-        <button class="nav-item ${state.route === item.key ? 'active' : ''}" onclick="navigate('${item.key}')">
-          <span class="nav-left">
-            <span class="nav-icon" style="background:${item.color};color:#fff">${item.short}</span>
-            <span>${item.name}</span>
-          </span>
-          <span class="nav-tag">${item.tag}</span>
-        </button>
-      `).join('');
-
-      const wbs = visibleWorkbenches();
-      document.getElementById('navWorkbenches').innerHTML = wbs.map((w) => `
-        <button class="nav-item ${state.route === w.key ? 'active' : ''}" onclick="navigate('${w.key}')">
-          <span class="nav-left">
-            <span class="nav-icon" style="background:${w.color};color:#fff">${w.short}</span>
-            <span>${w.name}</span>
-          </span>
-          ${w.ziweiOnly ? '<span class="nav-tag">紫微</span>' : ''}
-        </button>
-      `).join('');
-
-      const isSuper = state.role === 'super_admin';
-      document.getElementById('userAvatar').textContent = isSuper ? 'ST' : 'TA';
-      document.getElementById('userName').textContent = isSuper ? 'stellar-tester' : 'tenant-admin';
-      document.getElementById('userRoleLabel').textContent = isSuper ? 'SYSTEM_SUPER_ADMIN (6 工作台)' : 'TENANT_ADMIN (3 业务工作台)';
-      document.getElementById('noteCount').textContent = state.notes.length;
-      document.getElementById('noteModule').value = currentRouteTitle();
-    }
-
-    function currentRouteTitle() {
-      if (state.route === 'portal') return '星垣工作台首页 (Portal)';
-      if (state.route === 'architecture') return '基线架构与体验优化';
-      const wb = WORKBENCHES.find((w) => w.key === state.route);
-      return wb ? wb.name : state.route;
-    }
-
-    function navigate(route) {
-      const allowed = ['portal', 'architecture', ...visibleWorkbenches().map((w) => w.key)];
-      if (!allowed.includes(route)) {
-        openUxLab('forbidden');
+    // Open URL matching real WorkbenchTabs.openUrl
+    function openUrl(url) {
+      state.profileOpen = false;
+      if (url === '/') {
+        state.activeFixedEntry = 'home';
+        state.activeTabKey = null;
+        render();
         return;
       }
-      state.route = route;
-      renderAll();
+      if (url === '/agent') {
+        state.activeFixedEntry = 'agent';
+        state.activeTabKey = null;
+        render();
+        return;
+      }
+      if (url === '/profile') {
+        state.profileOpen = true;
+        state.activeFixedEntry = null;
+        state.activeTabKey = null;
+        render();
+        return;
+      }
+
+      // Match /xingyuan/{platformKey}/workbench or /xingyuan/{platformKey}/{subpath}
+      const m = url.match(/^\/xingyuan\/([^/]+)(\/.*)$/);
+      if (!m) return;
+      const platformKey = m[1];
+      const subPath = m[2];
+      const platform = approvedPlatforms().find(p => p.key === platformKey);
+      if (!platform) return;
+
+      const isWorkbench = subPath === '/workbench';
+      let title = `${platform.appName}工作台`;
+      let pagePattern = null;
+
+      if (!isWorkbench) {
+        let foundPage = null;
+        for (const g of platform.groups) {
+          for (const pg of g.pages) {
+            if (pg.pattern === subPath) { foundPage = pg; break; }
+          }
+        }
+        title = foundPage ? `${platform.appName} · ${foundPage.label}` : `${platform.appName} · ${subPath}`;
+        pagePattern = subPath;
+      }
+
+      const tabKey = isWorkbench ? `wb:${platformKey}` : `pg:${platformKey}:${subPath}`;
+      const existing = state.tabs.find(t => t.tabKey === tabKey);
+      if (!existing) {
+        state.tabs.push({
+          tabKey,
+          appId: platformKey,
+          title,
+          canonicalUrl: url,
+          isWorkbench,
+          pagePattern
+        });
+      }
+      state.activeFixedEntry = null;
+      state.activeTabKey = tabKey;
+      render();
     }
 
-    // ===================== VIEWS =====================
-    function renderPortalView() {
-      const wbs = visibleWorkbenches();
-      const domain = `${state.tenant}.stellar.k8s.internal.egon.top`;
+    function closeTab(tabKey) {
+      const idx = state.tabs.findIndex(t => t.tabKey === tabKey);
+      if (idx < 0) return;
+      state.tabs.splice(idx, 1);
+      if (state.activeTabKey === tabKey) {
+        const next = state.tabs[idx] || state.tabs[idx - 1];
+        if (next) {
+          state.activeTabKey = next.tabKey;
+          state.activeFixedEntry = null;
+        } else {
+          state.activeTabKey = null;
+          state.activeFixedEntry = 'home';
+        }
+      }
+      render();
+    }
+
+    // =========================================================================
+    // 3. MOCK PAGE CONTENT GENERATORS (Realistic Ant Design Child Pages)
+    // =========================================================================
+    function renderMockChildPage(platform, subPath) {
+      let pageLabel = subPath;
+      for (const g of platform.groups) {
+        for (const pg of g.pages) {
+          if (pg.pattern === subPath) pageLabel = pg.label;
+        }
+      }
+
+      // Specific rich mock tables for key pages
+      let bodyHtml = '';
+      if (platform.key === 'tianshu' && subPath === '/registry') {
+        bodyHtml = `
+          <div class="kpi-row">
+            <div class="kpi-card"><div class="kpi-label">已注册服务</div><div class="kpi-value">14</div></div>
+            <div class="kpi-card"><div class="kpi-label">健康实例</div><div class="kpi-value" style="color:#389E0D;">28 / 28</div></div>
+            <div class="kpi-card"><div class="kpi-label">数据源</div><div class="kpi-value" style="font-size:16px;padding-top:4px;">Kubernetes API</div></div>
+            <div class="kpi-card"><div class="kpi-label">命名空间</div><div class="kpi-value" style="font-size:16px;padding-top:4px;">ziwei-test</div></div>
+          </div>
+          <div class="filter-bar">
+            <div class="filter-group">
+              <input class="ant-input" style="width:240px;" placeholder="搜索服务名（如 tianquan-service）" id="mock-search-input" />
+              <select class="ant-select"><option>全部命名空间</option><option>ziwei-test</option><option>public</option></select>
+              <button class="ant-btn ant-btn-primary" onclick="alert('Mock 查询已触发：GET /tianshu/api/v1/tianshu/registry/services/page?pageNo=1&pageSize=10')">查询</button>
+              <button class="ant-btn" onclick="document.getElementById('mock-search-input').value=''">重置</button>
+            </div>
+            <button class="ant-btn">刷新状态</button>
+          </div>
+          <div class="ant-table-wrap">
+            <table class="ant-table">
+              <thead><tr><th>服务名称</th><th>Namespace</th><th>健康实例</th><th>ClusterIP / 端口</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">tianquan-service-stable</td><td>ziwei-test</td><td>2 / 2</td><td class="mono">10.43.18.12:18080</td><td><span class="ant-tag ant-tag-success">UP</span></td><td><button class="ant-btn ant-btn-link">实例详情</button></td></tr>
+                <tr><td class="mono">tianshu-admin-stable</td><td>ziwei-test</td><td>2 / 2</td><td class="mono">10.43.18.44:18081</td><td><span class="ant-tag ant-tag-success">UP</span></td><td><button class="ant-btn ant-btn-link">实例详情</button></td></tr>
+                <tr><td class="mono">yuheng-gateway-stable</td><td>ziwei-test</td><td>2 / 2</td><td class="mono">10.43.18.71:18080</td><td><span class="ant-tag ant-tag-success">UP</span></td><td><button class="ant-btn ant-btn-link">实例详情</button></td></tr>
+                <tr><td class="mono">tianxuan-service-stable</td><td>ziwei-test</td><td>2 / 2</td><td class="mono">10.43.18.95:18086</td><td><span class="ant-tag ant-tag-success">UP</span></td><td><button class="ant-btn ant-btn-link">实例详情</button></td></tr>
+                <tr><td class="mono">tianji-service-stable</td><td>ziwei-test</td><td>2 / 2</td><td class="mono">10.43.18.103:18084</td><td><span class="ant-tag ant-tag-success">UP</span></td><td><button class="ant-btn ant-btn-link">实例详情</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (platform.key === 'tianquan-jianshen' && subPath === '/iam/roles') {
+        bodyHtml = `
+          <div class="filter-bar">
+            <div class="filter-group">
+              <input class="ant-input" style="width:220px;" placeholder="搜索角色编码或名称" />
+              <select class="ant-select"><option>全部应用范围</option><option>系统级</option><option>租户级</option></select>
+              <button class="ant-btn ant-btn-primary">查询</button>
+            </div>
+            <button class="ant-btn ant-btn-primary">+ 新建角色</button>
+          </div>
+          <div class="ant-table-wrap">
+            <table class="ant-table">
+              <thead><tr><th>角色编码</th><th>角色名称</th><th>继承关系</th><th>权限范围</th><th>状态</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">SYSTEM_SUPER_ADMIN</td><td>系统超级管理员</td><td>继承全部 6 个应用超级管理员角色</td><td>全平台（含紫微/星垣所有应用）</td><td><span class="ant-tag ant-tag-success">已启用</span></td></tr>
+                <tr><td class="mono">TENANT_ADMIN</td><td>租户管理员</td><td>仅继承 IAM + 业务系统角色</td><td>仅本租户 RBAC/用户与业务应用（无紫微治理）</td><td><span class="ant-tag ant-tag-processing">已启用</span></td></tr>
+                <tr><td class="mono">TIANXUAN_ADMIN</td><td>天璇应用管理员</td><td>独立应用级</td><td>tianxuan-web / 动态线程池治理</td><td><span class="ant-tag ant-tag-success">已启用</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (platform.key === 'tianxuan') {
+        bodyHtml = `
+          <div class="kpi-row">
+            <div class="kpi-card"><div class="kpi-label">纳管线程池</div><div class="kpi-value">11</div></div>
+            <div class="kpi-card"><div class="kpi-label">活跃线程总数</div><div class="kpi-value">38</div></div>
+            <div class="kpi-card"><div class="kpi-label">队列积压告警</div><div class="kpi-value" style="color:#389E0D;">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">近 24h 拒绝任务</div><div class="kpi-value">0</div></div>
+          </div>
+          <div class="ant-table-wrap">
+            <table class="ant-table">
+              <thead><tr><th>应用</th><th>线程池名称</th><th>核心 / 最大</th><th>队列使用率</th><th>拒绝策略</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">tianquan-service</td><td class="mono">rbacSnapshotExecutor</td><td>8 / 32</td><td>12 / 1024 (1.2%)</td><td>CallerRunsPolicy</td><td><button class="ant-btn ant-btn-link">动态调参</button></td></tr>
+                <tr><td class="mono">tianshu-admin</td><td class="mono">configPublishExecutor</td><td>4 / 16</td><td>3 / 512 (0.6%)</td><td>AbortPolicy</td><td><button class="ant-btn ant-btn-link">动态调参</button></td></tr>
+                <tr><td class="mono">tianji-service</td><td class="mono">workflowWorkerPool</td><td>16 / 64</td><td>45 / 2048 (2.2%)</td><td>CallerRunsPolicy</td><td><button class="ant-btn ant-btn-link">动态调参</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div class="filter-bar">
+            <div class="filter-group">
+              <input class="ant-input" style="width:220px;" placeholder="搜索 ${pageLabel}..." />
+              <button class="ant-btn ant-btn-primary">查询</button>
+              <button class="ant-btn">重置</button>
+            </div>
+            <button class="ant-btn ant-btn-primary">+ 新建</button>
+          </div>
+          <div class="ant-table-wrap">
+            <table class="ant-table">
+              <thead><tr><th>ID / 标识</th><th>名称</th><th>所属平台</th><th>路由路径</th><th>状态</th><th>更新时间</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">${platform.key}-001</td><td>${pageLabel}示例记录 A</td><td>${platform.appName}</td><td class="mono">${subPath}</td><td><span class="ant-tag ant-tag-success">正常</span></td><td>2026-12-11 15:40</td></tr>
+                <tr><td class="mono">${platform.key}-002</td><td>${pageLabel}示例记录 B</td><td>${platform.appName}</td><td class="mono">${subPath}</td><td><span class="ant-tag ant-tag-processing">运行中</span></td><td>2026-12-11 15:12</td></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
       return `
-        <div class="page-header">
+        <div class="child-page-topbar">
           <div>
-            <h1 class="page-title">星垣工作台 · 统一门户</h1>
-            <p class="page-desc">当前租户入口：<code>https://${domain}/portal/</code> · 已自动按当前角色权限过滤可见工作台（共 ${wbs.length} 个）</p>
+            <span>Wujie 全宽业务页</span> ·
+            <strong>${platform.appName} / ${pageLabel}</strong> ·
+            <span class="mono">/xingyuan/${platform.key}${subPath}</span>
           </div>
-          <div class="actions">
-            <button class="btn" onclick="openUxLab('perm_loading')">预览「加载当前身份与权限范围」优化态</button>
-            <button class="btn primary" onclick="navigate('architecture')">查看基线架构与全部功能</button>
+          <div style="display:flex;gap:8px;">
+            <button class="ant-btn ant-btn-sm" onclick="openUrl('${platform.workbenchPath}')">返回 ${platform.appName} 工作台</button>
+            <button class="ant-btn ant-btn-sm" onclick="openNotesDrawer()">对此页提需求</button>
           </div>
         </div>
-
-        <div class="grid grid-4" style="margin-bottom:18px">
-          <div class="card"><div class="kpi-label">当前可见工作台</div><div class="kpi-val">${wbs.length} / 6</div><div class="kpi-sub">${state.role === 'super_admin' ? '含紫微平台治理能力' : '已严格隔离紫微平台'}</div></div>
-          <div class="card"><div class="kpi-label">统一身份会话</div><div class="kpi-val" style="color:var(--success)">在线</div><div class="kpi-sub">auth-${state.tenant} · 静默续签已开启</div></div>
-          <div class="card"><div class="kpi-label">已接入 DTP 微服务</div><div class="kpi-val">10</div><div class="kpi-sub">天璇实时监控 · 0 拒绝任务</div></div>
-          <div class="card"><div class="kpi-label">网关与服务健康</div><div class="kpi-val">100%</div><div class="kpi-sub">4/4 核心服务 FRESH</div></div>
+        <div class="child-page-body">
+          <div class="page-header">
+            <h2 class="page-header-title">${pageLabel}</h2>
+            <p class="page-header-sub">${platform.appName} · ${platform.label}（在真实 Portal 中点击左侧二级菜单后以全宽页签模式加载，隐藏外层左侧栏）</p>
+          </div>
+          ${bodyHtml}
         </div>
+      `;
+    }
 
-        <div class="grid grid-3">
-          ${wbs.map((w) => `
-            <div class="wb-card">
-              <div class="wb-head">
-                <div style="display:flex;align-items:center;gap:12px">
-                  <div class="wb-icon" style="background:${w.color}">${w.short}</div>
-                  <div>
-                    <div style="font-weight:700;font-size:15px">${w.name}</div>
-                    <div style="font-size:12px;color:var(--text-2)">${w.domain}</div>
+    // =========================================================================
+    // 4. RENDER FUNCTIONS (1:1 PortalLayout.tsx + PortalHomePage.tsx + AgentPage.tsx)
+    // =========================================================================
+    function render() {
+      const platforms = approvedPlatforms();
+
+      // Update user display by role
+      const isSuper = state.role === 'super';
+      document.getElementById('user-display-name').textContent = isSuper ? 'stellar-tester' : 'tenant-admin';
+      document.getElementById('user-avatar').textContent = isSuper ? 'S' : 'T';
+      document.getElementById('lang-label').textContent = state.lang === 'zh-CN' ? '简体中文' : 'English';
+      document.getElementById('notes-count').textContent = String(state.notes.length);
+
+      // Fixed tab buttons active state
+      const btnHome = document.getElementById('btn-fixed-home');
+      const btnAgent = document.getElementById('btn-fixed-agent');
+      btnHome.className = `ant-btn ant-btn-sm ant-btn-icon-only ${state.activeFixedEntry === 'home' ? 'ant-btn-primary' : 'ant-btn-text'}`;
+      btnAgent.className = `ant-btn ant-btn-sm ant-btn-icon-only ${state.activeFixedEntry === 'agent' ? 'ant-btn-primary' : 'ant-btn-text'}`;
+
+      // Scrollable WorkbenchTabs
+      const tabsHost = document.getElementById('workbench-tabs-scroll');
+      tabsHost.innerHTML = state.tabs.map(tab => {
+        const active = tab.tabKey === state.activeTabKey && !state.profileOpen;
+        return `
+          <div class="workbench-tab-chip ${active ? 'workbench-tab-chip-active' : ''}">
+            <button type="button" class="workbench-tab-trigger" onclick="openUrl('${tab.canonicalUrl}')" title="${tab.title}">${tab.title}</button>
+            <button type="button" class="workbench-tab-close" onclick="closeTab('${tab.tabKey}')" aria-label="关闭 ${tab.title}">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      // Determine layout mode (exact PortalLayout.tsx:195-199)
+      const activeTab = state.tabs.find(t => t.tabKey === state.activeTabKey);
+      const isHome = !state.profileOpen && state.activeFixedEntry === 'home';
+      const isAgent = !state.profileOpen && state.activeFixedEntry === 'agent';
+      const isAppWorkbench = !state.profileOpen && activeTab && activeTab.isWorkbench;
+      const isChildBusinessPage = !state.profileOpen && activeTab && !activeTab.isWorkbench;
+
+      const leftHost = document.getElementById('left-rail-host');
+      const stageContent = document.getElementById('stage-content');
+
+      // Reset classes
+      stageContent.className = isChildBusinessPage ? 'portal-stage-content portal-stage-content-full' : 'portal-stage-content';
+
+      // Left Rail / App Sider
+      if (isHome) {
+        leftHost.style.display = 'flex';
+        leftHost.className = 'portal-home-rail';
+        leftHost.innerHTML = platforms.map(p => `
+          <button class="rail-btn" title="${p.appName} · ${p.label}" onclick="openUrl('${p.workbenchPath}')">${p.appName.slice(0, 1)}</button>
+        `).join('');
+      } else if (isAppWorkbench) {
+        const platform = platforms.find(p => p.key === activeTab.appId);
+        if (platform) {
+          leftHost.style.display = 'flex';
+          leftHost.className = `portal-app-sider ${state.siderCollapsed ? 'collapsed' : ''}`;
+          const openSet = state.openGroups[platform.key] || new Set();
+          leftHost.innerHTML = `
+            <div class="portal-app-sider-header">
+              ${state.siderCollapsed ? '' : `<strong style="font-size:14px;">${platform.title}</strong>`}
+              <button class="ant-btn ant-btn-text ant-btn-sm ant-btn-icon-only" title="${state.siderCollapsed ? '展开菜单' : '收起菜单'}" onclick="toggleSider()">${state.siderCollapsed ? '»' : '«'}</button>
+            </div>
+            ${state.siderCollapsed ? `
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:8px;">
+                ${platform.groups.map(g => `<button class="rail-btn" title="${g.label}" onclick="toggleSider()">${g.label.slice(0, 1)}</button>`).join('')}
+              </div>
+            ` : `
+              <div class="sider-menu">
+                ${platform.groups.map(g => {
+                  const isOpen = openSet.has(g.key);
+                  return `
+                    <div>
+                      <div class="sider-group-header" onclick="toggleGroup('${platform.key}', '${g.key}')">
+                        <span>${g.label}</span>
+                        <span class="sider-group-arrow ${isOpen ? 'open' : ''}">▶</span>
+                      </div>
+                      ${isOpen ? `
+                        <div class="sider-group-items">
+                          ${g.pages.map(pg => `
+                            <button class="sider-item" onclick="openUrl('/xingyuan/${platform.key}${pg.pattern}')">${pg.label}</button>
+                          `).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          `;
+        }
+      } else {
+        leftHost.style.display = 'none';
+        leftHost.innerHTML = '';
+      }
+
+      // Expired alert banner (exact PortalLayout.tsx:348-352)
+      const expiredHtml = state.expiredBanner ? `
+        <div class="ant-alert ant-alert-warning">
+          <span>⚠️ 应用权限已过期</span>
+          <button class="ant-btn ant-btn-sm" onclick="state.expiredBanner=false; render();">刷新应用权限</button>
+        </div>
+      ` : '';
+
+      // Stage Content
+      if (state.profileOpen) {
+        stageContent.innerHTML = `
+          ${expiredHtml}
+          <div class="portal-profile-page">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+              <h3 style="margin:0;font-size:18px;">个人资料</h3>
+              <button class="ant-btn" onclick="openUrl('/')">返回工作台</button>
+            </div>
+            <div class="portal-profile-columns">
+              <div class="ant-card">
+                <div class="ant-card-body" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
+                  <div style="width:64px;height:64px;border-radius:50%;background:#EAF0FD;color:#315ACB;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;">${isSuper ? 'S' : 'T'}</div>
+                  <strong>${isSuper ? 'stellar-tester' : 'tenant-admin'}</strong>
+                  <span class="ant-tag ant-tag-processing">${isSuper ? 'SYSTEM_SUPER_ADMIN' : 'TENANT_ADMIN'}</span>
+                </div>
+              </div>
+              <div class="ant-card">
+                <div class="ant-card-head"><span class="ant-card-head-title">账户与租户范围</span></div>
+                <div class="ant-card-body portal-profile-fields">
+                  <div><div style="font-size:12px;color:#64748B;">当前租户</div><div style="margin-top:4px;font-weight:500;">${isSuper ? 'control' : 'test1'}</div></div>
+                  <div><div style="font-size:12px;color:#64748B;">登录方式</div><div style="margin-top:4px;font-weight:500;">OIDC / PKCE (tianquan-service)</div></div>
+                  <div><div style="font-size:12px;color:#64748B;">可访问工作台</div><div style="margin-top:4px;font-weight:500;">${platforms.map(p => p.appName).join('、')}</div></div>
+                  <div><div style="font-size:12px;color:#64748B;">语言偏好</div><div style="margin-top:4px;font-weight:500;">${state.lang === 'zh-CN' ? '简体中文' : 'English'}</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (isHome) {
+        stageContent.innerHTML = `
+          ${expiredHtml}
+          <div class="page-header">
+            <h2 class="page-header-title">平台工作台</h2>
+            <p class="page-header-sub">统一查看身份、权限、网关、配置、知识与流程平台状态</p>
+          </div>
+          <div class="portal-home-grid">
+            ${platforms.map(item => `
+              <div class="ant-card">
+                <div class="ant-card-head">
+                  <span class="ant-card-head-title">${item.label}</span>
+                  <span class="ant-tag ant-tag-success">正常</span>
+                </div>
+                <div class="ant-card-body" style="display:flex;flex-direction:column;gap:10px;">
+                  <div style="font-size:13px;color:var(--egon-color-text-secondary);">${item.appName} · ${item.domain}</div>
+                  <div style="font-size:13px;color:var(--egon-color-text);">${item.summaryText}</div>
+                  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:4px;">
+                    <button class="ant-btn ant-btn-link" onclick="openUrl('${item.workbenchPath}')">进入工作台</button>
+                    <button class="ant-btn ant-btn-link" onclick="openUrl('/xingyuan/${item.key}${item.defaultPath}')">进入平台</button>
+                    <a class="ant-btn ant-btn-link" href="${item.standaloneUrl}" target="_blank" rel="noreferrer" style="text-decoration:none;">独立打开 ${item.label}</a>
                   </div>
                 </div>
-                <span class="tag green">● 正常</span>
               </div>
-              <div style="font-size:13px;color:var(--text-2);min-height:40px">${w.desc}</div>
-              <div style="font-size:12px;color:var(--text-3);background:var(--surface-2);padding:7px 10px;border-radius:7px">${w.metrics}</div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
-                <code>${w.path}</code>
-                <button class="btn sm primary" onclick="navigate('${w.key}')">进入工作台 →</button>
+            `).join('')}
+          </div>
+        `;
+      } else if (isAgent) {
+        const agentTasks = [
+          { title: '配置发布', desc: '查看并编辑配置发布任务与版本快照', platformKey: 'tianshu', url: '/xingyuan/tianshu/publish-tasks' },
+          { title: 'API 接口', desc: '检视网关接口目录、路由与限流策略', platformKey: 'yuheng', url: '/xingyuan/yuheng/interface-catalog' },
+          { title: '角色权限', desc: '管理角色图谱、授权约束与权限清单', platformKey: 'tianquan-jianshen', url: '/xingyuan/tianquan-jianshen/iam/roles' }
+        ];
+        stageContent.innerHTML = `
+          ${expiredHtml}
+          <div class="portal-agent-page">
+            <div class="ant-card">
+              <div class="ant-card-head">
+                <span class="ant-card-head-title">🤖 星垣 Agent 助手</span>
+                <span style="font-size:12px;color:var(--egon-color-text-secondary);">固定入口 · 保留业务工作页签</span>
+              </div>
+              <div class="ant-card-body">
+                <div class="portal-agent-tasks">
+                  ${agentTasks.map(task => {
+                    const allowed = platforms.some(p => p.key === task.platformKey);
+                    return `
+                      <div class="ant-card">
+                        <div class="ant-card-body" style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;">
+                          <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong>${task.title}</strong>
+                            ${allowed ? '' : '<span class="ant-tag ant-tag-warning">当前身份无权访问</span>'}
+                          </div>
+                          <div style="font-size:12px;color:var(--egon-color-text-secondary);">${task.desc}</div>
+                          <div>
+                            <button class="ant-btn ant-btn-link" ${allowed ? '' : 'disabled'} onclick="openUrl('${task.url}')">→ 进入${task.title}</button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
               </div>
             </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    function renderArchitectureView() {
-      return `
-        <div class="page-header">
-          <div>
-            <h1 class="page-title">基线架构、全量功能与前端体验痛点分析</h1>
-            <p class="page-desc">基于当前代码仓库与 <code>ziwei-test</code> 运行态梳理，可直接批注补充需求</p>
-          </div>
-          <div class="actions">
-            <button class="btn primary" onclick="openUxLab('checking')">进入认证/加载过渡态对比实验室</button>
-          </div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px">
-          <div class="card-hd"><h2 class="card-title">1. 当前前端认证 & Loading 痛点原因与目标优化方案</h2><span class="tag amber">核心待改进</span></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>当前痛点现象</th><th>技术根因</th><th>建议目标方案（可在实验室预览）</th></tr></thead>
-              <tbody>
-                <tr>
-                  <td><strong>频繁出现「校验登录态 / 校验 OAuth / 跳转 OAuth」近乎空白页</strong></td>
-                  <td>Portal 与 6 个子工作台各自独立执行 OIDC PKCE 初始化，过渡态仅渲染一行无样式纯文本。</td>
-                  <td>在 <code>web-sdk</code> 统一封装 <code>&lt;AuthBootShell /&gt;</code>：居中品牌卡片 + 步骤进度指示 + 300ms 延迟显现（快速命中缓存时不闪烁）。</td>
-                </tr>
-                <tr>
-                  <td><strong>「加载当前身份与权限范围」Loading 挤在左上角</strong></td>
-                  <td>各子应用的 <code>RouteGuards</code> / <code>PermissionGate</code> 未包裹全屏居中容器，直接渲染裸 <code>&lt;Spin /&gt;</code>。</td>
-                  <td>统一全屏 Flex 居中骨架屏（带星垣品牌徽标与平滑淡入），并将权限快照持久化到 <code>sessionStorage</code> 实现先展示后静默校验。</td>
-                </tr>
-                <tr>
-                  <td><strong>应用权限过期弹出丑陋的手动刷新提示</strong></td>
-                  <td>前端定时失效直接阻断页面，而非在请求层自动无感刷新。</td>
-                  <td>改为请求拦截器 401/权限版本变化时自动静默刷新 + 单飞合并（Single-Flight），失败才优雅引导重新登录。</td>
-                </tr>
-                <tr>
-                  <td><strong>Portal 内嵌子应用跳转授权体验割裂</strong></td>
-                  <td>子应用在 Wujie 嵌入态下仍走完整顶层重定向。</td>
-                  <td>由 Portal 统一维护主会话，子应用优先静默换票（Silent Iframe / Broadcast），仅首次授权弹居中轻量确认框。</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px">
-          <div class="card-hd"><h2 class="card-title">2. 系统基线分层架构（ziwei-test）</h2><span class="tag blue">已上线基线</span></div>
-          <div class="arch-layer">
-            <div class="arch-layer-title"><span>① 多租户统一入口层（Cilium Gateway · *.stellar.k8s.internal.egon.top）</span><span>TLS 终止 + 路径路由</span></div>
-            <div class="arch-nodes">
-              <div class="arch-node"><strong>auth-{tenant}</strong><span>统一 OIDC / OAuth2 授权中心</span></div>
-              <div class="arch-node"><strong>{tenant}/portal/</strong><span>星垣工作台统一门户 (Wujie 宿主)</span></div>
-              <div class="arch-node"><strong>{tenant}/jianshen · tianshu · yuheng · yaoguang · tianji · tianxuan</strong><span>6 大路径式前端 SPA + API 转发</span></div>
+            <div class="ant-card">
+              <div class="ant-card-head"><span class="ant-card-head-title">瑶光知识助手挂载区（Wujie）</span></div>
+              <div class="ant-card-body" style="color:var(--egon-color-text-secondary);font-size:13px;">
+                ${platforms.some(p => p.key === 'yaoguang')
+                  ? '已挂载瑶光知识助手会话区域（Portal 不缓存知识内容，按当前租户会话权限动态加载）。'
+                  : '当前角色（租户管理员）未授权瑶光知识库，仅开放已授权的业务快捷入口。'}
+              </div>
             </div>
           </div>
-          <div class="arch-layer">
-            <div class="arch-layer-title"><span>② 统一身份与权限底座（tianquan 单体融合服务）</span><span>IdP + RBAC3 + Portal Directory</span></div>
-            <div class="arch-nodes">
-              <div class="arch-node"><strong>OAuth2 / OIDC (守柄)</strong><span>PKCE、多租户 Issuer、Client/Grant/Consent</span></div>
-              <div class="arch-node"><strong>RBAC3 引擎 (剑身)</strong><span>岗位→角色继承→应用超级管理员 / 租户管理员</span></div>
-              <div class="arch-node"><strong>Portal Directory</strong><span>结合天枢逻辑目录实时返回当前用户可见工作台</span></div>
+        `;
+      } else if (isAppWorkbench) {
+        const platform = platforms.find(p => p.key === activeTab.appId);
+        const allPages = platform.groups.flatMap(g => g.pages);
+        stageContent.innerHTML = `
+          ${expiredHtml}
+          <div class="ant-card">
+            <div class="ant-card-head">
+              <span class="ant-card-head-title">${platform.appName} · ${platform.title}工作台</span>
+              <a class="ant-btn ant-btn-link" href="${platform.standaloneUrl}" target="_blank" rel="noreferrer" style="text-decoration:none;">独立打开</a>
+            </div>
+            <div class="ant-card-body" style="display:flex;flex-direction:column;gap:14px;">
+              <div style="color:var(--egon-color-text-secondary);font-size:13px;">
+                请从左侧一级分组选择业务页面；点击分组仅展开收起，点击二级页面将全宽打开或复用页签。
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                ${allPages.slice(0, 8).map(pg => `
+                  <button class="ant-btn" onclick="openUrl('/xingyuan/${platform.key}${pg.pattern}')">${pg.label}</button>
+                `).join('')}
+              </div>
             </div>
           </div>
-          <div class="arch-layer">
-            <div class="arch-layer-title"><span>③ 紫微平台能力 + 业务应用微服务</span><span>Spring Boot 4 + COLA + DTP Starter</span></div>
-            <div class="arch-nodes">
-              <div class="arch-node"><strong>天枢 (tianshu)</strong><span>配置中心、服务注册中心、i18n、AI/SI</span></div>
-              <div class="arch-node"><strong>玉衡 (yuheng)</strong><span>API 网关、LLM 路由、MCP 审批工作台</span></div>
-              <div class="arch-node"><strong>天璇 (tianxuan)</strong><span>DTP 动态线程池监控、调参、审计</span></div>
-              <div class="arch-node"><strong>瑶光 (yaoguang)</strong><span>知识库、Wiki 文档、RAG 助手</span></div>
-              <div class="arch-node"><strong>天机 (tianji)</strong><span>流程引擎、工单 Case、Agent 编排</span></div>
-            </div>
-          </div>
-          <div class="arch-layer" style="margin-bottom:0">
-            <div class="arch-layer-title"><span>④ 数据与可观测基础设施</span><span>CNPG PostgreSQL · Redis Cluster · Prometheus/Grafana/Tempo</span></div>
-            <div class="arch-nodes">
-              <div class="arch-node"><strong>PostgreSQL (data-test)</strong><span>tianquan_shoubing_test / tianshu_test / yuheng_test / yaoguang_test / tianji_test / tianxuan_test</span></div>
-              <div class="arch-node"><strong>Redis Cluster</strong><span>Snowflake 租约、DTP 实时快照与 Pub/Sub 指令</span></div>
-              <div class="arch-node"><strong>Observability</strong><span>Prometheus + Alloy OTLP + Grafana Tempo Trace</span></div>
-            </div>
-          </div>
-        </div>
+        `;
+      } else if (isChildBusinessPage) {
+        const platform = platforms.find(p => p.key === activeTab.appId);
+        stageContent.innerHTML = renderMockChildPage(platform, activeTab.pagePattern);
+      }
 
-        <div class="card">
-          <div class="card-hd"><h2 class="card-title">3. 角色与工作台隔离矩阵（RBAC3 基线）</h2></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>岗位 / 角色体系</th><th>天权·剑身</th><th>瑶光</th><th>天机</th><th>天枢 (紫微)</th><th>玉衡 (紫微)</th><th>天璇 (紫微)</th></tr></thead>
-              <tbody>
-                <tr><td><strong>SYSTEM_SUPER_ADMIN</strong> (<code>stellar-tester</code>)</td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td><td><span class="tag green">✓ 完整权限</span></td></tr>
-                <tr><td><strong>TENANT_ADMIN</strong> (<code>tenant-admin</code>)</td><td><span class="tag green">✓ RBAC+用户</span></td><td><span class="tag green">✓ 租户管理</span></td><td><span class="tag green">✓ 租户管理</span></td><td><span class="tag red">✕ 不可见</span></td><td><span class="tag red">✕ 不可见</span></td><td><span class="tag red">✕ 不可见</span></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
+      renderLauncherList();
     }
 
-    function renderJianshenView() {
-      const tab = state.subTab.jianshen || 'users';
-      return `
-        <div class="page-header">
-          <div><h1 class="page-title">天权 · 剑身（权限治理中心）</h1><p class="page-desc">统一用户目录、组织岗位、RBAC3 角色继承图、权限目录、授权模拟与审计日志</p></div>
-          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 打开新建用户/分配岗位弹窗')">+ 新建租户用户</button></div>
-        </div>
-        <div class="tabs">
-          <button class="tab-btn ${tab==='users'?'active':''}" onclick="setTab('jianshen','users')">用户与岗位 (${MOCK.rbacUsers.length})</button>
-          <button class="tab-btn ${tab==='roles'?'active':''}" onclick="setTab('jianshen','roles')">角色继承与授权 (${MOCK.rbacRoles.length})</button>
-          <button class="tab-btn ${tab==='sim'?'active':''}" onclick="setTab('jianshen','sim')">授权模拟</button>
-        </div>
-        <div class="card">
-          ${tab === 'users' ? `
-            <div class="table-wrap"><table>
-              <thead><tr><th>工号</th><th>用户名</th><th>显示名</th><th>岗位</th><th>激活角色</th><th>有效权限</th><th>状态</th></tr></thead>
-              <tbody>${MOCK.rbacUsers.map((u) => `
-                <tr><td><code>${u.code}</code></td><td><strong>${u.username}</strong></td><td>${u.name}</td><td><span class="tag purple">${u.position}</span></td><td>${u.roles}</td><td>${u.perms}</td><td><span class="tag green">${u.status}</span></td></tr>
-              `).join('')}</tbody>
-            </table></div>
-          ` : tab === 'roles' ? `
-            <div class="table-wrap"><table>
-              <thead><tr><th>角色编码</th><th>所属应用</th><th>继承自</th><th>权限数</th><th>作用域</th></tr></thead>
-              <tbody>${MOCK.rbacRoles.map((r) => `
-                <tr><td><code>${r.code}</code></td><td>${r.app}</td><td>${r.inherits === '-' ? '-' : `<code>${r.inherits}</code>`}</td><td>${r.perms}</td><td><span class="tag ${r.scope==='紫微专属'?'amber':'blue'}">${r.scope}</span></td></tr>
-              `).join('')}</tbody>
-            </table></div>
-          ` : `
-            <div class="grid grid-3" style="margin-bottom:12px">
-              <div class="field"><label>目标用户</label><select class="input"><option>stellar-tester</option><option>tenant-admin</option></select></div>
-              <div class="field"><label>目标应用</label><select class="input"><option>tianxuan</option><option>tianshu</option><option>yaoguang</option></select></div>
-              <div class="field"><label>权限码</label><input class="input" value="tianxuan-service:dtp:resize" /></div>
-            </div>
-            <button class="btn primary" onclick="showToast('Mock 模拟结果：ALLOW（命中 APP_SUPER_ADMIN_TIANXUAN）')">执行授权模拟</button>
-          `}
-        </div>
-      `;
+    function toggleSider() {
+      state.siderCollapsed = !state.siderCollapsed;
+      render();
     }
 
-    function renderTianshuView() {
-      const tab = state.subTab.tianshu || 'registry';
-      return `
-        <div class="page-header">
-          <div><h1 class="page-title">天枢 · 配置与注册中心</h1><p class="page-desc">服务注册观测 (K8s Service Registry)、命名空间与配置发布、国际化 i18n、缓存与 AI/SI 资源</p></div>
-          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 触发全量配置发布任务')">+ 发布配置</button></div>
-        </div>
-        <div class="tabs">
-          <button class="tab-btn ${tab==='registry'?'active':''}" onclick="setTab('tianshu','registry')">服务注册中心 (${MOCK.tianshuServices.length})</button>
-          <button class="tab-btn ${tab==='configs'?'active':''}" onclick="setTab('tianshu','configs')">配置项管理 (${MOCK.tianshuConfigs.length})</button>
-          <button class="tab-btn ${tab==='i18n'?'active':''}" onclick="setTab('tianshu','i18n')">国际化 i18n</button>
-        </div>
-        <div class="card">
-          ${tab === 'registry' ? `
-            <div class="table-wrap"><table>
-              <thead><tr><th>观测服务名</th><th>命名空间</th><th>Endpoints</th><th>健康度</th><th>最近观测时间</th></tr></thead>
-              <tbody>${MOCK.tianshuServices.map((s) => `
-                <tr><td><strong>${s.name}</strong></td><td><code>${s.ns}</code></td><td><code>${s.endpoints}</code></td><td><span class="tag green">${s.freshness}</span></td><td>${s.updated}</td></tr>
-              `).join('')}</tbody>
-            </table></div>
-          ` : tab === 'configs' ? `
-            <div class="table-wrap"><table>
-              <thead><tr><th>配置 Key</th><th>命名空间</th><th>环境</th><th>版本</th><th>状态</th><th>更新时间</th></tr></thead>
-              <tbody>${MOCK.tianshuConfigs.map((c) => `
-                <tr><td><code>${c.key}</code></td><td>${c.ns}</td><td>${c.env}</td><td>${c.version}</td><td><span class="tag ${c.status==='PUBLISHED'?'green':'amber'}">${c.status}</span></td><td>${c.updated}</td></tr>
-              `).join('')}</tbody>
-            </table></div>
-          ` : `
-            <p style="margin:0;color:var(--text-2)">已内置 <code>zh-CN</code> / <code>en-US</code> 公共与管理端语言包（<code>common</code>、<code>tianshu</code>、<code>yuheng</code>），支持按页签增量发布。</p>
-          `}
-        </div>
-      `;
+    function toggleGroup(platformKey, groupKey) {
+      const set = state.openGroups[platformKey] || new Set();
+      if (set.has(groupKey)) set.delete(groupKey); else set.add(groupKey);
+      state.openGroups[platformKey] = set;
+      render();
     }
 
-    function renderYuhengView() {
-      return `
-        <div class="page-header">
-          <div><h1 class="page-title">玉衡 · API 网关与 AI 治理</h1><p class="page-desc">网关分组、接口目录、暴露发布、LLM 模型路由配置与 MCP Server 审批工作台</p></div>
-          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 新建网关暴露发布单')">+ 新建发布单</button></div>
-        </div>
-        <div class="card">
-          <div class="card-hd"><h3 class="card-title">活跃网关路由与 AI 接入</h3><span class="tag green">4/4 已生效</span></div>
-          <div class="table-wrap"><table>
-            <thead><tr><th>网关分组</th><th>匹配路径</th><th>上游服务</th><th>认证策略</th><th>状态</th></tr></thead>
-            <tbody>${MOCK.yuhengRoutes.map((r) => `
-              <tr><td><strong>${r.group}</strong></td><td><code>${r.route}</code></td><td><code>${r.upstream}</code></td><td><span class="tag blue">${r.auth}</span></td><td><span class="tag green">${r.status}</span></td></tr>
-            `).join('')}</tbody>
-          </table></div>
-        </div>
-      `;
-    }
-
-    function renderYaoguangView() {
-      return `
-        <div class="page-header">
-          <div><h1 class="page-title">瑶光 · 知识库与 Wiki</h1><p class="page-desc">结构化文档协作、多知识库权限管理与 RAG 智能问答助手</p></div>
-          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 新建 Wiki 文档')">+ 新建文档</button></div>
-        </div>
-        <div class="card">
-          <div class="table-wrap"><table>
-            <thead><tr><th>所属知识库</th><th>文档标题</th><th>最近维护</th><th>更新时间</th><th>向量索引</th></tr></thead>
-            <tbody>${MOCK.yaoguangDocs.map((d) => `
-              <tr><td><span class="tag blue">${d.kb}</span></td><td><strong>${d.title}</strong></td><td>${d.author}</td><td>${d.updated}</td><td><span class="tag green">${d.rag}</span></td></tr>
-            `).join('')}</tbody>
-          </table></div>
-        </div>
-      `;
-    }
-
-    function renderTianjiView() {
-      return `
-        <div class="page-header">
-          <div><h1 class="page-title">天机 · 流程与智能体编排</h1><p class="page-desc">流程定义设计、发布版本、实例执行时间线、人工任务与 Agent Run 追踪</p></div>
-          <div class="actions"><button class="btn primary" onclick="showToast('Mock: 启动测试流程实例')">+ 发起流程实例</button></div>
-        </div>
-        <div class="card">
-          <div class="table-wrap"><table>
-            <thead><tr><th>实例 ID</th><th>流程定义</th><th>执行模式</th><th>当前节点</th><th>状态</th><th>耗时</th></tr></thead>
-            <tbody>${MOCK.tianjiInstances.map((i) => `
-              <tr><td><code>${i.id}</code></td><td><strong>${i.def}</strong></td><td><span class="tag purple">${i.mode}</span></td><td>${i.step}</td><td><span class="tag ${i.status==='COMPLETED'?'green':i.status==='RUNNING'?'blue':'amber'}">${i.status}</span></td><td>${i.duration}</td></tr>
-            `).join('')}</tbody>
-          </table></div>
-        </div>
-      `;
-    }
-
-    function renderTianxuanView() {
-      return `
-        <div class="page-header">
-          <div><h1 class="page-title">天璇 · 动态线程池与运行治理</h1><p class="page-desc">实时监控全集群 10 个微服务 DTP 执行器快照、动态调参、Prometheus 指标与审计回执</p></div>
-          <div class="actions">
-            <span class="tag green">● 天璇服务在线 (10 应用已上报)</span>
-            <button class="btn" onclick="showToast('已刷新全部 DTP 执行器快照')">刷新快照</button>
-          </div>
-        </div>
-        <div class="card" style="margin-bottom:14px">
-          <div style="font-size:12px;color:var(--text-2);margin-bottom:8px">已接入 DTP 微服务（与线上 <code>/api/v1/tianxuan/dtp/apps</code> 一致）：</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">${MOCK.tianxuanApps.map((a) => `<span class="tag blue">${a}</span>`).join('')}</div>
-        </div>
-        <div class="card">
-          <div class="table-wrap"><table>
-            <thead><tr><th>应用 / 执行器</th><th>类型</th><th>线程 / 并发</th><th>队列使用率</th><th>拒绝数</th><th>操作</th></tr></thead>
-            <tbody>${MOCK.tianxuanExecutors.map((e, idx) => {
-              const pct = e.qCap > 0 ? Math.round((e.qSize / e.qCap) * 100) : 0;
-              return `
-                <tr>
-                  <td><strong>${e.name}</strong><div style="font-size:11px;color:var(--text-2)">${e.app} · <code>${e.inst}</code></div></td>
-                  <td><span class="tag ${e.virtual?'purple':'blue'}">${e.kind}</span></td>
-                  <td>活跃 <strong>${e.active}</strong> / 当前 ${e.pool} <div style="font-size:11px;color:var(--text-2)">Core ${e.core} · Max ${e.max}</div></td>
-                  <td>${e.virtual ? '<span style="color:var(--text-3)">虚拟调度</span>' : `${e.qSize}/${e.qCap} (${pct}%)<div class="progress"><span style="width:${pct}%"></span></div>`}</td>
-                  <td><span class="tag green">${e.rejected}</span></td>
-                  <td><button class="btn sm primary" onclick="openResizeModal(${idx})">动态调参</button></td>
-                </tr>
-              `;
-            }).join('')}</tbody>
-          </table></div>
-        </div>
-      `;
-    }
-
-    function setTab(scope, key) {
-      state.subTab[scope] = key;
-      renderMain();
-    }
-
-    function renderMain() {
-      const views = {
-        portal: renderPortalView,
-        architecture: renderArchitectureView,
-        'tianquan-jianshen': renderJianshenView,
-        tianshu: renderTianshuView,
-        yuheng: renderYuhengView,
-        yaoguang: renderYaoguangView,
-        tianji: renderTianjiView,
-        tianxuan: renderTianxuanView,
-      };
-      document.getElementById('mainView').innerHTML = (views[state.route] || renderPortalView)();
-    }
-
-    function renderAll() {
-      renderSidebar();
-      renderMain();
-    }
-
-    // ===================== AUTH & LOADING UX LAB =====================
-    const UX_SCENES = {
-      checking: {
-        oldText: '正在校验登录态...',
-        title: '正在连接星垣工作台',
-        sub: '自动检测当前浏览器会话，命中本地凭证将无感进入',
-        step: 0,
-      },
-      oauth_check: {
-        oldText: '正在校验 OAuth 会话...',
-        title: '正在验证统一身份凭证',
-        sub: '与 auth-control 核对安全状态与租户隔离上下文',
-        step: 1,
-      },
-      oauth_redirect: {
-        oldText: '正在跳转 OAuth 登录...',
-        title: '即将前往统一身份认证',
-        sub: '正在建立安全 PKCE 授权通道，完成后将自动返回当前页面',
-        step: 1,
-      },
-      perm_loading: {
-        oldText: '加载当前身份与权限范围...',
-        title: '正在装配您的工作台权限',
-        sub: '按当前岗位与 RBAC3 角色加载可见菜单与数据范围',
-        step: 2,
-      },
-      silent_refresh: {
-        oldText: '应用权限已过期，请点击刷新应用权限',
-        title: '后台静默续签（用户无感知）',
-        sub: '请求拦截器在后台自动完成令牌与权限快照续签，不打断当前页面与表单编辑',
-        step: 3,
-      },
-      forbidden: {
-        oldText: '403 Forbidden - 无权限访问',
-        title: '当前角色无权访问该紫微平台能力',
-        sub: '您当前以租户管理员 (TENANT_ADMIN) 登录，仅可访问租户权限与业务工作台',
-        step: -1,
-      },
-    };
-
-    function openUxLab(scene) {
-      state.uxState = scene || 'checking';
-      document.getElementById('uxLab').classList.add('open');
-      renderUxLab();
-    }
-    function closeUxLab() {
-      document.getElementById('uxLab').classList.remove('open');
-    }
-    function setUxState(scene) {
-      state.uxState = scene;
-      renderUxLab();
-    }
-    function renderUxLab() {
-      document.querySelectorAll('#uxLab [data-ux]').forEach((b) => {
-        b.classList.toggle('primary', b.dataset.ux === state.uxState);
-      });
-      const cfg = UX_SCENES[state.uxState];
-      const showOld = document.getElementById('uxCompareOld').checked;
-      const stage = document.getElementById('uxStage');
-      if (showOld) {
-        stage.innerHTML = `
-          <div class="ux-old">
-            <div style="display:inline-block;padding:4px 8px;background:#fee2e2;color:#b91c1c;border-radius:4px;font-size:12px;margin-bottom:10px">
-              旧版现状（左上角裸文字 / 无居中 / 像白屏）
-            </div>
-            <div>${cfg.oldText}</div>
+    // =========================================================================
+    // 5. LAUNCHER DRAWER (Exact PortalLayout.tsx:359-411)
+    // =========================================================================
+    function renderLauncherList() {
+      const kw = (document.getElementById('launcher-search').value || '').trim().toLowerCase();
+      const listEl = document.getElementById('launcher-list');
+      if (state.expiredBanner) {
+        listEl.innerHTML = `
+          <div class="ant-alert ant-alert-warning">
+            <span>应用权限已过期</span>
+            <button class="ant-btn ant-btn-sm" onclick="state.expiredBanner=false; render();">刷新应用权限</button>
           </div>
         `;
         return;
       }
-      const steps = ['校验本地登录态', '统一身份 OAuth2 / PKCE 认证', '加载当前身份与 RBAC3 权限范围', '进入星垣工作台'];
-      stage.innerHTML = `
-        <div class="ux-new-wrap">
-          <div class="ux-boot-card">
-            ${cfg.step === -1
-              ? '<div style="width:52px;height:52px;margin:0 auto 16px;border-radius:14px;background:#fef2f2;color:#dc2626;display:grid;place-items:center;font-size:24px;font-weight:700">!</div>'
-              : cfg.step === 3
-                ? '<div style="width:52px;height:52px;margin:0 auto 16px;border-radius:14px;background:#f0fdf4;color:#16a34a;display:grid;place-items:center;font-size:24px;font-weight:700">✓</div>'
-                : '<div class="ux-spinner-ring"></div>'}
-            <div style="font-size:18px;font-weight:700;margin-bottom:6px">${cfg.title}</div>
-            <div style="font-size:13px;color:var(--text-2)">${cfg.sub}</div>
-            ${cfg.step >= 0 ? `
-              <div class="ux-steps">
-                ${steps.map((s, i) => `
-                  <div class="ux-step ${i < cfg.step ? 'done' : i === cfg.step ? 'active' : ''}">
-                    <span class="dot"></span>
-                    <span>${s}</span>
-                    <span style="margin-left:auto;font-size:11px">${i < cfg.step ? '已完成' : i === cfg.step ? '进行中...' : '等待'}</span>
-                  </div>
-                `).join('')}
-              </div>
-            ` : `
-              <div style="margin-top:20px;display:flex;justify-content:center;gap:8px">
-                <button class="btn primary" onclick="closeUxLab();navigate('portal')">返回可见工作台</button>
-              </div>
-            `}
-          </div>
-        </div>
-      `;
-    }
+      const approved = approvedPlatforms();
+      const grouped = DOMAINS.map(domain => ({
+        domain,
+        items: approved.filter(item => {
+          if (item.domain !== domain) return false;
+          if (!kw) return true;
+          return (item.domain + item.appName + item.label + item.key).toLowerCase().includes(kw);
+        })
+      })).filter(g => g.items.length > 0);
 
-    // ===================== DTP RESIZE MODAL =====================
-    function openResizeModal(idx) {
-      state.editingDtpIndex = idx;
-      const e = MOCK.tianxuanExecutors[idx];
-      document.getElementById('resizeTitle').textContent = `动态调参 · ${e.app} / ${e.name}`;
-      document.getElementById('rzCore').value = e.core;
-      document.getElementById('rzMax').value = e.max;
-      document.getElementById('rzQueue').value = e.qCap || 512;
-      document.getElementById('resizeModal').classList.add('open');
-    }
-    function closeResizeModal() {
-      document.getElementById('resizeModal').classList.remove('open');
-    }
-    function submitResizeMock() {
-      const e = MOCK.tianxuanExecutors[state.editingDtpIndex];
-      e.core = Number(document.getElementById('rzCore').value);
-      e.max = Number(document.getElementById('rzMax').value);
-      e.qCap = Number(document.getElementById('rzQueue').value);
-      closeResizeModal();
-      renderMain();
-      showToast(`已下发 ${e.name} 新参数 (Core=${e.core}, Max=${e.max})`);
-    }
-
-    // ===================== NOTES DRAWER =====================
-    function toggleNotesDrawer() {
-      document.getElementById('notesDrawer').classList.toggle('open');
-      renderNotes();
-    }
-    function addNote() {
-      const text = document.getElementById('noteText').value.trim();
-      if (!text) return;
-      state.notes.unshift({
-        id: Date.now(),
-        module: document.getElementById('noteModule').value,
-        text,
-        time: new Date().toLocaleTimeString(),
-      });
-      localStorage.setItem('stellar_proto_notes_v1', JSON.stringify(state.notes));
-      document.getElementById('noteText').value = '';
-      renderNotes();
-      renderSidebar();
-      showToast('已记录到需求清单');
-    }
-    function removeNote(id) {
-      state.notes = state.notes.filter((n) => n.id !== id);
-      localStorage.setItem('stellar_proto_notes_v1', JSON.stringify(state.notes));
-      renderNotes();
-      renderSidebar();
-    }
-    function clearNotes() {
-      state.notes = [];
-      localStorage.removeItem('stellar_proto_notes_v1');
-      renderNotes();
-      renderSidebar();
-    }
-    function renderNotes() {
-      const el = document.getElementById('notesList');
-      if (!state.notes.length) {
-        el.innerHTML = '<div style="text-align:center;color:var(--text-3);padding:24px 0;font-size:13px">暂无批注，可在任意页面随时补充需求</div>';
+      if (grouped.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--egon-color-text-secondary);font-size:13px;">${kw ? '没有匹配的应用或业务域' : '当前账号暂无可访问的应用'}</div>`;
         return;
       }
-      el.innerHTML = state.notes.map((n) => `
-        <div class="note-item">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-            <span class="tag blue">${n.module}</span>
-            <button class="btn sm" onclick="removeNote(${n.id})">删除</button>
-          </div>
-          <div style="font-size:13px;white-space:pre-wrap">${n.text}</div>
+      listEl.innerHTML = grouped.map(g => `
+        <div style="margin-bottom:14px;">
+          <div class="launcher-domain-title">${g.domain}</div>
+          ${g.items.map(item => `
+            <button class="launcher-app-btn" onclick="closeLauncher(); openUrl('${item.workbenchPath}')">
+              <span>${item.appName} · ${item.label}</span>
+              <span style="color:var(--egon-color-text-secondary);font-size:12px;">${item.domain}</span>
+            </button>
+          `).join('')}
         </div>
       `).join('');
     }
-    function exportNotesMarkdown() {
-      const md = [
-        '# 星垣 Stellar Enclosure · 前端体验与需求完善清单',
-        '',
-        ...state.notes.map((n, i) => `${i + 1}. **[${n.module}]** ${n.text}`),
-      ].join('\n');
-      navigator.clipboard?.writeText(md).then(
-        () => showToast('已复制 Markdown 需求单到剪贴板'),
-        () => alert(md),
-      );
+
+    function openLauncher() {
+      document.getElementById('launcher-mask').classList.add('open');
+      document.getElementById('launcher-drawer').classList.add('open');
+      renderLauncherList();
+    }
+    function closeLauncher() {
+      document.getElementById('launcher-mask').classList.remove('open');
+      document.getElementById('launcher-drawer').classList.remove('open');
     }
 
-    // ===================== EVENTS =====================
-    document.getElementById('roleSelect').addEventListener('change', (e) => {
+    // =========================================================================
+    // 6. AUTH & LOADING LAB MODAL
+    // =========================================================================
+    function renderAuthLab() {
+      const tabsEl = document.getElementById('auth-lab-tabs');
+      tabsEl.innerHTML = AUTH_SCENARIOS.map(s => `
+        <button class="ant-btn ant-btn-sm ${s.id === state.activeAuthScenario ? 'ant-btn-primary' : ''}" onclick="selectAuthScenario('${s.id}')">${s.label}</button>
+      `).join('');
+
+      const cur = AUTH_SCENARIOS.find(s => s.id === state.activeAuthScenario) || AUTH_SCENARIOS[0];
+      document.getElementById('auth-lab-meta').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div><strong>源码位置：</strong><span class="mono">${cur.source}</span></div>
+          <div><strong>现网写法：</strong><code class="mono">${cur.code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></div>
+          <div><strong>根因说明：</strong>${cur.cause}</div>
+        </div>
+      `;
+      document.getElementById('sim-current').innerHTML = cur.renderCurrent();
+      document.getElementById('sim-proposed').innerHTML = cur.renderProposed();
+    }
+    function selectAuthScenario(id) {
+      state.activeAuthScenario = id;
+      renderAuthLab();
+    }
+
+    // =========================================================================
+    // 7. REQUIREMENT NOTES DRAWER
+    // =========================================================================
+    function renderNotes() {
+      document.getElementById('note-current-path').textContent = currentCanonicalUrl();
+      document.getElementById('notes-count').textContent = String(state.notes.length);
+      const list = document.getElementById('notes-list');
+      if (state.notes.length === 0) {
+        list.innerHTML = '<div style="color:var(--egon-color-text-secondary);font-size:12px;">暂无批注。在任意页面打开此抽屉记录改造需求。</div>';
+        return;
+      }
+      list.innerHTML = state.notes.map((n, i) => `
+        <div class="note-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="ant-tag ant-tag-processing">${n.category}</span>
+            <button class="ant-btn ant-btn-text ant-btn-sm" onclick="deleteNote(${i})">删除</button>
+          </div>
+          <div class="mono" style="color:var(--egon-color-text-secondary);">${n.path}</div>
+          <div style="font-size:13px;white-space:pre-wrap;">${n.text.replace(/</g, '&lt;')}</div>
+        </div>
+      `).join('');
+    }
+    function openNotesDrawer() {
+      document.getElementById('notes-mask').classList.add('open');
+      document.getElementById('notes-drawer').classList.add('open');
+      renderNotes();
+    }
+    function closeNotesDrawer() {
+      document.getElementById('notes-mask').classList.remove('open');
+      document.getElementById('notes-drawer').classList.remove('open');
+    }
+    function deleteNote(idx) {
+      state.notes.splice(idx, 1);
+      localStorage.setItem('stellar_proto_notes_v2', JSON.stringify(state.notes));
+      renderNotes();
+    }
+
+    // =========================================================================
+    // 8. EVENT WIRING
+    // =========================================================================
+    document.getElementById('btn-launcher').addEventListener('click', openLauncher);
+    document.getElementById('btn-close-launcher').addEventListener('click', closeLauncher);
+    document.getElementById('launcher-mask').addEventListener('click', closeLauncher);
+    document.getElementById('launcher-search').addEventListener('input', renderLauncherList);
+
+    document.getElementById('btn-fixed-home').addEventListener('click', () => openUrl('/'));
+    document.getElementById('btn-fixed-agent').addEventListener('click', () => openUrl('/agent'));
+
+    document.getElementById('sel-role').addEventListener('change', (e) => {
       state.role = e.target.value;
-      const allowed = ['portal', 'architecture', ...visibleWorkbenches().map((w) => w.key)];
-      if (!allowed.includes(state.route)) state.route = 'portal';
-      renderAll();
-      showToast(`已切换为 ${state.role === 'super_admin' ? '系统超级管理员 (6 工作台)' : '租户管理员 (3 工作台)'}`);
-    });
-    document.getElementById('tenantSelect').addEventListener('change', (e) => {
-      state.tenant = e.target.value;
-      renderAll();
+      // Reset tabs like real WorkbenchNavigationProvider RESET_FOR_AUTH_CHANGE
+      state.tabs = [];
+      state.activeTabKey = null;
+      state.activeFixedEntry = 'home';
+      state.profileOpen = false;
+      render();
     });
 
-    renderAll();
+    document.getElementById('btn-toggle-expired').addEventListener('click', () => {
+      state.expiredBanner = !state.expiredBanner;
+      render();
+    });
+
+    document.getElementById('btn-auth-lab').addEventListener('click', () => {
+      document.getElementById('auth-lab-modal').classList.add('open');
+      renderAuthLab();
+    });
+    document.getElementById('btn-close-auth-lab').addEventListener('click', () => {
+      document.getElementById('auth-lab-modal').classList.remove('open');
+    });
+
+    document.getElementById('btn-notes').addEventListener('click', openNotesDrawer);
+    document.getElementById('btn-close-notes').addEventListener('click', closeNotesDrawer);
+    document.getElementById('notes-mask').addEventListener('click', closeNotesDrawer);
+    document.getElementById('btn-add-note').addEventListener('click', () => {
+      const text = document.getElementById('note-text').value.trim();
+      if (!text) return;
+      state.notes.unshift({
+        path: currentCanonicalUrl(),
+        category: document.getElementById('note-category').value,
+        text,
+        ts: new Date().toLocaleString()
+      });
+      localStorage.setItem('stellar_proto_notes_v2', JSON.stringify(state.notes));
+      document.getElementById('note-text').value = '';
+      renderNotes();
+    });
+    document.getElementById('btn-export-notes').addEventListener('click', () => {
+      const md = '# 星垣前端优化需求清单\n\n' + (state.notes.length === 0 ? '_暂无批注_\n' : state.notes.map((n, i) =>
+        `${i + 1}. **[${n.category}]** \`${n.path}\`\n   - ${n.text}\n`
+      ).join('\n'));
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'stellar-frontend-requirements.md';
+      a.click();
+    });
+
+    // User dropdown
+    const userBtn = document.getElementById('btn-user-menu');
+    const userDd = document.getElementById('user-dropdown');
+    userBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userDd.classList.toggle('open');
+    });
+    document.addEventListener('click', () => userDd.classList.remove('open'));
+    userDd.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-user-action]');
+      if (!btn) return;
+      const act = btn.getAttribute('data-user-action');
+      userDd.classList.remove('open');
+      if (act === 'profile') openUrl('/profile');
+      if (act === 'lang') { state.lang = state.lang === 'zh-CN' ? 'en-US' : 'zh-CN'; render(); }
+      if (act === 'logout') {
+        document.getElementById('auth-lab-modal').classList.add('open');
+        state.activeAuthScenario = 'portal-oauth-redirect';
+        renderAuthLab();
+      }
+    });
+
+    // Initial render
+    render();
   </script>
 </body>
 </html>
