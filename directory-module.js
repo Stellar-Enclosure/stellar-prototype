@@ -85,90 +85,116 @@ window.DIR_STORE = {
     { id: 'pos-6', orgId: 'org-3', deptId: 'dept-5', code: 'POS-OPS-IDLE', name: '储备运维岗', series: '基本序列', rank: 'P3', sortOrder: 2, status: '已启用', version: 1, note: '当前无在岗职员，可用于验证停用/删除' }
   ],
 
-  // 5. 全局用户表 (User — 含完整自然人基础身份数据)
+  // 5. 全局用户表 (User — 多国籍 + 身份证/护照/驾照/银行卡均为 List 且每条支持多张照片/附件)
   users: [
     {
       id: 'usr-1001', username: 'stellar-tester', displayName: '马里奥', avatarUrl: '', gender: 'MALE',
       mobile: '+8613800000001', email: 'stellar-tester@egon.top',
-      nationality: '中国', ethnicity: '汉族', race: '亚裔',
-      idCardNo: '310115199001011234', passportNo: 'E45891201', driverLicenseNo: '310115199001011234 (C1)',
-      bankName: '招商银行上海张江支行', bankCardNo: '6225880112348899',
+      nationalities: [{ country: '中国', primary: '主国籍' }, { country: '新加坡', primary: '第二国籍' }],
+      ethnicity: '汉族', race: '亚裔',
+      idCards: [{ no: '310115199001011234', issuer: '上海市公安局浦东分局', expireAt: '2035-01-01', attachments: [{ name: '身份证正面.jpg', isImg: false }, { name: '身份证反面.jpg', isImg: false }] }],
+      passports: [{ no: 'E45891201', country: '中国', expireAt: '2032-06-30', attachments: [{ name: '中国护照首页.jpg', isImg: false }] }],
+      driverLicenses: [{ no: '310115199001011234', carClass: 'C1', expireAt: '2031-05-01', attachments: [{ name: '驾照正副页.jpg', isImg: false }] }],
+      bankCards: [
+        { bankName: '招商银行上海张江支行', cardNo: '6225880112348899', usage: '工资卡', attachments: [{ name: '招行卡正面.jpg', isImg: false }] },
+        { bankName: '中国工商银行浦东支行', cardNo: '6222021001007788', usage: '报销卡', attachments: [] }
+      ],
       accountStatus: '正常', boundTenants: ['control', 'test1'], createdAt: '2024-01-05 09:00:00', lastLoginAt: '2026-12-11 16:08:22'
     },
     {
       id: 'usr-1002', username: 'tenant-admin', displayName: '王磊', avatarUrl: '', gender: 'MALE',
       mobile: '+8613800000002', email: 'wang.lei@egon.top',
-      nationality: '中国', ethnicity: '汉族', race: '亚裔',
-      idCardNo: '110108199205122345', passportNo: 'E51203344', driverLicenseNo: '110108199205122345 (C1)',
-      bankName: '中国工商银行北京海淀支行', bankCardNo: '6222020200016677',
+      nationalities: [{ country: '中国', primary: '主国籍' }],
+      ethnicity: '汉族', race: '亚裔',
+      idCards: [{ no: '110108199205122345', issuer: '北京市公安局海淀分局', expireAt: '2034-05-12', attachments: [{ name: '身份证扫描件.pdf', isImg: false }] }],
+      passports: [{ no: 'E51203344', country: '中国', expireAt: '2030-10-01', attachments: [] }],
+      driverLicenses: [{ no: '110108199205122345', carClass: 'C1', expireAt: '2029-08-01', attachments: [] }],
+      bankCards: [{ bankName: '中国工商银行北京海淀支行', cardNo: '6222020200016677', usage: '工资卡', attachments: [] }],
       accountStatus: '正常', boundTenants: ['control', 'test1'], createdAt: '2024-06-10 10:15:00', lastLoginAt: '2026-12-11 15:42:10'
     },
     {
       id: 'usr-1003', username: 'sec-auditor', displayName: '周安宁', avatarUrl: '', gender: 'FEMALE',
       mobile: '+8613800000003', email: 'zhou.anning@egon.top',
-      nationality: '中国', ethnicity: '回族', race: '亚裔',
-      idCardNo: '310104199409203456', passportNo: 'E67812233', driverLicenseNo: '—',
-      bankName: '中国建设银行上海徐汇支行', bankCardNo: '6217001210004455',
+      nationalities: [{ country: '中国', primary: '主国籍' }],
+      ethnicity: '回族', race: '亚裔',
+      idCards: [{ no: '310104199409203456', issuer: '上海市公安局徐汇分局', expireAt: '2036-09-20', attachments: [] }],
+      passports: [{ no: 'E67812233', country: '中国', expireAt: '2031-03-01', attachments: [] }],
+      driverLicenses: [],
+      bankCards: [{ bankName: '中国建设银行上海徐汇支行', cardNo: '6217001210004455', usage: '工资卡', attachments: [] }],
       accountStatus: '正常', boundTenants: ['control'], createdAt: '2024-03-18 14:20:00', lastLoginAt: '2026-11-28 09:12:00'
     },
     {
       id: 'usr-1004', username: 'chen.xiaoxue', displayName: '陈晓雪', avatarUrl: '', gender: 'FEMALE',
       mobile: '+8613800000004', email: 'chen.xiaoxue@egon.top',
-      nationality: '中国', ethnicity: '汉族', race: '亚裔',
-      idCardNo: '440305199511084567', passportNo: 'E78905566', driverLicenseNo: '440305199511084567 (C2)',
-      bankName: '招商银行深圳科技园支行', bankCardNo: '6225880755003322',
+      nationalities: [{ country: '中国', primary: '主国籍' }],
+      ethnicity: '汉族', race: '亚裔',
+      idCards: [{ no: '440305199511084567', issuer: '深圳市公安局南山分局', expireAt: '2037-11-08', attachments: [] }],
+      passports: [{ no: 'E78905566', country: '中国', expireAt: '2033-01-15', attachments: [] }],
+      driverLicenses: [{ no: '440305199511084567', carClass: 'C2', expireAt: '2032-07-01', attachments: [] }],
+      bankCards: [{ bankName: '招商银行深圳科技园支行', cardNo: '6225880755003322', usage: '工资卡', attachments: [] }],
       accountStatus: '正常', boundTenants: ['control'], createdAt: '2025-02-01 08:30:00', lastLoginAt: '2026-12-11 14:25:33'
     },
     {
       id: 'usr-1005', username: 'li.ming', displayName: '李明', avatarUrl: '', gender: 'MALE',
       mobile: '+8613800000005', email: 'li.ming@egon.top',
-      nationality: '中国', ethnicity: '满族', race: '亚裔',
-      idCardNo: '110105199603155678', passportNo: '', driverLicenseNo: '110105199603155678 (C1)',
-      bankName: '中国银行北京朝阳支行', bankCardNo: '6216610100009911',
+      nationalities: [{ country: '中国', primary: '主国籍' }],
+      ethnicity: '满族', race: '亚裔',
+      idCards: [{ no: '110105199603155678', issuer: '北京市公安局朝阳分局', expireAt: '2035-03-15', attachments: [] }],
+      passports: [], driverLicenses: [],
+      bankCards: [{ bankName: '中国银行北京朝阳支行', cardNo: '6216610100009911', usage: '工资卡', attachments: [] }],
       accountStatus: '正常', boundTenants: [], createdAt: '2026-12-10 11:00:00', lastLoginAt: '—'
     }
   ],
 
-  // 6. 租户职员表 (Staff — 关联 User + HR 档案：就业经历/学习经历/个人介绍/个人简历)
+  // 6. 租户职员表 (Staff — 含离职日期 + 就业经历/学习经历/个人简历均为 List 且支持多附件)
   staffs: [
     {
       id: 'staff-1001', tenantId: 'control', userId: 'usr-1001', empNo: 'XY20260001', realName: '马里奥',
       orgId: 'org-1', deptId: 'dept-2', extraDeptIds: ['dept-1'], positionId: 'pos-1', extraPositionIds: ['pos-2'],
-      roles: ['SYSTEM_SUPER_ADMIN'], joinDate: '2024-01-05', status: '在职',
-      workExperience: '2024.01-至今 星垣科技 首席架构师（主导多租户统一身份与云原生底座）\n2019.07-2023.12 某大型互联网云平台 高级技术专家',
-      educationExperience: '2015.09-2019.06 上海交通大学 计算机科学与技术 本科',
+      roles: ['SYSTEM_SUPER_ADMIN'], joinDate: '2024-01-05', leaveDate: '', status: '在职',
+      workExperiences: [
+        { period: '2024.01 - 至今', company: '星垣科技有限公司', title: '首席架构师', duty: '主导多租户统一身份与云原生平台底座架构', attachments: [{ name: '入职任命书.pdf', isImg: false }] },
+        { period: '2019.07 - 2023.12', company: '某云平台技术公司', title: '高级技术专家', duty: '负责分布式配置中心与 API 网关体系', attachments: [{ name: '离职证明.pdf', isImg: false }, { name: '年度优秀奖状.jpg', isImg: false }] }
+      ],
+      educationExperiences: [
+        { period: '2015.09 - 2019.06', school: '上海交通大学', major: '计算机科学与技术', degree: '本科', attachments: [{ name: '毕业证书.jpg', isImg: false }, { name: '学位证书.jpg', isImg: false }] }
+      ],
       bio: '长期深耕分布式基础架构、RBAC3 权限治理与云原生多租户平台建设。',
-      resumeFileName: '马里奥-架构师履历-2026.pdf',
+      resumes: [{ name: '马里奥-架构师履历-2026.pdf', isImg: false }, { name: '技术专利清单.pdf', isImg: false }],
       note: '系统超级管理员职员记录'
     },
     {
       id: 'staff-1002', tenantId: 'control', userId: 'usr-1002', empNo: 'XY20260002', realName: '王磊',
       orgId: 'org-2', deptId: 'dept-4', extraDeptIds: [], positionId: 'pos-4', extraPositionIds: [],
-      roles: ['TENANT_ADMIN'], joinDate: '2024-06-10', status: '在职',
-      workExperience: '2024.06-至今 星垣（北京） 部门负责人\n2020.03-2024.05 某数据智能公司 研发经理',
-      educationExperience: '2014.09-2018.06 北京航空航天大学 软件工程 本科',
+      roles: ['TENANT_ADMIN'], joinDate: '2024-06-10', leaveDate: '', status: '在职',
+      workExperiences: [
+        { period: '2024.06 - 至今', company: '星垣（北京）数据技术有限公司', title: '部门负责人', duty: '负责华北区数据智能与知识库平台交付', attachments: [] }
+      ],
+      educationExperiences: [
+        { period: '2014.09 - 2018.06', school: '北京航空航天大学', major: '软件工程', degree: '本科', attachments: [{ name: '学历认证报告.pdf', isImg: false }] }
+      ],
       bio: '负责华北区数据与知识库平台团队管理与交付。',
-      resumeFileName: '王磊-个人简历.pdf',
+      resumes: [{ name: '王磊-个人简历.pdf', isImg: false }],
       note: '华北区数据负责人'
     },
     {
       id: 'staff-1003', tenantId: 'control', userId: 'usr-1003', empNo: 'XY20260003', realName: '周安宁',
       orgId: 'org-1', deptId: 'dept-3', extraDeptIds: [], positionId: 'pos-3', extraPositionIds: [],
-      roles: ['AUDIT_READONLY'], joinDate: '2024-03-18', status: '已停用',
-      workExperience: '2024.03-至今 星垣科技 安全审计专家',
-      educationExperience: '2016.09-2020.06 复旦大学 信息安全 本科',
+      roles: ['AUDIT_READONLY'], joinDate: '2024-03-18', leaveDate: '2026-11-30', status: '已停用',
+      workExperiences: [{ period: '2024.03 - 2026.11', company: '星垣科技有限公司', title: '安全审计专家', duty: '企业权限合规与零信任审计', attachments: [] }],
+      educationExperiences: [{ period: '2016.09 - 2020.06', school: '复旦大学', major: '信息安全', degree: '本科', attachments: [] }],
       bio: '专注企业权限合规与零信任审计体系。',
-      resumeFileName: '周安宁-安全简历.pdf',
+      resumes: [{ name: '周安宁-安全简历.pdf', isImg: false }],
       note: '外派期间暂时停用'
     },
     {
       id: 'staff-1004', tenantId: 'control', userId: 'usr-1004', empNo: 'XY20260004', realName: '陈晓雪',
       orgId: 'org-3', deptId: 'dept-5', extraDeptIds: ['dept-2'], positionId: 'pos-5', extraPositionIds: ['pos-2'],
-      roles: ['TIANXUAN_ADMIN', 'TIANSHU_READER'], joinDate: '2025-02-01', status: '在职',
-      workExperience: '2025.02-至今 星垣深圳分公司 SRE 稳定性工程师\n2021.07-2025.01 某金融科技公司 容器运维工程师',
-      educationExperience: '2017.09-2021.06 华南理工大学 网络工程 本科',
+      roles: ['TIANXUAN_ADMIN', 'TIANSHU_READER'], joinDate: '2025-02-01', leaveDate: '', status: '在职',
+      workExperiences: [{ period: '2025.02 - 至今', company: '星垣科技深圳分公司', title: 'SRE 稳定性工程师', duty: 'K8s 稳定性与动态线程池治理', attachments: [] }],
+      educationExperiences: [{ period: '2017.09 - 2021.06', school: '华南理工大学', major: '网络工程', degree: '本科', attachments: [] }],
       bio: '负责 K8s 稳定性、动态线程池治理与 GitOps 发布流水线。',
-      resumeFileName: '陈晓雪-SRE简历.pdf',
+      resumes: [{ name: '陈晓雪-SRE简历.pdf', isImg: false }],
       note: '兼任平台架构部工程师'
     }
   ],
@@ -1123,19 +1149,30 @@ window.wireStaffsHandlers = function () {
         { key: 'realName', label: '职员姓名', required: true },
         { key: 'empNo', label: '工号', required: true },
         { key: 'joinDate', label: '入职日期', defaultValue: '2026-12-11' },
+        { key: 'leaveDate', label: '离职日期', placeholder: '在职留空，如 2026-12-31' },
         { key: 'orgId', label: '所属组织', type: 'selectObj', required: true, options: orgOpts },
         { key: 'deptId', label: '主部门', type: 'selectObj', required: true, options: deptOpts(defaultOrgId) },
         { key: 'positionId', label: '主岗位', type: 'selectObj', options: [{ value: '', label: '暂不分配' }, ...allPosOpts] },
         { key: 'status', label: '职员状态', type: 'select', options: ['在职', '已停用', '已离职归档'] },
         { key: 'extraDeptIds', label: '兼职部门（可多选）', type: 'checkboxes', options: allDeptCheckOpts },
         { key: 'extraPositionIds', label: '兼职岗位（可多选）', type: 'checkboxes', options: allPosOpts },
-        { key: 'workExperience', label: '就业经历', type: 'textarea', placeholder: '起止时间、公司、职位及职责...' },
-        { key: 'educationExperience', label: '学习经历', type: 'textarea', placeholder: '起止时间、院校、专业及学历...' },
+        { key: 'workExperiences', label: '就业经历（可添加多条，每条支持多附件）', type: 'list', withAttachments: true, itemFields: [
+          { key: 'period', label: '起止时间', placeholder: '2022.01 - 2024.06' },
+          { key: 'company', label: '公司名称', placeholder: '公司全称' },
+          { key: 'title', label: '职位', placeholder: '如 高级工程师' },
+          { key: 'duty', label: '主要职责', placeholder: '核心工作内容' }
+        ]},
+        { key: 'educationExperiences', label: '学习经历（可添加多条，每条支持多附件）', type: 'list', withAttachments: true, itemFields: [
+          { key: 'period', label: '起止时间', placeholder: '2016.09 - 2020.06' },
+          { key: 'school', label: '院校名称', placeholder: '学校名称' },
+          { key: 'major', label: '专业', placeholder: '专业名称' },
+          { key: 'degree', label: '学历', placeholder: '本科 / 硕士 / 博士' }
+        ]},
         { key: 'bio', label: '个人介绍', type: 'textarea', placeholder: '个人技术专长与简介...' },
-        { key: 'resumeFileName', label: '个人简历附件', type: 'file', placeholder: '上传 PDF / DOCX 简历' },
+        { key: 'resumes', label: '个人简历与证明附件（支持上传多个）', type: 'multiFile' },
         { key: 'note', label: '备注', type: 'textarea' }
       ],
-      initialValues: editing ? { ...editing } : { userId: S.users[S.users.length - 1]?.id || '', realName: '', empNo: H.previewEmpNo(), orgId: defaultOrgId, deptId: defaultDeptId, positionId: '', extraDeptIds: [], extraPositionIds: [], status: '在职', workExperience: '', educationExperience: '', bio: '', resumeFileName: '' },
+      initialValues: editing ? { ...editing } : { userId: S.users[S.users.length - 1]?.id || '', realName: '', empNo: H.previewEmpNo(), orgId: defaultOrgId, deptId: defaultDeptId, positionId: '', extraDeptIds: [], extraPositionIds: [], leaveDate: '', status: '在职', workExperiences: [], educationExperiences: [], bio: '', resumes: [] },
       onFieldChange: (k, val) => { if (k === 'orgId') { const s = document.getElementById('crud-f-deptId'); if (s) s.innerHTML = deptOpts(val).map(o => `<option value="${o.value}">${o.label}</option>`).join(''); } },
       onSubmit: (v) => {
         const extraDeptIds = (v.extraDeptIds || []).filter(id => id !== v.deptId);
@@ -1179,15 +1216,27 @@ window.wireStaffsHandlers = function () {
         ['主岗位', H.posName(st.positionId)],
         ['兼职岗位', (st.extraPositionIds || []).map(x => H.posName(x)).join('、') || '—'],
         ['绑定角色', (st.roles || []).map(c => H.roleName(c)).join('、') || '未分配'],
-        ['入职日期', st.joinDate], ['职员状态', st.status],
-        ['就业经历', st.workExperience || '—'], ['学习经历', st.educationExperience || '—'],
-        ['个人介绍', st.bio || '—'], ['个人简历', st.resumeFileName || '未上传'], ['备注', st.note || '—']
+        ['入职日期', st.joinDate || '—'], ['离职日期', st.leaveDate || '—'], ['职员状态', st.status],
+        ['就业经历', (st.workExperiences || []).map(w => `${w.period} | ${w.company} · ${w.title}（${w.duty || ''}）${(w.attachments || []).length ? ` [附件:${w.attachments.map(a => a.name).join(',')}]` : ''}`).join('\n') || '—'],
+        ['学习经历', (st.educationExperiences || []).map(ed => `${ed.period} | ${ed.school} · ${ed.major} (${ed.degree})${(ed.attachments || []).length ? ` [附件:${ed.attachments.map(a => a.name).join(',')}]` : ''}`).join('\n') || '—'],
+        ['个人介绍', st.bio || '—'],
+        ['个人简历附件', (st.resumes || []).map(f => f.name).join('、') || '未上传'],
+        ['备注', st.note || '—']
       ]);
     } else if (act === 'status') {
       const next = st.status === '在职' ? '已停用' : '在职';
       H.openConfirmWithReason({ title: `${next === '已停用' ? '停用' : '启用'}职员 · ${st.realName}`, description: `二次确认：将职员「${st.realName} (${st.empNo})」变更为「${next}」？`, onConfirm: (reason) => { st.status = next; H.recordOpLog({ type: 'STAFF_STATUS_CHANGE', action: `${next === '已停用' ? '停用' : '启用'}职员`, targetType: 'STAFF', targetId: st.id, reason }); window.render(); window.showToast(`职员已${next}`); } });
     } else if (act === 'archive') {
-      H.openConfirmWithReason({ title: `离职归档职员 · ${st.realName}`, description: `二次确认：将职员「${st.realName} (${st.empNo})」归档并回收权限？`, onConfirm: (reason) => { st.status = '已离职归档'; H.recordOpLog({ type: 'STAFF_ARCHIVE', action: '归档职员', targetType: 'STAFF', targetId: st.id, reason }); window.render(); window.showToast('职员已归档'); } });
+      window.openRichModal({
+        title: `离职归档职员 · ${st.realName}`,
+        fields: [
+          { key: '_tip', label: '操作确认', type: 'readonly', defaultValue: `二次确认：将职员「${st.realName} (${st.empNo})」设为离职归档并回收权限？` },
+          { key: 'leaveDate', label: '离职日期', required: true, defaultValue: new Date().toISOString().slice(0, 10) },
+          { key: 'reason', label: '离职 / 归档原因（写入操作日志）', type: 'textarea', required: true }
+        ],
+        initialValues: { _tip: `二次确认：将职员「${st.realName} (${st.empNo})」设为离职归档并回收权限？`, leaveDate: st.leaveDate || new Date().toISOString().slice(0, 10), reason: '' },
+        onSubmit: (v) => { st.status = '已离职归档'; st.leaveDate = v.leaveDate; H.recordOpLog({ type: 'STAFF_ARCHIVE', action: '离职归档职员', targetType: 'STAFF', targetId: st.id, reason: `离职日期 ${v.leaveDate}：${v.reason}` }); window.render(); window.showToast('职员已离职归档'); }
+      });
     }
   });
 };
@@ -1202,7 +1251,7 @@ window.renderUsersPage = function () {
     (!ui.displayName || u.displayName.toLowerCase().includes(ui.displayName.toLowerCase())) &&
     (!ui.mobile || (u.mobile || '').toLowerCase().includes(ui.mobile.toLowerCase())) &&
     (!ui.email || (u.email || '').toLowerCase().includes(ui.email.toLowerCase())) &&
-    (!ui.nationality || (u.nationality || '').toLowerCase().includes(ui.nationality.toLowerCase())) &&
+    (!ui.nationality || (u.nationalities || []).some(n => (n.country || '').toLowerCase().includes(ui.nationality.toLowerCase()))) &&
     (!ui.accountStatus || u.accountStatus === ui.accountStatus)
   );
 
@@ -1222,18 +1271,19 @@ window.renderUsersPage = function () {
       <table class="ant-table">
         <thead><tr>
           <th>头像 / 显示名</th><th>登录账号</th><th>性别 / 国籍 / 民族</th><th>手机号 / 邮箱</th>
-          <th>身份证（脱敏）</th><th>银行卡（脱敏）</th><th>已加入租户</th><th>状态</th><th>操作</th>
+          <th>证件与银行卡统计</th><th>已加入租户</th><th>状态</th><th>操作</th>
         </tr></thead>
         <tbody id="u-tbody">
-          ${filtered.length === 0 ? `<tr><td colspan="9" style="text-align:center;color:#64748B;padding:28px;">暂无匹配用户</td></tr>` : filtered.map(u => {
+          ${filtered.length === 0 ? `<tr><td colspan="8" style="text-align:center;color:#64748B;padding:28px;">暂无匹配用户</td></tr>` : filtered.map(u => {
             const av = u.avatarUrl ? `<img src="${u.avatarUrl}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;" />` : `<span style="width:30px;height:30px;border-radius:50%;background:#EAF0FD;color:#315ACB;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;">${u.displayName.slice(0, 1)}</span>`;
+            const nats = (u.nationalities || []).map(n => n.country).filter(Boolean).join(' / ') || '—';
+            const stats = `身份证 ${(u.idCards || []).length} · 护照 ${(u.passports || []).length} · 驾照 ${(u.driverLicenses || []).length} · 银行卡 ${(u.bankCards || []).length}`;
             return `<tr>
               <td><div style="display:flex;align-items:center;gap:8px;">${av}<strong>${u.displayName}</strong></div></td>
               <td class="mono">${u.username}</td>
-              <td>${H.genderText(u.gender)} · ${u.nationality || '—'} · ${u.ethnicity || '—'}</td>
+              <td>${H.genderText(u.gender)} · ${nats} · ${u.ethnicity || '—'}</td>
               <td><div class="mono">${u.mobile || '—'}</div><div class="mono" style="color:#64748B;">${u.email || '—'}</div></td>
-              <td class="mono">${H.maskSecret(u.idCardNo, 6, 4)}</td>
-              <td class="mono">${H.maskSecret(u.bankCardNo, 4, 4)}</td>
+              <td style="font-size:12px;color:#334155;">${stats}</td>
               <td>${(u.boundTenants || []).map(t => `<span class="ant-tag ant-tag-processing" style="margin:1px;">${t}</span>`).join('') || '未入职'}</td>
               <td>${window.STATUS_TAG(u.accountStatus)}</td>
               <td><div class="table-actions">
@@ -1245,7 +1295,7 @@ window.renderUsersPage = function () {
           }).join('')}
         </tbody>
       </table>
-      <div class="table-footer"><span>共 ${filtered.length} 个全局用户</span><span>包含国籍、民族、种族、证件及银行卡等自然人基础档案</span></div>
+      <div class="table-footer"><span>共 ${filtered.length} 个全局用户</span><span>支持多国籍、多证件、多银行卡及多张证件照片附件</span></div>
     </div>
   `;
 };
@@ -1261,17 +1311,35 @@ window.wireUsersHandlers = function () {
       { key: 'gender', label: '性别', type: 'selectObj', options: [{ value: 'MALE', label: '男' }, { value: 'FEMALE', label: '女' }, { value: 'UNDISCLOSED', label: '保密' }] },
       { key: 'mobile', label: '手机号', required: true },
       { key: 'email', label: '邮箱', required: true },
-      { key: 'nationality', label: '国籍', defaultValue: '中国' },
       { key: 'ethnicity', label: '民族', defaultValue: '汉族' },
       { key: 'race', label: '种族', defaultValue: '亚裔' },
-      { key: 'idCardNo', label: '身份证号', placeholder: '18 位居民身份证号' },
-      { key: 'passportNo', label: '护照号', placeholder: '选填' },
-      { key: 'driverLicenseNo', label: '驾照号 / 准驾车型', placeholder: '如 3101... (C1)' },
-      { key: 'bankName', label: '开户银行', placeholder: '如 招商银行上海张江支行' },
-      { key: 'bankCardNo', label: '银行卡号', placeholder: '工资/报销结算卡号' },
-      { key: 'accountStatus', label: '账号状态', type: 'select', options: ['正常', '已锁定', '已停用'] }
+      { key: 'accountStatus', label: '账号状态', type: 'select', options: ['正常', '已锁定', '已停用'] },
+      { key: 'nationalities', label: '国籍列表（支持多国籍）', type: 'list', withAttachments: false, itemFields: [
+        { key: 'country', label: '国家 / 地区', placeholder: '如 中国 / 新加坡' },
+        { key: 'primary', label: '性质', placeholder: '主国籍 / 第二国籍' }
+      ]},
+      { key: 'idCards', label: '身份证列表（每条可传多张正反面照片）', type: 'list', withAttachments: true, itemFields: [
+        { key: 'no', label: '证件号码', placeholder: '18 位身份证号' },
+        { key: 'issuer', label: '签发机关', placeholder: '如 上海市公安局浦东分局' },
+        { key: 'expireAt', label: '有效期至', placeholder: '2035-01-01' }
+      ]},
+      { key: 'passports', label: '护照列表（每条可传多张照片）', type: 'list', withAttachments: true, itemFields: [
+        { key: 'no', label: '护照号', placeholder: '如 E45891201' },
+        { key: 'country', label: '签发国', placeholder: '如 中国' },
+        { key: 'expireAt', label: '有效期至', placeholder: '2032-06-30' }
+      ]},
+      { key: 'driverLicenses', label: '驾照列表（每条可传多张照片）', type: 'list', withAttachments: true, itemFields: [
+        { key: 'no', label: '驾照号', placeholder: '驾驶证号' },
+        { key: 'carClass', label: '准驾车型', placeholder: 'C1 / C2' },
+        { key: 'expireAt', label: '有效期至', placeholder: '2031-05-01' }
+      ]},
+      { key: 'bankCards', label: '银行卡列表（每条可传多张卡面照片）', type: 'list', withAttachments: true, itemFields: [
+        { key: 'bankName', label: '开户行', placeholder: '如 招商银行上海张江支行' },
+        { key: 'cardNo', label: '银行卡号', placeholder: '6225...' },
+        { key: 'usage', label: '用途', placeholder: '工资卡 / 报销卡' }
+      ]}
     ],
-    initialValues: editing ? { ...editing } : { avatarUrl: '', gender: 'MALE', nationality: '中国', ethnicity: '汉族', race: '亚裔', accountStatus: '正常' },
+    initialValues: editing ? { ...editing } : { avatarUrl: '', gender: 'MALE', ethnicity: '汉族', race: '亚裔', accountStatus: '正常', nationalities: [{ country: '中国', primary: '主国籍' }], idCards: [], passports: [], driverLicenses: [], bankCards: [] },
     onSubmit: (v) => {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) { window.showToast('请输入有效邮箱', true); return false; }
       if (S.users.some(x => x.username.toLowerCase() === v.username.toLowerCase() && (!editing || x.id !== editing.id))) { window.showToast(`登录账号 ${v.username} 已存在`, true); return false; }
@@ -1297,15 +1365,19 @@ window.wireUsersHandlers = function () {
     const btn = e.target.closest('[data-u-act]'); if (!btn) return;
     const act = btn.getAttribute('data-u-act'), id = btn.getAttribute('data-id'), u = S.users.find(x => x.id === id);
     if (!u) return;
+    const fmtAtt = (arr) => (arr || []).length ? ` [照片/附件: ${arr.map(a => a.name).join(', ')}]` : '';
     if (act === 'edit') openUserModal(u);
     else if (act === 'detail') {
       const linked = S.staffs.filter(st => st.userId === u.id).map(st => `${st.tenantId}: ${st.realName} (${st.empNo})`).join('；') || '暂未入职';
-      window.openDetailDrawer(`用户完整信息 · ${u.username}`, [
+      window.openDetailDrawer(`用户完整档案 · ${u.username}`, [
         ['用户 ID', u.id], ['登录账号', u.username], ['显示名称', u.displayName],
         ['性别', H.genderText(u.gender)], ['手机号', u.mobile], ['邮箱', u.email],
-        ['国籍', u.nationality || '—'], ['民族', u.ethnicity || '—'], ['种族', u.race || '—'],
-        ['身份证号', u.idCardNo || '—'], ['护照号', u.passportNo || '—'], ['驾照信息', u.driverLicenseNo || '—'],
-        ['开户银行', u.bankName || '—'], ['银行卡号', u.bankCardNo || '—'],
+        ['国籍列表', (u.nationalities || []).map(n => `${n.country}(${n.primary || ''})`).join('、') || '—'],
+        ['民族 / 种族', `${u.ethnicity || '—'} / ${u.race || '—'}`],
+        ['身份证列表', (u.idCards || []).map(c => `${c.no}（${c.issuer || ''}，至 ${c.expireAt || ''}）${fmtAtt(c.attachments)}`).join('\n') || '—'],
+        ['护照列表', (u.passports || []).map(p => `${p.no}（${p.country || ''}，至 ${p.expireAt || ''}）${fmtAtt(p.attachments)}`).join('\n') || '—'],
+        ['驾照列表', (u.driverLicenses || []).map(d => `${d.no}（${d.carClass || ''}，至 ${d.expireAt || ''}）${fmtAtt(d.attachments)}`).join('\n') || '—'],
+        ['银行卡列表', (u.bankCards || []).map(b => `${b.bankName} · ${b.cardNo} [${b.usage || ''}]${fmtAtt(b.attachments)}`).join('\n') || '—'],
         ['账号状态', u.accountStatus], ['已加入租户', (u.boundTenants || []).join('、') || '无'],
         ['关联职员记录', linked], ['创建时间', u.createdAt], ['最近登录', u.lastLoginAt]
       ]);

@@ -400,6 +400,13 @@
       background: #FAFBFD; max-height: 120px; overflow-y: auto;
     }
     .checkbox-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
+    .modal-box.rich-form { width: 780px; }
+    .list-editor { border: 1px solid var(--egon-color-border); border-radius: 8px; background: #FAFBFD; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .list-item-card { background: #fff; border: 1px solid var(--egon-color-border); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .list-item-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .att-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .att-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 4px; background: #F1F5F9; border: 1px solid #CBD5E1; font-size: 12px; }
+    .att-chip img { width: 22px; height: 22px; border-radius: 3px; object-fit: cover; }
   </style>
 </head>
 <body>
@@ -576,7 +583,7 @@
         summaryText: '租户 3 · 角色 6 · 职员 4 · RBAC3 快照 v14 正常', tenantAdminAllowed: true,
         groups: [
           { key: 'directory', label: '目录', pages: [
-            { id: 'tenants', label: '租户', pattern: '/iam/tenants' },
+            { id: 'tenants', label: '租户', pattern: '/iam/tenants', superOnly: true },
             { id: 'regions', label: '监管区划', pattern: '/iam/regions' },
             { id: 'orgs', label: '组织', pattern: '/iam/organizations' },
             { id: 'depts', label: '部门', pattern: '/iam/departments' },
@@ -1623,11 +1630,60 @@
     let activeCrudCtx = null;
     let richAvatarVal = '';
     let richFileVals = {};
+    let richListVals = {};
+    let richMultiFiles = {};
+
+    function renderListEditorInner(fieldKey, fieldDef) {
+      const host = document.getElementById(`crud-list-host-${fieldKey}`);
+      if (!host) return;
+      const items = richListVals[fieldKey] || [];
+      host.innerHTML = (items.length === 0 ? `<div style="font-size:12px;color:#64748B;">暂无记录，点击下方「+ 添加一条」</div>` : items.map((item, idx) => `
+        <div class="list-item-card">
+          <div class="list-item-grid">
+            ${fieldDef.itemFields.map(sf => `
+              <div>
+                <div style="font-size:11px;color:#64748B;margin-bottom:3px;">${sf.label}</div>
+                <input class="ant-input" style="height:28px;font-size:12px;width:100%;" data-lkey="${fieldKey}" data-lidx="${idx}" data-skey="${sf.key}" placeholder="${sf.placeholder || ''}" value="${String(item[sf.key] || '').replace(/"/g, '&quot;')}" />
+              </div>
+            `).join('')}
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            ${fieldDef.withAttachments ? `
+              <div class="att-chips">
+                <input type="file" multiple id="latt-${fieldKey}-${idx}" data-latt-key="${fieldKey}" data-latt-idx="${idx}" style="display:none;" />
+                <button type="button" class="ant-btn ant-btn-sm" data-latt-btn="${fieldKey}:${idx}">📎 上传照片/附件</button>
+                ${(item.attachments || []).map((a, ai) => `
+                  <span class="att-chip">${a.isImg && a.dataUrl ? `<img src="${a.dataUrl}" />` : ''}<span>${a.name}</span><button type="button" style="border:0;background:transparent;cursor:pointer;color:#64748B;" data-latt-del="${fieldKey}:${idx}:${ai}">×</button></span>
+                `).join('')}
+              </div>
+            ` : '<span></span>'}
+            <button type="button" class="ant-btn ant-btn-link danger" style="font-size:12px;" data-ldel="${fieldKey}:${idx}">删除此条</button>
+          </div>
+        </div>
+      `).join('')) + `<div><button type="button" class="ant-btn ant-btn-sm" data-ladd="${fieldKey}">+ 添加一条</button></div>`;
+    }
+
+    function renderMultiFileInner(fieldKey) {
+      const host = document.getElementById(`crud-mfile-host-${fieldKey}`);
+      if (!host) return;
+      const files = richMultiFiles[fieldKey] || [];
+      host.innerHTML = `
+        <div class="att-chips">
+          <input type="file" multiple id="mfile-inp-${fieldKey}" data-mfile-key="${fieldKey}" style="display:none;" />
+          <button type="button" class="ant-btn ant-btn-sm" data-mfile-btn="${fieldKey}">📎 上传多个附件</button>
+          ${files.length === 0 ? `<span style="font-size:12px;color:#64748B;">暂无附件</span>` : files.map((f, fi) => `
+            <span class="att-chip"><span>${f.name}</span><button type="button" style="border:0;background:transparent;cursor:pointer;color:#64748B;" data-mfile-del="${fieldKey}:${fi}">×</button></span>
+          `).join('')}
+        </div>
+      `;
+    }
 
     function openCrudModal({ title, fields, initialValues, onSubmit, onFieldChange, rich = false }) {
       activeCrudCtx = { fields, onSubmit };
       richAvatarVal = initialValues?.avatarUrl || '';
       richFileVals = {};
+      richListVals = {};
+      richMultiFiles = {};
       const box = document.querySelector('#crud-modal .modal-box');
       if (box) box.className = rich ? 'modal-box rich-form' : 'modal-box';
       const foot = document.querySelector('#crud-modal .modal-foot');
@@ -1636,9 +1692,15 @@
       const bodyHtml = fields.map(f => {
         const val = initialValues?.[f.key] ?? f.defaultValue ?? '';
         let control = '';
-        let fullRow = f.type === 'textarea' || f.type === 'avatar' || f.type === 'checkboxes' || f.type === 'readonly' || f.type === 'file';
+        let fullRow = ['textarea', 'avatar', 'checkboxes', 'readonly', 'file', 'list', 'multiFile'].includes(f.type);
         if (f.type === 'readonly') {
           control = `<div class="ant-alert ant-alert-warning" style="font-size:13px;">${String(val).replace(/</g, '&lt;')}</div>`;
+        } else if (f.type === 'list') {
+          richListVals[f.key] = Array.isArray(val) ? val.map(x => ({ ...x, attachments: [...(x.attachments || [])] })) : [];
+          control = `<div class="list-editor" id="crud-list-host-${f.key}"></div>`;
+        } else if (f.type === 'multiFile') {
+          richMultiFiles[f.key] = Array.isArray(val) ? val.map(x => ({ ...x })) : [];
+          control = `<div class="list-editor" id="crud-mfile-host-${f.key}"></div>`;
         } else if (f.type === 'file') {
           richFileVals[f.key] = String(val || '');
           control = `
@@ -1716,6 +1778,78 @@
           if (lbl) lbl.textContent = richFileVals[k];
         });
       });
+      fields.forEach(f => {
+        if (f.type === 'list') renderListEditorInner(f.key, f);
+        if (f.type === 'multiFile') renderMultiFileInner(f.key);
+      });
+      const modalBody = document.getElementById('crud-modal-body');
+      modalBody.oninput = (e) => {
+        const inp = e.target.closest('[data-lkey]');
+        if (!inp) return;
+        const lk = inp.getAttribute('data-lkey'), li = Number(inp.getAttribute('data-lidx')), sk = inp.getAttribute('data-skey');
+        if (richListVals[lk]?.[li]) richListVals[lk][li][sk] = inp.value;
+      };
+      modalBody.onclick = (e) => {
+        const addKey = e.target.closest('[data-ladd]')?.getAttribute('data-ladd');
+        if (addKey) {
+          const fd = fields.find(x => x.key === addKey);
+          const blank = {}; fd.itemFields.forEach(sf => { blank[sf.key] = ''; });
+          if (fd.withAttachments) blank.attachments = [];
+          richListVals[addKey].push(blank);
+          renderListEditorInner(addKey, fd);
+          return;
+        }
+        const delVal = e.target.closest('[data-ldel]')?.getAttribute('data-ldel');
+        if (delVal) {
+          const [lk, li] = delVal.split(':');
+          richListVals[lk].splice(Number(li), 1);
+          renderListEditorInner(lk, fields.find(x => x.key === lk));
+          return;
+        }
+        const attBtn = e.target.closest('[data-latt-btn]')?.getAttribute('data-latt-btn');
+        if (attBtn) { const [lk, li] = attBtn.split(':'); document.getElementById(`latt-${lk}-${li}`)?.click(); return; }
+        const attDel = e.target.closest('[data-latt-del]')?.getAttribute('data-latt-del');
+        if (attDel) {
+          const [lk, li, ai] = attDel.split(':');
+          richListVals[lk][Number(li)].attachments.splice(Number(ai), 1);
+          renderListEditorInner(lk, fields.find(x => x.key === lk));
+          return;
+        }
+        const mfBtn = e.target.closest('[data-mfile-btn]')?.getAttribute('data-mfile-btn');
+        if (mfBtn) { document.getElementById(`mfile-inp-${mfBtn}`)?.click(); return; }
+        const mfDel = e.target.closest('[data-mfile-del]')?.getAttribute('data-mfile-del');
+        if (mfDel) {
+          const [mk, mi] = mfDel.split(':');
+          richMultiFiles[mk].splice(Number(mi), 1);
+          renderMultiFileInner(mk);
+        }
+      };
+      modalBody.onchange = (e) => {
+        const latt = e.target.closest('[data-latt-key]');
+        if (latt) {
+          const lk = latt.getAttribute('data-latt-key'), li = Number(latt.getAttribute('data-latt-idx'));
+          const fd = fields.find(x => x.key === lk);
+          const files = [...(latt.files || [])];
+          files.forEach(file => {
+            const isImg = file.type.startsWith('image/');
+            const entry = { name: file.name, isImg, dataUrl: '' };
+            richListVals[lk][li].attachments.push(entry);
+            if (isImg) {
+              const r = new FileReader();
+              r.onload = () => { entry.dataUrl = r.result; renderListEditorInner(lk, fd); };
+              r.readAsDataURL(file);
+            }
+          });
+          renderListEditorInner(lk, fd);
+          return;
+        }
+        const mf = e.target.closest('[data-mfile-key]');
+        if (mf) {
+          const mk = mf.getAttribute('data-mfile-key');
+          [...(mf.files || [])].forEach(file => richMultiFiles[mk].push({ name: `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`, isImg: file.type.startsWith('image/') }));
+          renderMultiFileInner(mk);
+        }
+      };
       document.getElementById('crud-modal').classList.add('open');
     }
     window.openRichModal = (opts) => openCrudModal({ ...opts, rich: true });
@@ -1727,6 +1861,78 @@
       if (foot) foot.style.display = 'none';
       document.getElementById('crud-modal-title').textContent = title;
       document.getElementById('crud-modal-body').innerHTML = bodyHtml;
+      fields.forEach(f => {
+        if (f.type === 'list') renderListEditorInner(f.key, f);
+        if (f.type === 'multiFile') renderMultiFileInner(f.key);
+      });
+      const modalBody = document.getElementById('crud-modal-body');
+      modalBody.oninput = (e) => {
+        const inp = e.target.closest('[data-lkey]');
+        if (!inp) return;
+        const lk = inp.getAttribute('data-lkey'), li = Number(inp.getAttribute('data-lidx')), sk = inp.getAttribute('data-skey');
+        if (richListVals[lk]?.[li]) richListVals[lk][li][sk] = inp.value;
+      };
+      modalBody.onclick = (e) => {
+        const addKey = e.target.closest('[data-ladd]')?.getAttribute('data-ladd');
+        if (addKey) {
+          const fd = fields.find(x => x.key === addKey);
+          const blank = {}; fd.itemFields.forEach(sf => { blank[sf.key] = ''; });
+          if (fd.withAttachments) blank.attachments = [];
+          richListVals[addKey].push(blank);
+          renderListEditorInner(addKey, fd);
+          return;
+        }
+        const delVal = e.target.closest('[data-ldel]')?.getAttribute('data-ldel');
+        if (delVal) {
+          const [lk, li] = delVal.split(':');
+          richListVals[lk].splice(Number(li), 1);
+          renderListEditorInner(lk, fields.find(x => x.key === lk));
+          return;
+        }
+        const attBtn = e.target.closest('[data-latt-btn]')?.getAttribute('data-latt-btn');
+        if (attBtn) { const [lk, li] = attBtn.split(':'); document.getElementById(`latt-${lk}-${li}`)?.click(); return; }
+        const attDel = e.target.closest('[data-latt-del]')?.getAttribute('data-latt-del');
+        if (attDel) {
+          const [lk, li, ai] = attDel.split(':');
+          richListVals[lk][Number(li)].attachments.splice(Number(ai), 1);
+          renderListEditorInner(lk, fields.find(x => x.key === lk));
+          return;
+        }
+        const mfBtn = e.target.closest('[data-mfile-btn]')?.getAttribute('data-mfile-btn');
+        if (mfBtn) { document.getElementById(`mfile-inp-${mfBtn}`)?.click(); return; }
+        const mfDel = e.target.closest('[data-mfile-del]')?.getAttribute('data-mfile-del');
+        if (mfDel) {
+          const [mk, mi] = mfDel.split(':');
+          richMultiFiles[mk].splice(Number(mi), 1);
+          renderMultiFileInner(mk);
+        }
+      };
+      modalBody.onchange = (e) => {
+        const latt = e.target.closest('[data-latt-key]');
+        if (latt) {
+          const lk = latt.getAttribute('data-latt-key'), li = Number(latt.getAttribute('data-latt-idx'));
+          const fd = fields.find(x => x.key === lk);
+          const files = [...(latt.files || [])];
+          files.forEach(file => {
+            const isImg = file.type.startsWith('image/');
+            const entry = { name: file.name, isImg, dataUrl: '' };
+            richListVals[lk][li].attachments.push(entry);
+            if (isImg) {
+              const r = new FileReader();
+              r.onload = () => { entry.dataUrl = r.result; renderListEditorInner(lk, fd); };
+              r.readAsDataURL(file);
+            }
+          });
+          renderListEditorInner(lk, fd);
+          return;
+        }
+        const mf = e.target.closest('[data-mfile-key]');
+        if (mf) {
+          const mk = mf.getAttribute('data-mfile-key');
+          [...(mf.files || [])].forEach(file => richMultiFiles[mk].push({ name: `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`, isImg: file.type.startsWith('image/') }));
+          renderMultiFileInner(mk);
+        }
+      };
       document.getElementById('crud-modal').classList.add('open');
       onReady?.();
     };
@@ -1745,6 +1951,8 @@
         if (f.type === 'readonly') continue;
         if (f.type === 'avatar') { result[f.key] = richAvatarVal; continue; }
         if (f.type === 'file') { result[f.key] = richFileVals[f.key] || ''; continue; }
+        if (f.type === 'list') { result[f.key] = richListVals[f.key] || []; continue; }
+        if (f.type === 'multiFile') { result[f.key] = richMultiFiles[f.key] || []; continue; }
         if (f.type === 'checkboxes') {
           result[f.key] = [...document.querySelectorAll(`input[name="crud-cb-${f.key}"]:checked`)].map(el => el.value);
           continue;
@@ -1760,7 +1968,7 @@
     function openDetailDrawer(title, entries) {
       document.getElementById('detail-title').textContent = title;
       document.getElementById('detail-body').innerHTML = entries.map(([k, v]) => `
-        <div class="ant-desc-row"><span class="ant-desc-label">${k}</span><span>${String(v ?? '—').replace(/</g, '&lt;')}</span></div>
+        <div class="ant-desc-row"><span class="ant-desc-label">${k}</span><span style="white-space:pre-line;">${String(v ?? '—').replace(/</g, '&lt;')}</span></div>
       `).join('');
       document.getElementById('detail-mask').classList.add('open');
       document.getElementById('detail-drawer').classList.add('open');
@@ -2165,8 +2373,10 @@
             ${state.siderCollapsed ? `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:8px;">${platform.groups.map(g => `<button class="rail-btn" title="${g.label}" onclick="toggleSider()">${g.label.slice(0, 1)}</button>`).join('')}</div>` : `
               <div class="sider-menu">
                 ${platform.groups.map(g => {
+                  const visPages = g.pages.filter(pg => !pg.superOnly || state.role === 'super');
+                  if (visPages.length === 0) return '';
                   const isOpen = openSet.has(g.key);
-                  return `<div><div class="sider-group-header" onclick="toggleGroup('${platform.key}','${g.key}')"><span>${g.label}</span><span class="sider-group-arrow ${isOpen ? 'open' : ''}">▶</span></div>${isOpen ? `<div class="sider-group-items">${g.pages.map(pg => `<button class="sider-item" onclick="openUrl('/xingyuan/${platform.key}${pg.pattern}')">${pg.label}</button>`).join('')}</div>` : ''}</div>`;
+                  return `<div><div class="sider-group-header" onclick="toggleGroup('${platform.key}','${g.key}')"><span>${g.label}</span><span class="sider-group-arrow ${isOpen ? 'open' : ''}">▶</span></div>${isOpen ? `<div class="sider-group-items">${visPages.map(pg => `<button class="sider-item" onclick="openUrl('/xingyuan/${platform.key}${pg.pattern}')">${pg.label}</button>`).join('')}</div>` : ''}</div>`;
                 }).join('')}
               </div>
             `}
@@ -2255,7 +2465,7 @@
         `;
       } else if (isAppWorkbench) {
         const platform = platforms.find(p => p.key === activeTab.appId);
-        const allPages = platform.groups.flatMap(g => g.pages);
+        const allPages = platform.groups.flatMap(g => g.pages).filter(pg => !pg.superOnly || state.role === 'super');
         stageContent.innerHTML = `
           ${expiredHtml}
           <div class="ant-card">
