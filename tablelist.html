@@ -1,0 +1,2434 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全局统一列表规范 (TableList) · 星垣工作台</title>
+<style>
+  :root {
+    --primary: #315ACB;
+    --primary-hover: #2447B8;
+    --primary-soft: #EAF0FD;
+    --primary-border: #B9CDF8;
+    --ink: #18253C;
+    --ink-2: #334155;
+    --sub: #64748B;
+    --muted: #94A3B8;
+    --bg: #F3F6FB;
+    --surface: #FFFFFF;
+    --surface-subtle: #F8FAFD;
+    --th-bg: #F5F7FB;
+    --th-hover: #EBEEF6;
+    --row-hover: #F5F8FF;
+    --row-selected: #EEF4FF;
+    --border: #E3E8F1;
+    --border-strong: #CBD5E1;
+    --line-soft: #EEF2F7;
+    --success: #16A34A;
+    --success-bg: #DCFCE7;
+    --warning: #D97706;
+    --warning-bg: #FEF3C7;
+    --danger: #DC2626;
+    --danger-bg: #FEE2E2;
+    --purple: #6D28D9;
+    --purple-bg: #EDE9FE;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --control-h: 30px;
+    --row-h: 40px;
+    --th-h: 38px;
+    --font: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden; /* 一屏锁定：外层绝不滚动 */
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 12px; }
+
+  /* ==================== 1. 星垣工作台外壳 ==================== */
+  .portal-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .portal-brandbar {
+    flex: 0 0 46px;
+    height: 46px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    gap: 12px;
+    z-index: 30;
+  }
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .icon-btn-ghost {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn-ghost:hover { background: var(--bg); color: var(--primary); }
+  .brand-logo {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #315ACB 0%, #5B86E5 100%);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* 仅保留数据量模拟开关，方便测试空数据/少数据撑满效果 */
+  .data-sim-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--sub);
+  }
+  .sim-group {
+    display: inline-flex;
+    background: #EAEEF7;
+    padding: 2px;
+    border-radius: 5px;
+    gap: 1px;
+  }
+  .sim-btn {
+    height: 22px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .sim-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(24, 37, 60, 0.08);
+  }
+
+  .brand-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .user-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #CBD5E1;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* 页签栏 */
+  .portal-tabbar {
+    flex: 0 0 36px;
+    height: 36px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 8px;
+    z-index: 25;
+  }
+  .tabbar-nav-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+    border-right: 1px solid var(--border);
+  }
+  .wb-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .wb-tab {
+    height: 26px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--sub);
+    font-size: 12.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .wb-tab:hover { color: var(--ink); border-color: var(--border-strong); }
+  .wb-tab.active {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* ==================== 2. 全局统一 TableList 页面布局 ==================== */
+  /*
+   * 固定从上到下结构（外层一屏锁定，绝不滚动）：
+   * 1. 顶部搜索与按钮区：
+   *    - 第一行：页面定制的固定搜索输入框 + 查询 / 重置 / (超量时) 展开·收起
+   *    - 第二行：页面定制的操作按钮（新增、刷新、提交等）
+   * 2. 上方分页条：紧贴按钮行下方、列表表头上方（左：共 N 条；右：共 M 页 第 [1] 页 |< < > >| 20条/页）
+   * 3. 列表区域（flex: 1 1 0%）：直通屏幕底部，空数据/少量数据 100% 撑满，内部独立横向/纵向滚动
+   */
+  .se-tablelist-page {
+    flex: 1 1 0%;
+    min-height: 0;
+    min-width: 0;
+    margin: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ---------- 第一部分：顶部两行（搜索行 + 按钮行） ---------- */
+  .se-tl-header {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+  }
+
+  /* 第一行：固定查询条件 + 查询/重置 + 超量展开折叠 */
+  .se-tl-search-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .se-tl-fields-grid {
+    flex: 1 1 0%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(170px, 1fr));
+    gap: 8px 10px;
+  }
+  @media (max-width: 1200px) {
+    .se-tl-fields-grid { grid-template-columns: repeat(3, minmax(160px, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .se-tl-fields-grid { grid-template-columns: repeat(2, minmax(150px, 1fr)); }
+  }
+
+  .se-field-item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: var(--control-h);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color .14s, box-shadow .14s;
+  }
+  .se-field-item:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(49, 90, 203, 0.12);
+  }
+  .se-field-label {
+    flex: 0 0 auto;
+    padding: 0 8px 0 10px;
+    font-size: 12px;
+    color: var(--sub);
+    background: var(--surface-subtle);
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    border-right: 1px solid var(--line-soft);
+    white-space: nowrap;
+    user-select: none;
+  }
+  .se-field-control {
+    flex: 1 1 0%;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: none;
+    background: transparent;
+    padding: 0 8px;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .se-field-control::placeholder { color: var(--muted); }
+
+  .se-tl-search-actions {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--control-h);
+  }
+
+  .se-btn {
+    height: var(--control-h);
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: all .14s;
+  }
+  .se-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .se-btn:disabled {
+    cursor: not-allowed;
+    color: var(--muted);
+    background: var(--surface-subtle);
+    border-color: var(--border);
+  }
+  .se-btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .se-btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+    color: #fff;
+  }
+  .se-btn-primary:disabled {
+    background: #9BB1EC;
+    border-color: #9BB1EC;
+    color: #fff;
+  }
+  .se-btn-danger-soft {
+    color: var(--danger);
+    border-color: #FECACA;
+    background: #FFF5F5;
+  }
+  .se-btn-danger-soft:hover:not(:disabled) {
+    background: var(--danger-bg);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .se-btn-link {
+    height: 24px;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    font-size: 12.5px;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .se-btn-link:hover { background: var(--primary-soft); }
+
+  .se-collapse-toggle {
+    height: var(--control-h);
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--primary);
+    font-size: 12.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .se-collapse-toggle:hover { background: var(--primary-soft); }
+  .filter-count-dot {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 第二行：页面定制业务按钮行 */
+  .se-tl-action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+  }
+  .se-tl-actions-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .active-col-filters {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  .col-filter-chip {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--radius-sm);
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    color: var(--primary);
+    font-size: 11.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 260px;
+  }
+  .col-filter-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .col-filter-chip button {
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    padding: 0;
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  /* ---------- 第二部分：上方分页条（固定在按钮行下方、列表上方） ---------- */
+  .se-tl-pagination-top {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 4px 14px;
+    background: #FAFBFD;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+  .pag-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pag-summary strong { color: var(--ink); font-weight: 600; }
+  .pag-selected-badge {
+    padding: 1px 8px;
+    border-radius: 4px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 500;
+    font-size: 12px;
+  }
+  .pag-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .pag-btn {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pag-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .pag-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    font-weight: 600;
+  }
+  .pag-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: var(--surface-subtle);
+  }
+  .pag-ellipsis {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--sub);
+    font-size: 12px;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pag-ellipsis:hover {
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+  .pag-jump-input {
+    width: 42px;
+    height: 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    text-align: center;
+    font-size: 12px;
+    outline: none;
+    background: var(--surface);
+  }
+  .pag-jump-input:focus { border-color: var(--primary); }
+  .pag-size-select {
+    height: 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    padding: 0 6px;
+    font-size: 12px;
+    outline: none;
+  }
+
+  /* ---------- 第三部分：列表区域 (flex: 1 1 0%，少量/空数据 100% 撑到底部) ---------- */
+  .se-tl-table-region {
+    flex: 1 1 0%;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .se-tl-scroll-viewport {
+    flex: 1 1 0%;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+  }
+  .se-tl-scroll-viewport::-webkit-scrollbar { width: 8px; height: 8px; }
+  .se-tl-scroll-viewport::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 999px;
+  }
+  .se-tl-scroll-viewport::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+  table.se-grid-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 100%;
+    width: max-content;
+    table-layout: fixed;
+  }
+
+  table.se-grid-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: var(--th-h);
+    padding: 0 10px;
+    background: var(--th-bg);
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--line-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    text-align: left;
+    white-space: nowrap;
+    user-select: none;
+  }
+  table.se-grid-table thead th:last-child { border-right: 0; }
+  table.se-grid-table thead th.sortable:hover { background: var(--th-hover); }
+
+  table.se-grid-table th.sticky-left-1,
+  table.se-grid-table td.sticky-left-1 {
+    position: sticky;
+    left: 0;
+    z-index: 6;
+    background: var(--surface);
+  }
+  table.se-grid-table th.sticky-left-2,
+  table.se-grid-table td.sticky-left-2 {
+    position: sticky;
+    left: 40px;
+    z-index: 6;
+    background: var(--surface);
+  }
+  table.se-grid-table thead th.sticky-left-1,
+  table.se-grid-table thead th.sticky-left-2 {
+    z-index: 14;
+    background: var(--th-bg);
+  }
+  .se-tl-scroll-viewport.scrolled-x table.se-grid-table th.sticky-left-2,
+  .se-tl-scroll-viewport.scrolled-x table.se-grid-table td.sticky-left-2 {
+    box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.12);
+  }
+
+  table.se-grid-table th.sticky-right,
+  table.se-grid-table td.sticky-right {
+    position: sticky;
+    right: 0;
+    z-index: 6;
+    background: var(--surface);
+    border-left: 1px solid var(--line-soft);
+  }
+  table.se-grid-table thead th.sticky-right {
+    z-index: 14;
+    background: var(--th-bg);
+  }
+  .se-tl-scroll-viewport.more-x table.se-grid-table th.sticky-right,
+  .se-tl-scroll-viewport.more-x table.se-grid-table td.sticky-right {
+    box-shadow: -4px 0 8px -4px rgba(15, 23, 42, 0.12);
+  }
+
+  .th-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+  }
+  .th-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 auto;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+  .th-title-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sort-arrows {
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 0.7;
+    font-size: 9px;
+    color: #B0BDD0;
+    flex-shrink: 0;
+  }
+  .sort-arrows .up.on,
+  .sort-arrows .down.on { color: var(--primary); }
+
+  .th-filter-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    border: 0;
+    background: transparent;
+    color: #94A3B8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .th-filter-btn:hover {
+    background: rgba(49, 90, 203, 0.1);
+    color: var(--primary);
+  }
+  .th-filter-btn.filtered {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+  .col-resizer {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    width: 5px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 20;
+  }
+  .col-resizer:hover,
+  .col-resizer.resizing { background: var(--primary); }
+
+  table.se-grid-table tbody td {
+    height: var(--row-h);
+    padding: 0 10px;
+    border-bottom: 1px solid var(--line-soft);
+    border-right: 1px solid #F3F6FA;
+    font-size: 13px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+  table.se-grid-table tbody td:last-child { border-right: 0; }
+  table.se-grid-table tbody tr:hover td { background: var(--row-hover); }
+  table.se-grid-table tbody tr.selected td { background: var(--row-selected); }
+  table.se-grid-table tbody td.align-right,
+  table.se-grid-table thead th.align-right .th-title-wrap {
+    text-align: right;
+    justify-content: flex-end;
+  }
+  table.se-grid-table tbody td.align-center,
+  table.se-grid-table thead th.align-center { text-align: center; }
+
+  .cell-link {
+    color: var(--primary);
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .cell-link:hover { text-decoration: underline; }
+
+  .se-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .se-tag.success { background: var(--success-bg); color: var(--success); }
+  .se-tag.warning { background: var(--warning-bg); color: var(--warning); }
+  .se-tag.danger { background: var(--danger-bg); color: var(--danger); }
+  .se-tag.info { background: var(--primary-soft); color: var(--primary); }
+  .se-tag.purple { background: var(--purple-bg); color: var(--purple); }
+  .se-tag.neutral { background: #F1F5F9; color: #475569; }
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .se-table-empty-fill {
+    flex: 1 1 0%;
+    min-height: 220px;
+    width: 100%;
+    position: sticky;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--sub);
+    padding: 32px 16px;
+  }
+  .empty-illust {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .se-table-spacer-fill {
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
+  }
+
+  /* ==================== 3. 列头筛选规则弹层 ==================== */
+  .se-popover-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 980;
+    background: transparent;
+  }
+  .se-col-popover {
+    position: fixed;
+    z-index: 990;
+    width: 292px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pop-header {
+    padding: 9px 12px;
+    background: var(--surface-subtle);
+    border-bottom: 1px solid var(--line-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pop-col-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pop-type-badge {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #E8EEF9;
+    color: var(--primary);
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .pop-sort-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .pop-sort-btn {
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .pop-sort-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .pop-sort-btn.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .pop-body {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 310px;
+    overflow-y: auto;
+  }
+  .pop-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--sub);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pop-select, .pop-input {
+    width: 100%;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0 8px;
+    font-size: 12.5px;
+    outline: none;
+    background: var(--surface);
+  }
+  .pop-select:focus, .pop-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(49, 90, 203, 0.12);
+  }
+  .pop-range-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 6px;
+  }
+  .pop-logic-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0;
+  }
+  .logic-pill {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    font-size: 11.5px;
+    color: var(--sub);
+  }
+  .logic-pill.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  .enum-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 168px;
+    overflow-y: auto;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-sm);
+    padding: 4px;
+  }
+  .enum-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  .enum-option:hover { background: var(--bg); }
+  .enum-option-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .enum-count {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .date-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .preset-chip {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+  .preset-chip:hover { border-color: var(--primary); color: var(--primary); }
+
+  .pop-footer {
+    padding: 8px 12px;
+    border-top: 1px solid var(--line-soft);
+    background: var(--surface-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .toast-box {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1020;
+    background: #18253C;
+    color: #fff;
+    padding: 7px 16px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="portal-shell">
+  <!-- 1. 星垣工作台顶栏 -->
+  <header class="portal-brandbar">
+    <div class="brand-left">
+      <button class="icon-btn-ghost" type="button" title="应用中心">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+      </button>
+      <span class="brand-logo">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/>
+        </svg>
+      </span>
+      <span class="brand-title">星垣工作台</span>
+    </div>
+
+    <div class="data-sim-bar" aria-label="数据量测试">
+      <span>测试数据量：</span>
+      <div class="sim-group" id="ctrlDatasetSize">
+        <button type="button" class="sim-btn active" data-val="full">正常数据 (296条 / 15页)</button>
+        <button type="button" class="sim-btn" data-val="few">少量数据 (2条)</button>
+        <button type="button" class="sim-btn" data-val="empty">空数据 (0条)</button>
+      </div>
+    </div>
+
+    <div class="brand-user">
+      <span class="user-avatar">超</span>
+      <span>星垣超管</span>
+    </div>
+  </header>
+
+  <!-- 2. 页面切换页签栏 -->
+  <nav class="portal-tabbar" aria-label="示例页面切换">
+    <div class="tabbar-nav-icons">
+      <button class="icon-btn-ghost" type="button" title="侧栏" style="width:24px;height:24px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+      </button>
+      <button class="icon-btn-ghost" type="button" title="首页" style="width:24px;height:24px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+      </button>
+    </div>
+    <div class="wb-tabs" id="sceneTabs">
+      <button type="button" class="wb-tab active" data-scene="yuhengApi">玉衡 · API 调用日志 (多条件折叠 + 宽表滚动)</button>
+      <button type="button" class="wb-tab" data-scene="yaoguangKb">瑶光 · 知识库工作区</button>
+      <button type="button" class="wb-tab" data-scene="tianquanNotice">天权 · 企业公告管理</button>
+    </div>
+  </nav>
+
+  <!-- 3. 全局统一 TableList 容器 -->
+  <main class="se-tablelist-page">
+    <!-- 顶部两行：第一行固定搜索（超量可展开/折叠）；第二行页面定制按钮 -->
+    <section class="se-tl-header" aria-label="搜索与操作按钮区">
+      <div class="se-tl-search-row">
+        <div class="se-tl-fields-grid" id="searchFieldsGrid"></div>
+        <div class="se-tl-search-actions">
+          <button type="button" class="se-btn se-btn-primary" id="btnRunSearch">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+            <span>查询</span>
+          </button>
+          <button type="button" class="se-btn" id="btnResetSearch">重置</button>
+          <button type="button" class="se-collapse-toggle" id="btnToggleExpand" hidden>
+            <span id="expandBtnText">展开</span>
+            <span class="filter-count-dot" id="hiddenActiveCount" hidden>0</span>
+            <svg id="expandChevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="se-tl-action-row">
+        <div class="se-tl-actions-left" id="businessActionButtons"></div>
+        <div class="active-col-filters" id="activeColFilterChips"></div>
+      </div>
+    </section>
+
+    <!-- 上方分页条（固定位于按钮行下方、列表上方） -->
+    <div id="topPaginationBar"></div>
+
+    <!-- 下方列表区（100% 撑满剩余高度，内部独立横向/纵向滚动） -->
+    <section class="se-tl-table-region" aria-label="数据列表区">
+      <div class="se-tl-scroll-viewport" id="tableScrollViewport">
+        <table class="se-grid-table" id="dataGridTable">
+          <thead id="gridThead"></thead>
+          <tbody id="gridTbody"></tbody>
+        </table>
+        <div class="se-table-empty-fill" id="emptyStateFill" hidden></div>
+        <div class="se-table-spacer-fill" id="sparseSpacerFill"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 列头前端筛选弹层 -->
+<div class="se-popover-backdrop" id="popoverBackdrop" hidden></div>
+<div class="se-col-popover" id="columnPopover" hidden></div>
+<div class="toast-box" id="toastBox" hidden></div>
+
+<script>
+(() => {
+  /* ==================== 1. 字段类型对应的前端筛选规则 ==================== */
+  const FILTER_OPERATORS = {
+    text: [
+      { value: 'contains', label: '包含' },
+      { value: 'not_contains', label: '不包含' },
+      { value: 'eq', label: '等于 (=)' },
+      { value: 'neq', label: '不等于 (≠)' },
+      { value: 'starts_with', label: '开头是' },
+      { value: 'ends_with', label: '结尾是' },
+      { value: 'is_empty', label: '为空', unary: true },
+      { value: 'is_not_empty', label: '不为空', unary: true },
+    ],
+    number: [
+      { value: 'eq', label: '等于 (=)' },
+      { value: 'neq', label: '不等于 (≠)' },
+      { value: 'gt', label: '大于 (>)' },
+      { value: 'gte', label: '大于等于 (≥)' },
+      { value: 'lt', label: '小于 (<)' },
+      { value: 'lte', label: '小于等于 (≤)' },
+      { value: 'between', label: '介于区间', range: true },
+      { value: 'is_empty', label: '为空', unary: true },
+      { value: 'is_not_empty', label: '不为空', unary: true },
+    ],
+    enum: [
+      { value: 'in', label: '属于所选 (IN)' },
+      { value: 'not_in', label: '排除所选 (NOT IN)' },
+      { value: 'is_empty', label: '为空', unary: true },
+      { value: 'is_not_empty', label: '不为空', unary: true },
+    ],
+    datetime: [
+      { value: 'between', label: '介于区间', range: true },
+      { value: 'gte', label: '晚于或等于 (≥)' },
+      { value: 'lte', label: '早于或等于 (≤)' },
+      { value: 'date_eq', label: '等于当天 (=)' },
+      { value: 'is_empty', label: '为空', unary: true },
+      { value: 'is_not_empty', label: '不为空', unary: true },
+    ],
+  };
+
+  const TYPE_LABELS = {
+    text: '文本筛选',
+    number: '数值筛选',
+    enum: '枚举筛选',
+    datetime: '时间筛选',
+  };
+
+  /* ==================== 2. 页面配置与模拟数据 ==================== */
+  function buildApiLogs(count) {
+    const apis = [
+      ['batchAudit', '销售出库单批量审核', '/v2/im/im_saloutbill/batchAudit', 'im_saloutbill', 'SCMC', 'yuheng'],
+      ['batchSubmit', '销售出库单批量提交', '/v2/im/im_saloutbill/batchSubmit', 'im_saloutbill', 'SCMC', 'yuheng'],
+      ['vectorSearch', '瑶光混合向量检索调用', '/api/v1/yaoguang/rag/retrieve', 'yg_knowledge_chunk', 'AI', 'yaoguang'],
+      ['embedBatch', 'BGE-M3 批量向量化推理', '/internal/v1/embeddings', 'llm_embedding_route', 'AI', 'yuheng'],
+      ['syncPermTree', 'RBAC3 权限快照增量下发', '/api/v1/tianquan/permissions/snapshot', 'tq_role_grant', 'IAM', 'tianquan'],
+      ['publishConfig', '天枢动态配置灰度发布', '/api/v1/tianshu/releases/publish', 'ts_config_release', 'CFG', 'tianshu'],
+      ['dispatchFlow', '天机工作流节点调度', '/api/v1/tianji/process/dispatch', 'tj_proc_instance', 'BPM', 'tianji'],
+    ];
+    const callers = ['窦翔', '林知夏', '陈砚秋', '赵景行', 'system-worker', '苏明远'];
+    const apps = ['dianplus-erp', 'portal-workbench', 'wms-gateway', 'ai-copilot', 'open-webhook'];
+    const statuses = ['SUCCESS', 'SUCCESS', 'SUCCESS', 'SUCCESS', 'SLOW', 'FAILED'];
+    const rows = [];
+    for (let i = 0; i < count; i++) {
+      const item = apis[i % apis.length];
+      const st = statuses[(i * 7 + 3) % statuses.length];
+      const latency = st === 'SLOW' ? 1180 + (i * 137) % 1900 : st === 'FAILED' ? 45 + (i * 29) % 410 : 14 + (i * 53) % 420;
+      const httpCode = st === 'FAILED' ? (i % 2 === 0 ? 502 : 429) : 200;
+      const errCode = st === 'FAILED' ? (httpCode === 502 ? 'UPSTREAM_TIMEOUT' : 'RATE_LIMITED') : '0';
+      const day = String(13 - Math.floor(i / 12)).padStart(2, '0');
+      const hour = String(18 - (i % 9)).padStart(2, '0');
+      const min = String(55 - ((i * 3) % 50)).padStart(2, '0');
+      const sec = String(59 - ((i * 7) % 55)).padStart(2, '0');
+      rows.push({
+        id: `LOG-${10000 + i}`,
+        apiCode: item[0],
+        apiName: item[1],
+        url: item[2],
+        callTime: `2026-12-${day} ${hour}:${min}:${sec}`,
+        status: st,
+        latencyMs: latency,
+        caller: callers[i % callers.length],
+        clientApp: apps[i % apps.length],
+        bizObject: item[3],
+        reqSummary: i % 5 === 0 ? '' : `{"tenant":"control","size":${(i % 8 + 1) * 10}}`,
+        resSummary: st === 'FAILED' ? `{"code":"${errCode}"}` : `{"ok":true}`,
+        domain: item[4],
+        service: item[5],
+        traceId: `${(0x4d523204 + i * 977).toString(16)}c6e1ed${10 + (i % 89)}`,
+        httpStatus: httpCode,
+        errorCode: errCode,
+      });
+    }
+    return rows;
+  }
+
+  function buildKnowledgeBases(count) {
+    const seeds = [
+      ['星垣平台架构与运维手册', 'TENANT_PUBLIC', 'MANAGER', 'bge-m3 (1024维)', 8, 42, 618, 'ACTIVE', '林知夏'],
+      ['财务共享中心报销制度库', 'RESTRICTED', 'EDITOR', 'bge-m3 (1024维)', 5, 29, 410, 'ACTIVE', '陈砚秋'],
+      ['供应链出库异常处理 SOP', 'RESTRICTED', 'VIEWER', 'bge-m3 (1024维)', 6, 19, 275, 'ACTIVE', '窦翔'],
+      ['研发安全红线与密钥规范', 'PRIVATE', 'MANAGER', 'bge-m3 (1024维)', 3, 11, 164, 'ACTIVE', '星垣超管'],
+      ['历史旧版接口归档库 (2025)', 'TENANT_PUBLIC', 'VIEWER', 'bge-m3 (1024维)', 2, 7, 88, 'ARCHIVED', '赵景行'],
+      ['客户交付私有化部署 FAQ', 'RESTRICTED', 'EDITOR', 'bge-m3 (1024维)', 4, 34, 520, 'DRAFT', '苏明远'],
+    ];
+    const rows = [];
+    for (let i = 0; i < count; i++) {
+      const s = seeds[i % seeds.length];
+      const suffix = i >= seeds.length ? ` #${Math.floor(i / seeds.length) + 1}` : '';
+      const day = String(13 - (i % 10)).padStart(2, '0');
+      rows.push({
+        id: `KB-${200 + i}`,
+        name: `${s[0]}${suffix}`,
+        visibility: s[1],
+        myRole: s[2],
+        embeddingModel: s[3],
+        folderCount: s[4] + (i % 3),
+        docCount: s[5] + (i * 2) % 15,
+        chunkCount: s[6] + (i * 17) % 140,
+        status: s[7],
+        owner: s[8],
+        updatedAt: `2026-12-${day} ${String(10 + (i % 10)).padStart(2, '0')}:20:00`,
+      });
+    }
+    return rows;
+  }
+
+  function buildNotices(count) {
+    const seeds = [
+      ['关于 2026 年末核心生产集群封网变更的通知', 'SYSTEM', 'URGENT', 'PUBLISHED', 1284, '星垣超管'],
+      ['星垣 RBAC3 数据权限与字段级授权上线说明', 'NOTICE', 'IMPORTANT', 'PUBLISHED', 856, '林知夏'],
+      ['企业知识库 BGE-M3 向量检索接入指引', 'POLICY', 'NORMAL', 'PUBLISHED', 642, '陈砚秋'],
+      ['2027 Q1 研发效能度量与安全合规自查安排', 'ACTIVITY', 'IMPORTANT', 'DRAFT', 0, '苏明远'],
+      ['旧版网关鉴权令牌下线归档公告', 'SYSTEM', 'NORMAL', 'ARCHIVED', 519, '赵景行'],
+    ];
+    const rows = [];
+    for (let i = 0; i < count; i++) {
+      const s = seeds[i % seeds.length];
+      const suffix = i >= seeds.length ? ` (${i + 1})` : '';
+      const day = String(13 - (i % 12)).padStart(2, '0');
+      rows.push({
+        id: `ANN-${500 + i}`,
+        title: `${s[0]}${suffix}`,
+        category: s[1],
+        priority: s[2],
+        status: s[3],
+        readCount: s[4] === 0 ? 0 : s[4] + (i * 19) % 300,
+        publisher: s[5],
+        publishTime: s[3] === 'DRAFT' ? '' : `2026-12-${day} 09:30:00`,
+      });
+    }
+    return rows;
+  }
+
+  const SCENES = {
+    yuhengApi: {
+      title: '玉衡 · API 调用日志',
+      defaultVisibleSearchCount: 4,
+      searchFields: [
+        { key: 'keyword', label: 'API编码/名称', type: 'text', placeholder: '输入编码或名称' },
+        { key: 'status', label: '调用状态', type: 'select', options: [
+          { value: '', label: '全部' },
+          { value: 'SUCCESS', label: '成功' },
+          { value: 'SLOW', label: '慢请求' },
+          { value: 'FAILED', label: '失败' },
+        ]},
+        { key: 'service', label: '所属服务', type: 'select', options: [
+          { value: '', label: '全部' },
+          { value: 'yuheng', label: 'yuheng' },
+          { value: 'yaoguang', label: 'yaoguang' },
+          { value: 'tianquan', label: 'tianquan' },
+          { value: 'tianshu', label: 'tianshu' },
+          { value: 'tianji', label: 'tianji' },
+        ]},
+        { key: 'minLatency', label: '最低耗时(ms)', type: 'number', placeholder: '如 500' },
+        { key: 'caller', label: '调用者', type: 'text', placeholder: '输入调用者姓名' },
+        { key: 'clientApp', label: '第三方应用', type: 'text', placeholder: '如 dianplus-erp' },
+        { key: 'traceId', label: 'TraceId', type: 'text', placeholder: '输入 TraceId' },
+        { key: 'httpStatus', label: 'HTTP状态码', type: 'select', options: [
+          { value: '', label: '全部' },
+          { value: '200', label: '200' },
+          { value: '429', label: '429' },
+          { value: '502', label: '502' },
+        ]},
+        { key: 'dateFrom', label: '起始日期', type: 'date' },
+      ],
+      actions: [
+        { key: 'refresh', label: '刷新', primary: true },
+        { key: 'export', label: '导出' },
+      ],
+      columns: [
+        { key: 'apiCode', title: 'API编码', type: 'text', width: 135, renderLink: true },
+        { key: 'apiName', title: 'API名称', type: 'text', width: 175 },
+        { key: 'url', title: 'URL', type: 'text', width: 235, mono: true },
+        { key: 'callTime', title: '调用时间', type: 'datetime', width: 168, mono: true },
+        { key: 'status', title: '调用状态', type: 'enum', width: 112, enumMap: {
+          SUCCESS: { label: '成功', tone: 'success' },
+          SLOW: { label: '慢请求', tone: 'warning' },
+          FAILED: { label: '失败', tone: 'danger' },
+        }},
+        { key: 'latencyMs', title: 'API耗时(ms)', type: 'number', width: 138, align: 'right', mono: true, formatNumber: true },
+        { key: 'caller', title: '调用者', type: 'text', width: 108 },
+        { key: 'clientApp', title: '第三方应用', type: 'enum', width: 145, enumMap: {
+          'dianplus-erp': { label: 'dianplus-erp', tone: 'neutral' },
+          'portal-workbench': { label: 'portal-workbench', tone: 'info' },
+          'wms-gateway': { label: 'wms-gateway', tone: 'neutral' },
+          'ai-copilot': { label: 'ai-copilot', tone: 'purple' },
+          'open-webhook': { label: 'open-webhook', tone: 'neutral' },
+        }},
+        { key: 'bizObject', title: '业务对象', type: 'text', width: 155, mono: true },
+        { key: 'reqSummary', title: '入参摘要', type: 'text', width: 210, mono: true },
+        { key: 'resSummary', title: '出参摘要', type: 'text', width: 185, mono: true },
+        { key: 'domain', title: '云/域', type: 'enum', width: 96, enumMap: {
+          SCMC: { label: 'SCMC', tone: 'info' },
+          AI: { label: 'AI', tone: 'purple' },
+          IAM: { label: 'IAM', tone: 'success' },
+          CFG: { label: 'CFG', tone: 'neutral' },
+          BPM: { label: 'BPM', tone: 'warning' },
+        }},
+        { key: 'service', title: '应用', type: 'enum', width: 108, enumMap: {
+          yuheng: { label: 'yuheng', tone: 'neutral' },
+          yaoguang: { label: 'yaoguang', tone: 'neutral' },
+          tianquan: { label: 'tianquan', tone: 'neutral' },
+          tianshu: { label: 'tianshu', tone: 'neutral' },
+          tianji: { label: 'tianji', tone: 'neutral' },
+        }},
+        { key: 'traceId', title: 'TraceId', type: 'text', width: 165, mono: true },
+        { key: 'httpStatus', title: 'Http状态码', type: 'number', width: 118, align: 'right', mono: true },
+        { key: 'errorCode', title: '错误码', type: 'text', width: 145, mono: true },
+      ],
+      rowActions: ['详情'],
+      fullData: buildApiLogs(296),
+    },
+
+    yaoguangKb: {
+      title: '瑶光 · 知识库工作区',
+      defaultVisibleSearchCount: 4,
+      searchFields: [
+        { key: 'keyword', label: '知识库名称', type: 'text', placeholder: '输入知识库名称' },
+        { key: 'visibility', label: '数据可见策略', type: 'select', options: [
+          { value: '', label: '全部' },
+          { value: 'TENANT_PUBLIC', label: '租户内公开' },
+          { value: 'RESTRICTED', label: '按组织/成员范围' },
+          { value: 'PRIVATE', label: '仅管理员私有' },
+        ]},
+        { key: 'status', label: '状态', type: 'select', options: [
+          { value: '', label: '全部' },
+          { value: 'ACTIVE', label: '已启用' },
+          { value: 'DRAFT', label: '草稿' },
+          { value: 'ARCHIVED', label: '已归档' },
+        ]},
+      ],
+      actions: [
+        { key: 'create', label: '新建知识库', primary: true },
+        { key: 'refresh', label: '刷新' },
+      ],
+      columns: [
+        { key: 'name', title: '知识库名称', type: 'text', width: 200, renderLink: true },
+        { key: 'visibility', title: '数据可见策略', type: 'enum', width: 138, enumMap: {
+          TENANT_PUBLIC: { label: '租户内公开', tone: 'success' },
+          RESTRICTED: { label: '按组织/成员范围', tone: 'info' },
+          PRIVATE: { label: '仅管理员私有', tone: 'warning' },
+        }},
+        { key: 'myRole', title: '我的权限', type: 'enum', width: 116, enumMap: {
+          MANAGER: { label: 'MANAGER', tone: 'purple' },
+          EDITOR: { label: 'EDITOR', tone: 'info' },
+          VIEWER: { label: 'VIEWER', tone: 'neutral' },
+        }},
+        { key: 'folderCount', title: '目录数', type: 'number', width: 108, align: 'right', mono: true },
+        { key: 'docCount', title: '文档数', type: 'number', width: 108, align: 'right', mono: true, formatNumber: true },
+        { key: 'chunkCount', title: '分块数', type: 'number', width: 108, align: 'right', mono: true, formatNumber: true },
+        { key: 'embeddingModel', title: '向量模型', type: 'text', width: 138, mono: true },
+        { key: 'status', title: '状态', type: 'enum', width: 96, enumMap: {
+          ACTIVE: { label: '已启用', tone: 'success' },
+          DRAFT: { label: '草稿', tone: 'warning' },
+          ARCHIVED: { label: '已归档', tone: 'neutral' },
+        }},
+        { key: 'owner', title: '负责人', type: 'text', width: 108 },
+        { key: 'updatedAt', title: '更新时间', type: 'datetime', width: 168, mono: true },
+      ],
+      rowActions: ['进入工作区', '数据权限'],
+      fullData: buildKnowledgeBases(296),
+    },
+
+    tianquanNotice: {
+      title: '天权 · 企业公告管理',
+      defaultVisibleSearchCount: 4,
+      searchFields: [
+        { key: 'keyword', label: '公告标题', type: 'text', placeholder: '输入公告标题' },
+        { key: 'category', label: '公告分类', type: 'select', options: [
+          { value: '', label: '全部' },
+          { value: 'SYSTEM', label: '系统升级' },
+          { value: 'NOTICE', label: '通知公告' },
+          { value: 'POLICY', label: '制度规范' },
+          { value: 'ACTIVITY', label: '企业活动' },
+        ]},
+        { key: 'priority', label: '优先级', type: 'select', options: [
+          { value: '', label: '全部' },
+          { value: 'URGENT', label: '紧急' },
+          { value: 'IMPORTANT', label: '重要' },
+          { value: 'NORMAL', label: '普通' },
+        ]},
+        { key: 'status', label: '发布状态', type: 'select', options: [
+          { value: '', label: '全部' },
+          { value: 'PUBLISHED', label: '已发布' },
+          { value: 'DRAFT', label: '草稿' },
+          { value: 'ARCHIVED', label: '已下线' },
+        ]},
+        { key: 'publisher', label: '发布人', type: 'text', placeholder: '输入发布人' },
+        { key: 'minRead', label: '最低阅读量', type: 'number', placeholder: '如 500' },
+      ],
+      actions: [
+        { key: 'create', label: '新增公告', primary: true },
+        { key: 'submit', label: '提交发布', requiresSelection: true },
+        { key: 'offline', label: '下线', danger: true, requiresSelection: true },
+        { key: 'refresh', label: '刷新' },
+      ],
+      columns: [
+        { key: 'title', title: '公告标题', type: 'text', width: 320, renderLink: true },
+        { key: 'category', title: '公告分类', type: 'enum', width: 124, enumMap: {
+          SYSTEM: { label: '系统升级', tone: 'purple' },
+          NOTICE: { label: '通知公告', tone: 'info' },
+          POLICY: { label: '制度规范', tone: 'success' },
+          ACTIVITY: { label: '企业活动', tone: 'warning' },
+        }},
+        { key: 'priority', title: '优先级', type: 'enum', width: 108, enumMap: {
+          URGENT: { label: '紧急', tone: 'danger' },
+          IMPORTANT: { label: '重要', tone: 'warning' },
+          NORMAL: { label: '普通', tone: 'neutral' },
+        }},
+        { key: 'status', title: '发布状态', type: 'enum', width: 112, enumMap: {
+          PUBLISHED: { label: '已发布', tone: 'success' },
+          DRAFT: { label: '草稿', tone: 'warning' },
+          ARCHIVED: { label: '已下线', tone: 'neutral' },
+        }},
+        { key: 'readCount', title: '阅读量', type: 'number', width: 118, align: 'right', mono: true, formatNumber: true },
+        { key: 'publisher', title: '发布人', type: 'text', width: 116 },
+        { key: 'publishTime', title: '发布时间', type: 'datetime', width: 175, mono: true },
+      ],
+      rowActions: ['预览', '编辑'],
+      fullData: buildNotices(296),
+    },
+  };
+
+  /* ==================== 3. 状态 ==================== */
+  const state = {
+    sceneKey: 'yuhengApi',
+    datasetMode: 'full', // 'full' | 'few' | 'empty'
+    searchExpanded: false,
+    searchDraft: {},
+    appliedSearch: {},
+    sort: null,
+    colFilters: {},
+    colWidths: {},
+    selectedIds: new Set(),
+    pageNo: 1,
+    pageSize: 20,
+  };
+
+  function initSceneState(sceneKey) {
+    const sc = SCENES[sceneKey];
+    state.sceneKey = sceneKey;
+    state.searchExpanded = false;
+    state.searchDraft = {};
+    state.appliedSearch = {};
+    state.sort = null;
+    state.colFilters = {};
+    state.colWidths = {};
+    sc.columns.forEach((c) => { state.colWidths[c.key] = c.width; });
+    state.selectedIds = new Set();
+    state.pageNo = 1;
+    closePopover();
+  }
+
+  /* ==================== 4. 筛选与排序计算 ==================== */
+  function getBaseRows() {
+    const full = SCENES[state.sceneKey].fullData;
+    if (state.datasetMode === 'empty') return [];
+    if (state.datasetMode === 'few') return full.slice(0, 2);
+    return full;
+  }
+
+  function matchesTopSearch(row, applied) {
+    for (const [k, rawVal] of Object.entries(applied)) {
+      const v = String(rawVal ?? '').trim();
+      if (!v) continue;
+      if (k === 'keyword') {
+        const hay = [row.apiCode, row.apiName, row.name, row.title].filter(Boolean).join(' ').toLowerCase();
+        if (!hay.includes(v.toLowerCase())) return false;
+      } else if (k === 'minLatency') {
+        if (Number(row.latencyMs) < Number(v)) return false;
+      } else if (k === 'minRead') {
+        if (Number(row.readCount) < Number(v)) return false;
+      } else if (k === 'dateFrom') {
+        const t = String(row.callTime || row.updatedAt || row.publishTime || '');
+        if (t < v) return false;
+      } else if (k === 'httpStatus') {
+        if (String(row.httpStatus) !== v) return false;
+      } else if (row[k] !== undefined) {
+        const target = String(row[k] ?? '').toLowerCase();
+        if (!target.includes(v.toLowerCase())) return false;
+      }
+    }
+    return true;
+  }
+
+  function evalSingleTextRule(cellStr, op, needleRaw) {
+    const empty = cellStr === '';
+    if (op === 'is_empty') return empty;
+    if (op === 'is_not_empty') return !empty;
+    const needle = String(needleRaw ?? '').toLowerCase();
+    if (!needle) return true;
+    const s = cellStr.toLowerCase();
+    if (op === 'contains') return s.includes(needle);
+    if (op === 'not_contains') return !s.includes(needle);
+    if (op === 'eq') return s === needle;
+    if (op === 'neq') return s !== needle;
+    if (op === 'starts_with') return s.startsWith(needle);
+    if (op === 'ends_with') return s.endsWith(needle);
+    return true;
+  }
+
+  function matchesColumnFilter(row, col, rule) {
+    if (!rule) return true;
+    const raw = row[col.key];
+    const isEmpty = raw === null || raw === undefined || String(raw).trim() === '';
+
+    if (rule.op === 'is_empty') return isEmpty;
+    if (rule.op === 'is_not_empty') return !isEmpty;
+
+    if (col.type === 'text') {
+      const s = isEmpty ? '' : String(raw);
+      const r1 = evalSingleTextRule(s, rule.op, rule.val);
+      if (!rule.op2 || (!rule.valB && rule.op2 !== 'is_empty' && rule.op2 !== 'is_not_empty')) {
+        return r1;
+      }
+      const r2 = evalSingleTextRule(s, rule.op2, rule.valB);
+      return rule.logic === 'OR' ? (r1 || r2) : (r1 && r2);
+    }
+
+    if (col.type === 'number') {
+      if (isEmpty) return false;
+      const num = Number(raw);
+      if (rule.op === 'between') {
+        const minOk = rule.val !== '' && rule.val !== undefined ? num >= Number(rule.val) : true;
+        const maxOk = rule.val2 !== '' && rule.val2 !== undefined ? num <= Number(rule.val2) : true;
+        return minOk && maxOk;
+      }
+      if (rule.val === '' || rule.val === undefined) return true;
+      const target = Number(rule.val);
+      if (rule.op === 'eq') return num === target;
+      if (rule.op === 'neq') return num !== target;
+      if (rule.op === 'gt') return num > target;
+      if (rule.op === 'gte') return num >= target;
+      if (rule.op === 'lt') return num < target;
+      if (rule.op === 'lte') return num <= target;
+    }
+
+    if (col.type === 'enum') {
+      const chosen = rule.selectedValues || [];
+      if (chosen.length === 0) return true;
+      const hit = chosen.includes(String(raw));
+      return rule.op === 'not_in' ? !hit : hit;
+    }
+
+    if (col.type === 'datetime') {
+      if (isEmpty) return false;
+      const ts = String(raw).replace('T', ' ');
+      if (rule.op === 'between') {
+        const f = rule.val ? rule.val.replace('T', ' ') : '';
+        const t = rule.val2 ? rule.val2.replace('T', ' ') : '';
+        if (f && ts < f) return false;
+        if (t && ts > t + (t.length === 10 ? ' 23:59:59' : '')) return false;
+        return true;
+      }
+      if (!rule.val) return true;
+      const v = rule.val.replace('T', ' ');
+      if (rule.op === 'gte') return ts >= v;
+      if (rule.op === 'lte') return ts <= v + (v.length === 10 ? ' 23:59:59' : '');
+      if (rule.op === 'date_eq') return ts.slice(0, 10) === v.slice(0, 10);
+    }
+    return true;
+  }
+
+  function computeProcessedData() {
+    const sc = SCENES[state.sceneKey];
+    const base = getBaseRows();
+    const afterTop = base.filter((r) => matchesTopSearch(r, state.appliedSearch));
+    const colMap = Object.fromEntries(sc.columns.map((c) => [c.key, c]));
+
+    const afterCol = afterTop.filter((r) => {
+      for (const [colKey, rule] of Object.entries(state.colFilters)) {
+        const col = colMap[colKey];
+        if (col && !matchesColumnFilter(r, col, rule)) return false;
+      }
+      return true;
+    });
+
+    if (state.sort) {
+      const { colKey, dir } = state.sort;
+      const col = colMap[colKey];
+      const factor = dir === 'asc' ? 1 : -1;
+      afterCol.sort((a, b) => {
+        const av = a[colKey];
+        const bv = b[colKey];
+        const aEmp = av === null || av === undefined || av === '';
+        const bEmp = bv === null || bv === undefined || bv === '';
+        if (aEmp && bEmp) return 0;
+        if (aEmp) return 1;
+        if (bEmp) return -1;
+        if (col?.type === 'number') return (Number(av) - Number(bv)) * factor;
+        return String(av).localeCompare(String(bv), 'zh-CN', { numeric: true }) * factor;
+      });
+    }
+
+    return { totalAfterTop: afterTop.length, filteredRows: afterCol };
+  }
+
+  /* ==================== 5. 渲染 ==================== */
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(text) {
+    const el = document.getElementById('toastBox');
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => { el.hidden = true; }, 1800);
+  }
+
+  function renderHeaderRegion() {
+    const sc = SCENES[state.sceneKey];
+
+    // 第一行：固定查询输入项（超过首行容量支持展开/折叠）
+    const totalFields = sc.searchFields.length;
+    const limit = sc.defaultVisibleSearchCount || 4;
+    const hasCollapsible = totalFields > limit;
+    const visibleFields = (!hasCollapsible || state.searchExpanded)
+      ? sc.searchFields
+      : sc.searchFields.slice(0, limit);
+
+    const grid = document.getElementById('searchFieldsGrid');
+    grid.innerHTML = visibleFields.map((f) => {
+      const val = state.searchDraft[f.key] ?? '';
+      if (f.type === 'select') {
+        return `
+          <label class="se-field-item">
+            <span class="se-field-label">${escapeHtml(f.label)}</span>
+            <select class="se-field-control" data-skey="${f.key}">
+              ${f.options.map((o) => `<option value="${escapeHtml(o.value)}" ${String(val) === String(o.value) ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+            </select>
+          </label>
+        `;
+      }
+      const inputType = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text';
+      return `
+        <label class="se-field-item">
+          <span class="se-field-label">${escapeHtml(f.label)}</span>
+          <input class="se-field-control" type="${inputType}" data-skey="${f.key}" value="${escapeHtml(val)}" placeholder="${escapeHtml(f.placeholder || '')}">
+        </label>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-skey]').forEach((el) => {
+      const handler = () => { state.searchDraft[el.dataset.skey] = el.value; };
+      el.addEventListener('input', handler);
+      el.addEventListener('change', handler);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          state.appliedSearch = { ...state.searchDraft };
+          state.pageNo = 1;
+          renderAll();
+        }
+      });
+    });
+
+    const toggleBtn = document.getElementById('btnToggleExpand');
+    if (hasCollapsible) {
+      toggleBtn.hidden = false;
+      const hiddenFields = sc.searchFields.slice(limit);
+      const hiddenFilled = hiddenFields.filter((f) => String(state.searchDraft[f.key] ?? '').trim() !== '').length;
+      document.getElementById('expandBtnText').textContent = state.searchExpanded ? '收起' : `展开 (${hiddenFields.length})`;
+      const dot = document.getElementById('hiddenActiveCount');
+      dot.hidden = hiddenFilled === 0;
+      dot.textContent = String(hiddenFilled);
+      document.getElementById('expandChevron').style.transform = state.searchExpanded ? 'rotate(180deg)' : 'none';
+    } else {
+      toggleBtn.hidden = true;
+    }
+
+    // 第二行：页面操作按钮 + 已激活列筛选移除标签
+    const actContainer = document.getElementById('businessActionButtons');
+    const selCount = state.selectedIds.size;
+    actContainer.innerHTML = sc.actions.map((a) => {
+      const disabled = a.requiresSelection && selCount === 0;
+      const cls = [
+        'se-btn',
+        a.primary ? 'se-btn-primary' : '',
+        a.danger ? 'se-btn-danger-soft' : '',
+      ].filter(Boolean).join(' ');
+      const suffix = a.requiresSelection && selCount > 0 ? ` (${selCount})` : '';
+      return `<button type="button" class="${cls}" data-act="${a.key}" ${disabled ? 'disabled' : ''}>${escapeHtml(a.label + suffix)}</button>`;
+    }).join('');
+
+    actContainer.querySelectorAll('[data-act]').forEach((btn) => {
+      btn.onclick = () => {
+        if (btn.dataset.act === 'refresh') {
+          showToast('已刷新列表数据');
+          renderAll();
+          return;
+        }
+        showToast(`执行操作：${btn.textContent.trim()}`);
+      };
+    });
+
+    const chipsBox = document.getElementById('activeColFilterChips');
+    const colMap = Object.fromEntries(sc.columns.map((c) => [c.key, c]));
+    const chipsHtml = [];
+
+    for (const [colKey, rule] of Object.entries(state.colFilters)) {
+      const col = colMap[colKey];
+      if (!col) continue;
+      chipsHtml.push(`
+        <span class="col-filter-chip">
+          <span>${escapeHtml(col.title)}: ${escapeHtml(summarizeRule(col, rule))}</span>
+          <button type="button" data-clear-col="${colKey}" aria-label="清除">×</button>
+        </span>
+      `);
+    }
+    if (chipsHtml.length > 0) {
+      chipsHtml.push(`<button type="button" class="se-btn-link" id="btnClearAllColFilters">清空列筛选</button>`);
+    }
+    chipsBox.innerHTML = chipsHtml.join('');
+    chipsBox.querySelectorAll('[data-clear-col]').forEach((b) => {
+      b.onclick = () => {
+        delete state.colFilters[b.dataset.clearCol];
+        state.pageNo = 1;
+        renderAll();
+      };
+    });
+    const clearAllBtn = document.getElementById('btnClearAllColFilters');
+    if (clearAllBtn) {
+      clearAllBtn.onclick = () => {
+        state.colFilters = {};
+        state.sort = null;
+        state.pageNo = 1;
+        renderAll();
+      };
+    }
+  }
+
+  function summarizeRule(col, rule) {
+    const ops = FILTER_OPERATORS[col.type] || [];
+    const opLabel = (ops.find((o) => o.value === rule.op)?.label || rule.op).split(' ')[0];
+    if (rule.op === 'is_empty' || rule.op === 'is_not_empty') return opLabel;
+    if (col.type === 'enum') {
+      const labels = (rule.selectedValues || []).map((v) => col.enumMap?.[v]?.label || v);
+      return `${opLabel} [${labels.join(', ')}]`;
+    }
+    if (rule.op === 'between') return `${rule.val || '∞'} ~ ${rule.val2 || '∞'}`;
+    if (col.type === 'text' && rule.op2 && (rule.valB || rule.op2 === 'is_empty' || rule.op2 === 'is_not_empty')) {
+      const op2Label = (ops.find((o) => o.value === rule.op2)?.label || rule.op2).split(' ')[0];
+      return `${opLabel} "${rule.val}" ${rule.logic === 'OR' ? '或' : '且'} ${op2Label} "${rule.valB || ''}"`;
+    }
+    return `${opLabel} ${rule.val}`;
+  }
+
+  function renderTopPaginationAndTable() {
+    const sc = SCENES[state.sceneKey];
+    const visCols = sc.columns;
+    const { totalAfterTop, filteredRows } = computeProcessedData();
+
+    const total = filteredRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+    if (state.pageNo > totalPages) state.pageNo = totalPages;
+    const startIdx = (state.pageNo - 1) * state.pageSize;
+    const pageRows = filteredRows.slice(startIdx, startIdx + state.pageSize);
+
+    // 1. 渲染上方分页条（固定位于按钮行下方、列表上方，含 1 2 3 ... 15 页码条）
+    const topPagMount = document.getElementById('topPaginationBar');
+    const hasColFilter = Object.keys(state.colFilters).length > 0;
+    const selCount = state.selectedIds.size;
+    const cur = state.pageNo;
+    const pageItems = buildPageNumberItems(cur, totalPages);
+
+    topPagMount.innerHTML = `
+      <div class="se-tl-pagination-top" aria-label="分页条">
+        <div class="pag-summary">
+          <span>共 <strong>${total.toLocaleString('zh-CN')}</strong> 条</span>
+          ${hasColFilter ? `<span style="color:var(--primary)">（列筛选自 ${totalAfterTop} 条）</span>` : ''}
+          ${selCount > 0 ? `<span class="pag-selected-badge">已选 ${selCount} 条</span>` : ''}
+        </div>
+        <div class="pag-controls">
+          <span style="margin-right:4px">共 ${totalPages} 页</span>
+          <button type="button" class="pag-btn" data-pag-go="${cur - 1}" ${cur <= 1 ? 'disabled' : ''} title="上一页">&lt;</button>
+          ${pageItems.map((item) => {
+            if (item.type === 'ellipsis') {
+              return `<button type="button" class="pag-ellipsis" data-pag-go="${item.target}" title="${item.title}">...</button>`;
+            }
+            return `<button type="button" class="pag-btn ${item.page === cur ? 'active' : ''}" data-pag-go="${item.page}">${item.page}</button>`;
+          }).join('')}
+          <button type="button" class="pag-btn" data-pag-go="${cur + 1}" ${cur >= totalPages ? 'disabled' : ''} title="下一页">&gt;</button>
+          <span style="margin-left:4px">第</span>
+          <input type="number" min="1" max="${totalPages}" value="${cur}" class="pag-jump-input" data-pag-jump aria-label="页码">
+          <span>页</span>
+          <select class="pag-size-select" data-pag-size aria-label="每页条数" style="margin-left:2px">
+            ${[10, 20, 50, 100].map((sz) => `<option value="${sz}" ${state.pageSize === sz ? 'selected' : ''}>${sz}条/页</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    `;
+    bindPaginationEvents(topPagMount, totalPages);
+
+    // 2. 渲染列表表头与表体
+    const allOnPageSelected = pageRows.length > 0 && pageRows.every((r) => state.selectedIds.has(r.id));
+    const actionColWidth = Math.max(88, sc.rowActions.length * 66 + 20);
+
+    const thead = document.getElementById('gridThead');
+    thead.innerHTML = `
+      <tr>
+        <th class="sticky-left-1 align-center" style="width:40px;min-width:40px;max-width:40px">
+          <input type="checkbox" id="chkAllPage" ${allOnPageSelected ? 'checked' : ''} ${pageRows.length === 0 ? 'disabled' : ''} aria-label="全选本页">
+        </th>
+        <th class="sticky-left-2 align-center" style="width:50px;min-width:50px;max-width:50px">#</th>
+        ${visCols.map((col) => {
+          const w = state.colWidths[col.key] || col.width || 140;
+          const isSortedAsc = state.sort?.colKey === col.key && state.sort?.dir === 'asc';
+          const isSortedDesc = state.sort?.colKey === col.key && state.sort?.dir === 'desc';
+          const isFiltered = Boolean(state.colFilters[col.key]);
+          return `
+            <th class="sortable ${col.align === 'right' ? 'align-right' : ''}" data-th-col="${col.key}" style="width:${w}px;min-width:${w}px;max-width:${w}px">
+              <div class="th-inner">
+                <span class="th-title-wrap" data-sort-trigger="${col.key}" title="点击排序">
+                  <span class="th-title-text">${escapeHtml(col.title)}</span>
+                  <span class="sort-arrows">
+                    <span class="up ${isSortedAsc ? 'on' : ''}">▲</span>
+                    <span class="down ${isSortedDesc ? 'on' : ''}">▼</span>
+                  </span>
+                </span>
+                <button type="button" class="th-filter-btn ${isFiltered ? 'filtered' : ''}" data-filter-trigger="${col.key}" title="${TYPE_LABELS[col.type]}">
+                  <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="${isFiltered ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                  </svg>
+                </button>
+              </div>
+              <span class="col-resizer" data-resize-col="${col.key}"></span>
+            </th>
+          `;
+        }).join('')}
+        <th class="sticky-right" style="width:${actionColWidth}px;min-width:${actionColWidth}px">操作</th>
+      </tr>
+    `;
+
+    const tbody = document.getElementById('gridTbody');
+    const emptyFill = document.getElementById('emptyStateFill');
+    const spacerFill = document.getElementById('sparseSpacerFill');
+
+    if (pageRows.length === 0) {
+      tbody.innerHTML = '';
+      emptyFill.hidden = false;
+      spacerFill.hidden = true;
+      const hasAnyFilter = Object.keys(state.colFilters).length > 0 || Object.values(state.appliedSearch).some((v) => String(v).trim() !== '');
+      emptyFill.innerHTML = `
+        <div class="empty-illust">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M4 6h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 13h4l2 3h4l2-3h4"/>
+          </svg>
+        </div>
+        <div style="font-size:13px;font-weight:500;color:var(--sub)">
+          ${hasAnyFilter ? '当前筛选条件下暂无匹配数据' : '暂无数据'}
+        </div>
+        ${hasAnyFilter ? `<button type="button" class="se-btn" id="btnEmptyReset">清空筛选条件</button>` : ''}
+      `;
+      const emptyReset = document.getElementById('btnEmptyReset');
+      if (emptyReset) {
+        emptyReset.onclick = () => {
+          state.searchDraft = {};
+          state.appliedSearch = {};
+          state.colFilters = {};
+          state.pageNo = 1;
+          renderAll();
+        };
+      }
+    } else {
+      emptyFill.hidden = true;
+      spacerFill.hidden = false;
+      tbody.innerHTML = pageRows.map((row, idx) => {
+        const checked = state.selectedIds.has(row.id);
+        const rowNum = startIdx + idx + 1;
+        return `
+          <tr class="${checked ? 'selected' : ''}">
+            <td class="sticky-left-1 align-center">
+              <input type="checkbox" data-row-chk="${row.id}" ${checked ? 'checked' : ''} aria-label="选择第${rowNum}行">
+            </td>
+            <td class="sticky-left-2 align-center mono" style="color:var(--sub)">${rowNum}</td>
+            ${visCols.map((col) => renderCell(row, col)).join('')}
+            <td class="sticky-right">
+              ${sc.rowActions.map((act) => `<button type="button" class="se-btn-link" data-row-act="${escapeHtml(act)}" data-row-title="${escapeHtml(row.name || row.apiCode || row.title)}">${escapeHtml(act)}</button>`).join('')}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    const chkAll = document.getElementById('chkAllPage');
+    if (chkAll) {
+      chkAll.onchange = () => {
+        pageRows.forEach((r) => {
+          if (chkAll.checked) state.selectedIds.add(r.id);
+          else state.selectedIds.delete(r.id);
+        });
+        renderAll();
+      };
+    }
+
+    tbody.querySelectorAll('[data-row-chk]').forEach((chk) => {
+      chk.onchange = () => {
+        if (chk.checked) state.selectedIds.add(chk.dataset.rowChk);
+        else state.selectedIds.delete(chk.dataset.rowChk);
+        renderAll();
+      };
+    });
+
+    tbody.querySelectorAll('[data-row-act]').forEach((b) => {
+      b.onclick = () => showToast(`${b.dataset.rowAct}：${b.dataset.rowTitle}`);
+    });
+
+    thead.querySelectorAll('[data-sort-trigger]').forEach((el) => {
+      el.onclick = () => {
+        const key = el.dataset.sortTrigger;
+        if (!state.sort || state.sort.colKey !== key) {
+          state.sort = { colKey: key, dir: 'asc' };
+        } else if (state.sort.dir === 'asc') {
+          state.sort = { colKey: key, dir: 'desc' };
+        } else {
+          state.sort = null;
+        }
+        renderTopPaginationAndTable();
+      };
+    });
+
+    thead.querySelectorAll('[data-filter-trigger]').forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        openColumnFilterPopover(btn.dataset.filterTrigger, btn);
+      };
+    });
+
+    thead.querySelectorAll('[data-resize-col]').forEach((handle) => {
+      handle.onmousedown = (e) => startColumnResize(e, handle.dataset.resizeCol, handle);
+    });
+
+    requestAnimationFrame(updateScrollShadows);
+  }
+
+  function renderCell(row, col) {
+    const raw = row[col.key];
+    const isEmpty = raw === null || raw === undefined || raw === '';
+    const classes = [
+      col.align === 'right' ? 'align-right' : '',
+      col.mono ? 'mono' : '',
+    ].filter(Boolean).join(' ');
+
+    if (isEmpty) {
+      return `<td class="${classes}" style="color:var(--muted)">—</td>`;
+    }
+    if (col.type === 'enum' && col.enumMap && col.enumMap[raw]) {
+      const cfg = col.enumMap[raw];
+      return `<td class="${classes}"><span class="se-tag ${cfg.tone}"><span class="status-dot"></span>${escapeHtml(cfg.label)}</span></td>`;
+    }
+    const text = col.formatNumber && typeof raw === 'number'
+      ? raw.toLocaleString('zh-CN')
+      : String(raw);
+
+    if (col.renderLink) {
+      return `<td class="${classes}" title="${escapeHtml(text)}"><a class="cell-link" onclick="return false">${escapeHtml(text)}</a></td>`;
+    }
+    return `<td class="${classes}" title="${escapeHtml(text)}">${escapeHtml(text)}</td>`;
+  }
+
+  function buildPageNumberItems(cur, totalPages) {
+    const items = [];
+    const pushPage = (p) => items.push({ type: 'page', page: p });
+    const pushEllipsis = (target, title) => items.push({ type: 'ellipsis', target: Math.min(totalPages, Math.max(1, target)), title });
+
+    if (totalPages <= 6) {
+      for (let p = 1; p <= totalPages; p++) pushPage(p);
+      return items;
+    }
+    if (cur <= 2) {
+      pushPage(1);
+      pushPage(2);
+      pushPage(3);
+      pushEllipsis(cur + 5, '向后 5 页');
+      pushPage(totalPages);
+      return items;
+    }
+    if (cur === 3) {
+      pushPage(1);
+      pushPage(2);
+      pushPage(3);
+      pushPage(4);
+      pushEllipsis(cur + 5, '向后 5 页');
+      pushPage(totalPages);
+      return items;
+    }
+    if (cur >= totalPages - 1) {
+      pushPage(1);
+      pushEllipsis(cur - 5, '向前 5 页');
+      pushPage(totalPages - 2);
+      pushPage(totalPages - 1);
+      pushPage(totalPages);
+      return items;
+    }
+    if (cur === totalPages - 2) {
+      pushPage(1);
+      pushEllipsis(cur - 5, '向前 5 页');
+      pushPage(totalPages - 3);
+      pushPage(totalPages - 2);
+      pushPage(totalPages - 1);
+      pushPage(totalPages);
+      return items;
+    }
+    pushPage(1);
+    pushEllipsis(cur - 5, '向前 5 页');
+    pushPage(cur - 1);
+    pushPage(cur);
+    pushPage(cur + 1);
+    pushEllipsis(cur + 5, '向后 5 页');
+    pushPage(totalPages);
+    return items;
+  }
+
+  function bindPaginationEvents(root, totalPages) {
+    root.querySelectorAll('[data-pag-go]').forEach((btn) => {
+      btn.onclick = () => {
+        state.pageNo = Math.min(totalPages, Math.max(1, Number(btn.dataset.pagGo)));
+        renderTopPaginationAndTable();
+      };
+    });
+    const jump = root.querySelector('[data-pag-jump]');
+    if (jump) {
+      const commitJump = () => {
+        const v = Number(jump.value);
+        if (!Number.isNaN(v) && v >= 1) {
+          state.pageNo = Math.min(totalPages, Math.max(1, Math.floor(v)));
+          renderTopPaginationAndTable();
+        }
+      };
+      jump.addEventListener('keydown', (e) => { if (e.key === 'Enter') commitJump(); });
+      jump.addEventListener('blur', commitJump);
+    }
+    const sizeSel = root.querySelector('[data-pag-size]');
+    if (sizeSel) {
+      sizeSel.onchange = () => {
+        state.pageSize = Number(sizeSel.value);
+        state.pageNo = 1;
+        renderTopPaginationAndTable();
+      };
+    }
+  }
+
+  /* ==================== 6. 按字段类型的列头筛选弹层 ==================== */
+  function positionPopover(anchorEl, popEl, width = 292) {
+    const rect = anchorEl.getBoundingClientRect();
+    let left = rect.left;
+    if (left + width > window.innerWidth - 12) {
+      left = Math.max(12, window.innerWidth - width - 12);
+    }
+    let top = rect.bottom + 6;
+    if (top + 380 > window.innerHeight - 12) {
+      top = Math.max(56, rect.top - 360);
+    }
+    popEl.style.width = `${width}px`;
+    popEl.style.left = `${left}px`;
+    popEl.style.top = `${top}px`;
+  }
+
+  function closePopover() {
+    document.getElementById('popoverBackdrop').hidden = true;
+    document.getElementById('columnPopover').hidden = true;
+  }
+
+  function openColumnFilterPopover(colKey, anchorEl) {
+    const sc = SCENES[state.sceneKey];
+    const col = sc.columns.find((c) => c.key === colKey);
+    if (!col) return;
+
+    const pop = document.getElementById('columnPopover');
+    const backdrop = document.getElementById('popoverBackdrop');
+    const ops = FILTER_OPERATORS[col.type] || FILTER_OPERATORS.text;
+    const existing = state.colFilters[colKey];
+    const draft = existing
+      ? JSON.parse(JSON.stringify(existing))
+      : {
+          type: col.type,
+          op: ops[0].value,
+          val: '',
+          val2: '',
+          logic: 'AND',
+          op2: '',
+          valB: '',
+          selectedValues: [],
+        };
+
+    const baseRows = getBaseRows();
+
+    const renderPopoverContent = () => {
+      const isSortAsc = state.sort?.colKey === colKey && state.sort?.dir === 'asc';
+      const isSortDesc = state.sort?.colKey === colKey && state.sort?.dir === 'desc';
+      const curOpMeta = ops.find((o) => o.value === draft.op) || ops[0];
+
+      let ruleControlsHtml = '';
+
+      if (col.type === 'text') {
+        const op2Meta = ops.find((o) => o.value === draft.op2);
+        ruleControlsHtml = `
+          <div class="pop-field-label"><span>筛选规则</span></div>
+          <select class="pop-select" id="popOp1">
+            ${ops.map((o) => `<option value="${o.value}" ${draft.op === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+          </select>
+          ${curOpMeta.unary ? '' : `
+            <input class="pop-input" id="popVal1" type="text" value="${escapeHtml(draft.val)}" placeholder="输入匹配内容">
+          `}
+          <div class="pop-logic-row">
+            <span style="font-size:11.5px;color:var(--muted)">组合条件 (可选)：</span>
+            <button type="button" class="logic-pill ${draft.logic === 'AND' ? 'active' : ''}" data-logic="AND">且</button>
+            <button type="button" class="logic-pill ${draft.logic === 'OR' ? 'active' : ''}" data-logic="OR">或</button>
+          </div>
+          <select class="pop-select" id="popOp2">
+            <option value="">— 无 —</option>
+            ${ops.map((o) => `<option value="${o.value}" ${draft.op2 === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+          </select>
+          ${draft.op2 && !op2Meta?.unary ? `
+            <input class="pop-input" id="popValB" type="text" value="${escapeHtml(draft.valB)}" placeholder="输入第二条件内容">
+          ` : ''}
+        `;
+      } else if (col.type === 'number') {
+        const nums = baseRows.map((r) => Number(r[colKey])).filter((n) => !Number.isNaN(n));
+        const minV = nums.length ? Math.min(...nums) : 0;
+        const maxV = nums.length ? Math.max(...nums) : 0;
+        ruleControlsHtml = `
+          <div class="pop-field-label">
+            <span>筛选规则</span>
+            <span class="mono" style="font-weight:400;color:var(--muted)">${minV}~${maxV}</span>
+          </div>
+          <select class="pop-select" id="popOp1">
+            ${ops.map((o) => `<option value="${o.value}" ${draft.op === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+          </select>
+          ${curOpMeta.unary ? '' : curOpMeta.range ? `
+            <div class="pop-range-row">
+              <input class="pop-input" id="popVal1" type="number" value="${escapeHtml(draft.val)}" placeholder="最小值">
+              <span style="color:var(--muted)">~</span>
+              <input class="pop-input" id="popVal2" type="number" value="${escapeHtml(draft.val2)}" placeholder="最大值">
+            </div>
+          ` : `
+            <input class="pop-input" id="popVal1" type="number" value="${escapeHtml(draft.val)}" placeholder="输入数值">
+          `}
+        `;
+      } else if (col.type === 'enum') {
+        const counts = {};
+        baseRows.forEach((r) => {
+          const k = String(r[colKey] ?? '');
+          counts[k] = (counts[k] || 0) + 1;
+        });
+        const allKeys = Object.keys(col.enumMap || counts);
+        ruleControlsHtml = `
+          <div class="pop-field-label">
+            <span>筛选规则</span>
+            <span>
+              <button type="button" class="se-btn-link" id="enumSelectAll" style="height:18px;font-size:11.5px">全选</button>
+              <button type="button" class="se-btn-link" id="enumClearAll" style="height:18px;font-size:11.5px">清空</button>
+            </span>
+          </div>
+          <select class="pop-select" id="popOp1">
+            ${ops.map((o) => `<option value="${o.value}" ${draft.op === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+          </select>
+          ${curOpMeta.unary ? '' : `
+            <div class="enum-list">
+              ${allKeys.map((k) => {
+                const cfg = col.enumMap?.[k] || { label: k || '(空)', tone: 'neutral' };
+                const checked = (draft.selectedValues || []).includes(k);
+                return `
+                  <label class="enum-option">
+                    <span class="enum-option-left">
+                      <input type="checkbox" data-enum-val="${escapeHtml(k)}" ${checked ? 'checked' : ''}>
+                      <span class="se-tag ${cfg.tone}">${escapeHtml(cfg.label)}</span>
+                    </span>
+                    <span class="enum-count">${counts[k] || 0}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          `}
+        `;
+      } else if (col.type === 'datetime') {
+        ruleControlsHtml = `
+          <div class="pop-field-label"><span>筛选规则</span></div>
+          <select class="pop-select" id="popOp1">
+            ${ops.map((o) => `<option value="${o.value}" ${draft.op === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+          </select>
+          ${curOpMeta.unary ? '' : `
+            <div class="date-presets">
+              <button type="button" class="preset-chip" data-dpreset="today">今天</button>
+              <button type="button" class="preset-chip" data-dpreset="3d">近 3 天</button>
+              <button type="button" class="preset-chip" data-dpreset="7d">近 7 天</button>
+            </div>
+            ${curOpMeta.range ? `
+              <input class="pop-input" id="popVal1" type="date" value="${escapeHtml(draft.val)}">
+              <input class="pop-input" id="popVal2" type="date" value="${escapeHtml(draft.val2)}">
+            ` : `
+              <input class="pop-input" id="popVal1" type="date" value="${escapeHtml(draft.val)}">
+            `}
+          `}
+        `;
+      }
+
+      pop.innerHTML = `
+        <div class="pop-header">
+          <span class="pop-col-title">${escapeHtml(col.title)}</span>
+          <span class="pop-type-badge">${TYPE_LABELS[col.type]}</span>
+        </div>
+        <div class="pop-sort-bar">
+          <button type="button" class="pop-sort-btn ${isSortAsc ? 'active' : ''}" id="popSortAsc">▲ 升序</button>
+          <button type="button" class="pop-sort-btn ${isSortDesc ? 'active' : ''}" id="popSortDesc">▼ 降序</button>
+        </div>
+        <div class="pop-body">${ruleControlsHtml}</div>
+        <div class="pop-footer">
+          <button type="button" class="se-btn" id="popBtnReset" style="height:28px">重置</button>
+          <button type="button" class="se-btn se-btn-primary" id="popBtnApply" style="height:28px">确定</button>
+        </div>
+      `;
+
+      document.getElementById('popSortAsc').onclick = () => {
+        state.sort = isSortAsc ? null : { colKey, dir: 'asc' };
+        renderPopoverContent();
+        renderTopPaginationAndTable();
+      };
+      document.getElementById('popSortDesc').onclick = () => {
+        state.sort = isSortDesc ? null : { colKey, dir: 'desc' };
+        renderPopoverContent();
+        renderTopPaginationAndTable();
+      };
+
+      const op1El = document.getElementById('popOp1');
+      if (op1El) op1El.onchange = () => { draft.op = op1El.value; renderPopoverContent(); };
+      const op2El = document.getElementById('popOp2');
+      if (op2El) op2El.onchange = () => { draft.op2 = op2El.value; renderPopoverContent(); };
+
+      const val1El = document.getElementById('popVal1');
+      if (val1El) {
+        val1El.oninput = () => { draft.val = val1El.value; };
+        val1El.onkeydown = (e) => { if (e.key === 'Enter') commitFilter(); };
+      }
+      const val2El = document.getElementById('popVal2');
+      if (val2El) {
+        val2El.oninput = () => { draft.val2 = val2El.value; };
+        val2El.onkeydown = (e) => { if (e.key === 'Enter') commitFilter(); };
+      }
+      const valBEl = document.getElementById('popValB');
+      if (valBEl) {
+        valBEl.oninput = () => { draft.valB = valBEl.value; };
+        valBEl.onkeydown = (e) => { if (e.key === 'Enter') commitFilter(); };
+      }
+
+      pop.querySelectorAll('[data-logic]').forEach((b) => {
+        b.onclick = () => { draft.logic = b.dataset.logic; renderPopoverContent(); };
+      });
+      pop.querySelectorAll('[data-enum-val]').forEach((chk) => {
+        chk.onchange = () => {
+          const set = new Set(draft.selectedValues || []);
+          if (chk.checked) set.add(chk.dataset.enumVal);
+          else set.delete(chk.dataset.enumVal);
+          draft.selectedValues = [...set];
+        };
+      });
+
+      const selAllBtn = document.getElementById('enumSelectAll');
+      if (selAllBtn) selAllBtn.onclick = () => { draft.selectedValues = Object.keys(col.enumMap || {}); renderPopoverContent(); };
+      const clrAllBtn = document.getElementById('enumClearAll');
+      if (clrAllBtn) clrAllBtn.onclick = () => { draft.selectedValues = []; renderPopoverContent(); };
+
+      pop.querySelectorAll('[data-dpreset]').forEach((chip) => {
+        chip.onclick = () => {
+          draft.op = 'between';
+          if (chip.dataset.dpreset === 'today') { draft.val = '2026-12-13'; draft.val2 = '2026-12-13'; }
+          else if (chip.dataset.dpreset === '3d') { draft.val = '2026-12-11'; draft.val2 = '2026-12-13'; }
+          else { draft.val = '2026-12-07'; draft.val2 = '2026-12-13'; }
+          renderPopoverContent();
+        };
+      });
+
+      document.getElementById('popBtnReset').onclick = () => {
+        delete state.colFilters[colKey];
+        state.pageNo = 1;
+        closePopover();
+        renderAll();
+      };
+      document.getElementById('popBtnApply').onclick = commitFilter;
+    };
+
+    const commitFilter = () => {
+      const opMeta = ops.find((o) => o.value === draft.op);
+      const isMeaningful =
+        opMeta?.unary ||
+        (col.type === 'enum' && (draft.selectedValues || []).length > 0) ||
+        (opMeta?.range && (String(draft.val).trim() !== '' || String(draft.val2).trim() !== '')) ||
+        (!opMeta?.unary && !opMeta?.range && col.type !== 'enum' && String(draft.val).trim() !== '');
+
+      if (isMeaningful) state.colFilters[colKey] = draft;
+      else delete state.colFilters[colKey];
+      state.pageNo = 1;
+      closePopover();
+      renderAll();
+    };
+
+    backdrop.hidden = false;
+    pop.hidden = false;
+    renderPopoverContent();
+    positionPopover(anchorEl, pop, 292);
+    const firstInput = pop.querySelector('#popVal1');
+    if (firstInput && firstInput.type === 'text') firstInput.focus();
+  }
+
+  /* ==================== 7. 列宽拖拽与滚动阴影 ==================== */
+  function startColumnResize(e, colKey, handleEl) {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startW = state.colWidths[colKey] || 140;
+    handleEl.classList.add('resizing');
+
+    const onMove = (ev) => {
+      const nextW = Math.max(84, Math.min(560, startW + (ev.clientX - startX)));
+      state.colWidths[colKey] = nextW;
+      const th = document.querySelector(`th[data-th-col="${colKey}"]`);
+      if (th) {
+        th.style.width = `${nextW}px`;
+        th.style.minWidth = `${nextW}px`;
+        th.style.maxWidth = `${nextW}px`;
+      }
+      updateScrollShadows();
+    };
+    const onUp = () => {
+      handleEl.classList.remove('resizing');
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }
+
+  function updateScrollShadows() {
+    const vp = document.getElementById('tableScrollViewport');
+    if (!vp) return;
+    vp.classList.toggle('scrolled-x', vp.scrollLeft > 2);
+    vp.classList.toggle('more-x', vp.scrollWidth - vp.clientWidth - vp.scrollLeft > 2);
+  }
+
+  function renderAll() {
+    renderHeaderRegion();
+    renderTopPaginationAndTable();
+  }
+
+  /* ==================== 8. 初始化 ==================== */
+  document.getElementById('popoverBackdrop').onclick = closePopover;
+  document.getElementById('tableScrollViewport').addEventListener('scroll', updateScrollShadows, { passive: true });
+  window.addEventListener('resize', updateScrollShadows);
+
+  document.getElementById('btnRunSearch').onclick = () => {
+    state.appliedSearch = { ...state.searchDraft };
+    state.pageNo = 1;
+    renderAll();
+  };
+  document.getElementById('btnResetSearch').onclick = () => {
+    state.searchDraft = {};
+    state.appliedSearch = {};
+    state.pageNo = 1;
+    renderAll();
+  };
+  document.getElementById('btnToggleExpand').onclick = () => {
+    state.searchExpanded = !state.searchExpanded;
+    renderHeaderRegion();
+  };
+
+  document.querySelectorAll('#sceneTabs [data-scene]').forEach((tab) => {
+    tab.onclick = () => {
+      document.querySelectorAll('#sceneTabs .wb-tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      initSceneState(tab.dataset.scene);
+      renderAll();
+    };
+  });
+
+  document.querySelectorAll('#ctrlDatasetSize .sim-btn').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('#ctrlDatasetSize .sim-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.datasetMode = btn.dataset.val;
+      state.pageNo = 1;
+      state.selectedIds.clear();
+      renderAll();
+    };
+  });
+
+  initSceneState('yuhengApi');
+  renderAll();
+})();
+</script>
+</body>
+</html>

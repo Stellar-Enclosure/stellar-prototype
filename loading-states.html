@@ -1,0 +1,1600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星垣工作台 · 统一加载与授权状态页原型</title>
+<style>
+  :root {
+    --primary: #315ACB;
+    --primary-hover: #2447B8;
+    --primary-light: #4D74E0;
+    --primary-soft: #EAF0FD;
+    --primary-border: #C5D6FA;
+    --ink: #18253C;
+    --ink-2: #334155;
+    --sub: #64748B;
+    --muted: #94A3B8;
+    --bg: #F3F6FB;
+    --surface: #FFFFFF;
+    --surface-subtle: #F8FAFD;
+    --border: #E3E8F1;
+    --border-strong: #CBD5E1;
+    --success: #16A34A;
+    --success-bg: #ECFDF3;
+    --success-border: #BBF7D0;
+    --warning: #D97706;
+    --warning-bg: #FFFBEB;
+    --warning-border: #FDE68A;
+    --danger: #DC2626;
+    --danger-bg: #FEF2F2;
+    --danger-border: #FECACA;
+    --font: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  /* ==================== 0. 原型演示控制条（不遮挡画面，可一键收起） ==================== */
+  .proto-bar {
+    flex: 0 0 44px;
+    height: 44px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: #121C30;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: #E2E8F0;
+    font-size: 12px;
+  }
+  .proto-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .proto-bar.is-collapsed {
+    display: none;
+  }
+  .proto-bar-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-right: 8px;
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+    color: #93B4FF;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .proto-bar-tabs {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .proto-bar-tabs::-webkit-scrollbar { display: none; }
+  .proto-tab {
+    border: 0;
+    background: transparent;
+    color: #CBD5E1;
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-weight: 500;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .proto-tab:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+  }
+  .proto-tab.is-active {
+    background: var(--primary);
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(49, 90, 203, 0.45);
+  }
+  .proto-divider {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+  }
+  .proto-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .proto-pill-btn {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #E2E8F0;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: 12px;
+    transition: all 0.15s ease;
+  }
+  .proto-pill-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+  }
+  .proto-pill-btn.is-on {
+    background: #F59E0B;
+    border-color: #F59E0B;
+    color: #18253C;
+    font-weight: 600;
+  }
+  .proto-pill-btn.is-accent {
+    background: rgba(77, 116, 224, 0.28);
+    border-color: rgba(147, 180, 255, 0.42);
+    color: #DBEAFE;
+  }
+  .proto-pill-btn.is-accent:hover {
+    background: rgba(77, 116, 224, 0.45);
+  }
+  .proto-close {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #94A3B8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .proto-close:hover { background: rgba(255, 255, 255, 0.12); color: #FFF; }
+
+  .proto-reopen {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1000;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(18, 28, 48, 0.88);
+    backdrop-filter: blur(10px);
+    color: #FFFFFF;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .proto-reopen:hover { background: var(--primary); }
+
+  /* 对比旧版角标 */
+  .legacy-banner {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #FFFBEB;
+    border: 1px solid #FCD34D;
+    color: #92400E;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: 0 8px 20px rgba(180, 83, 9, 0.12);
+    white-space: nowrap;
+  }
+
+  /* ==================== 1. 全屏状态画布（Fullscreen Surface） ==================== */
+  .viewport-root {
+    flex: 1 1 0%;
+    width: 100%;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .wsv-fullscreen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 24px 6vh; /* 轻微光学居中：重心微上移，避免视觉下沉 */
+    background:
+      radial-gradient(640px 420px at 18% 14%, rgba(49, 90, 203, 0.065), transparent 68%),
+      radial-gradient(560px 380px at 84% 86%, rgba(91, 134, 229, 0.06), transparent 66%),
+      linear-gradient(180deg, #F7F9FD 0%, #F1F5FB 100%);
+    overflow: hidden;
+  }
+
+  /* 极克制的星盘背景暗纹（体现星垣气质但不喧宾夺主） */
+  .wsv-fullscreen::before {
+    content: "";
+    position: absolute;
+    width: 680px;
+    height: 680px;
+    border-radius: 50%;
+    border: 1px solid rgba(49, 90, 203, 0.045);
+    box-shadow: 0 0 0 110px rgba(49, 90, 203, 0.012);
+    pointer-events: none;
+  }
+  .wsv-fullscreen::after {
+    content: "";
+    position: absolute;
+    width: 460px;
+    height: 460px;
+    border-radius: 50%;
+    border: 1px dashed rgba(49, 90, 203, 0.055);
+    pointer-events: none;
+  }
+
+  .wsv-card {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 416px);
+    padding: 36px 32px 32px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(227, 232, 241, 0.92);
+    box-shadow:
+      0 18px 44px -12px rgba(24, 37, 60, 0.08),
+      0 2px 8px rgba(24, 37, 60, 0.03),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    animation: wsvFadeIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .wsv-brand-foot {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    user-select: none;
+  }
+  .wsv-brand-foot svg {
+    width: 15px;
+    height: 15px;
+    color: var(--primary);
+    opacity: 0.72;
+  }
+
+  /* ==================== 2. 工作台内嵌状态画布（Stage Surface） ==================== */
+  .wsv-stage {
+    flex: 1 1 0%;
+    width: 100%;
+    height: 100%;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 24px 4.5vh; /* 光学居中 */
+    background: transparent;
+    text-align: center;
+    position: relative;
+  }
+  .wsv-stage-inner {
+    width: min(100%, 400px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    animation: wsvFadeIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* ==================== 3. 核心视觉元素：星垣星盘动效徽标 + 语义状态环 ==================== */
+  .wsv-emblem {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+  }
+  .wsv-stage .wsv-emblem {
+    width: 54px;
+    height: 54px;
+    margin-bottom: 16px;
+  }
+
+  /* 柔和光晕底 */
+  .wsv-emblem-aura {
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(49, 90, 203, 0.13) 0%, rgba(49, 90, 203, 0) 70%);
+    animation: wsvAuraPulse 2.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  /* 外圈精密轨道旋转 SVG */
+  .wsv-orbit-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    animation: wsvSpin 2.2s linear infinite;
+  }
+  .wsv-orbit-ring--slow {
+    animation: wsvSpinReverse 7s linear infinite;
+    opacity: 0.45;
+  }
+
+  /* 中心星垣星芒 SVG */
+  .wsv-star-core {
+    position: relative;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    color: var(--primary);
+    animation: wsvStarBreath 2.6s ease-in-out infinite;
+  }
+  .wsv-stage .wsv-star-core {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* 语义状态图标环（success / warning / error / forbidden） */
+  .wsv-status-badge {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    flex-shrink: 0;
+  }
+  .wsv-stage .wsv-status-badge {
+    width: 54px;
+    height: 54px;
+    margin-bottom: 16px;
+  }
+  .wsv-status-badge::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    opacity: 0.45;
+  }
+  .wsv-status-badge svg {
+    width: 26px;
+    height: 26px;
+    position: relative;
+    z-index: 1;
+  }
+  .wsv-status-badge--forbidden {
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    color: var(--primary);
+  }
+  .wsv-status-badge--forbidden::before { background: radial-gradient(circle, rgba(49,90,203,0.14), transparent 72%); }
+
+  .wsv-status-badge--warning {
+    background: var(--warning-bg);
+    border: 1px solid var(--warning-border);
+    color: var(--warning);
+  }
+  .wsv-status-badge--warning::before { background: radial-gradient(circle, rgba(217,119,6,0.14), transparent 72%); }
+
+  .wsv-status-badge--error {
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
+  }
+  .wsv-status-badge--error::before { background: radial-gradient(circle, rgba(220,38,38,0.14), transparent 72%); }
+
+  .wsv-status-badge--success {
+    background: var(--success-bg);
+    border: 1px solid var(--success-border);
+    color: var(--success);
+  }
+  .wsv-status-badge--success::before { background: radial-gradient(circle, rgba(22,163,74,0.14), transparent 72%); }
+
+  /* 文本排版 */
+  .wsv-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .wsv-stage .wsv-title {
+    font-size: 15px;
+  }
+  .wsv-desc {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--sub);
+    max-width: 340px;
+  }
+
+  /* 柔和流光细进度条（Indeterminate Sheen Bar） */
+  .wsv-progress-track {
+    position: relative;
+    width: 168px;
+    height: 3px;
+    margin-top: 20px;
+    border-radius: 999px;
+    background: #E5ECF8;
+    overflow: hidden;
+  }
+  .wsv-stage .wsv-progress-track {
+    width: 140px;
+    height: 2.5px;
+    margin-top: 16px;
+  }
+  .wsv-progress-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 44%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(49, 90, 203, 0.15) 0%, #315ACB 50%, #638CF0 100%);
+    animation: wsvIndeterminate 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  /* 授权阶段步骤指示器（克制极简） */
+  .wsv-steps {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #F6F8FC;
+    border: 1px solid #EAEFF7;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .wsv-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: color 0.2s ease;
+  }
+  .wsv-step-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #CBD5E1;
+    transition: all 0.2s ease;
+  }
+  .wsv-step.is-done {
+    color: var(--ink-2);
+  }
+  .wsv-step.is-done .wsv-step-dot {
+    background: var(--success);
+  }
+  .wsv-step.is-active {
+    color: var(--primary);
+    font-weight: 500;
+  }
+  .wsv-step.is-active .wsv-step-dot {
+    background: var(--primary);
+    box-shadow: 0 0 0 3px rgba(49, 90, 203, 0.18);
+  }
+  .wsv-step-sep {
+    width: 14px;
+    height: 1px;
+    background: #DCE3EF;
+  }
+
+  /* 慢加载兜底提示区 */
+  .wsv-slow-hint {
+    margin-top: 18px;
+    padding-top: 14px;
+    width: 100%;
+    border-top: 1px dashed #E6ECF5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    animation: wsvFadeIn 0.25s ease both;
+  }
+  .wsv-slow-text {
+    font-size: 12px;
+    color: var(--sub);
+  }
+
+  /* 按钮体系（对齐 AntD & 星垣规范） */
+  .wsv-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .btn {
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.16s ease;
+  }
+  .btn-sm {
+    height: 29px;
+    padding: 0 12px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .btn-primary {
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(49, 90, 203, 0.22);
+  }
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+  .btn-default {
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink-2);
+  }
+  .btn-default:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: #F8FAFF;
+  }
+  .btn-ghost-link {
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    padding: 0 8px;
+  }
+  .btn-ghost-link:hover {
+    background: var(--primary-soft);
+  }
+
+  /* ==================== 4. 真实星垣工作台外壳（用于 stage 场景预览） ==================== */
+  .portal-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .portal-brandbar {
+    flex: 0 0 52px;
+    height: 52px;
+    padding: 0 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .portal-brandbar-left, .portal-brandbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .portal-app-launcher {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .portal-app-launcher:hover { background: var(--bg); color: var(--primary); }
+  .portal-logo-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #315ACB 0%, #5680E8 100%);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .portal-brand-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .portal-tenant-tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .portal-user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+  .portal-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #DCE6F9;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .portal-tabbar {
+    flex: 0 0 42px;
+    height: 42px;
+    padding: 0 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .portal-tab-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sub);
+  }
+  .portal-tab-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    margin: 0 4px;
+  }
+  .portal-tab-item {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sub);
+    font-size: 12.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .portal-tab-item.is-active {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary);
+    font-weight: 500;
+  }
+
+  .portal-body {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+  .portal-sider {
+    flex: 0 0 216px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .portal-sider-group {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 8px 10px 4px;
+    letter-spacing: 0.04em;
+  }
+  .portal-sider-item {
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+  .portal-sider-item.is-active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 500;
+  }
+
+  .portal-content {
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* 演示“加载完成后淡入真实业务页”的轻模拟页 */
+  .mock-business-page {
+    flex: 1 1 0%;
+    min-height: 0;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: wsvFadeIn 0.25s ease both;
+  }
+  .mock-biz-bar {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .mock-biz-table {
+    flex: 1 1 0%;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mock-row {
+    height: 36px;
+    border-radius: 6px;
+    background: #F8FAFD;
+    border: 1px solid #EEF2F7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+
+  /* 无缝过渡演示覆盖层（与子应用无缝衔接） */
+  .stage-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    transition: opacity 0.22s ease;
+  }
+  .stage-overlay.is-fading {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ==================== 5. 旧版缺陷对照复现样式（用于一键对比） ==================== */
+  .legacy-fullscreen-topleft {
+    width: 100%;
+    height: 100%;
+    background: #FFFFFF;
+    /* 复现缺失 .portal-center-loading CSS：直接贴在 (0,0) */
+  }
+  .legacy-spin-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .legacy-antd-spin {
+    width: 28px;
+    height: 28px;
+    position: relative;
+    display: inline-block;
+    animation: wsvSpin 1.2s infinite linear;
+  }
+  .legacy-antd-spin i {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #1677FF;
+    transform: scale(0.75);
+  }
+  .legacy-antd-spin i:nth-child(1) { top: 0; left: 0; opacity: 1; }
+  .legacy-antd-spin i:nth-child(2) { top: 0; right: 0; opacity: 0.75; }
+  .legacy-antd-spin i:nth-child(3) { right: 0; bottom: 0; opacity: 0.5; }
+  .legacy-antd-spin i:nth-child(4) { bottom: 0; left: 0; opacity: 0.3; }
+
+  .legacy-antd-result-top {
+    width: 100%;
+    height: 100%;
+    background: #FFFFFF;
+    /* 复现裸 <Result>：仅水平居中，顶部 padding: 48px 32px，下面整片空白 */
+    padding: 48px 32px;
+    text-align: center;
+  }
+  .legacy-antd-result-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background: #1677FF;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 700;
+  }
+  .legacy-antd-result-icon.is-error { background: #FF4D4F; }
+  .legacy-antd-result-icon.is-403 { background: #F0F5FF; color: #1677FF; border: 1px dashed #91CAFF; font-size: 20px; }
+  .legacy-antd-result-title {
+    font-size: 24px;
+    color: rgba(0, 0, 0, 0.88);
+    line-height: 1.4;
+    font-weight: 400;
+  }
+  .legacy-antd-result-sub {
+    margin-top: 8px;
+    font-size: 14px;
+    color: rgba(0, 0, 0, 0.45);
+  }
+
+  .legacy-stage-topleft {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: var(--bg);
+  }
+  .legacy-stage-pad24 {
+    padding: 24px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: #1677FF;
+    font-size: 13px;
+  }
+  .legacy-wujie-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 28px;
+  }
+  .legacy-wujie-bars span {
+    width: 5px;
+    height: 16px;
+    background: #909090;
+    animation: wujieBar 0.8s ease-in-out infinite alternate;
+  }
+  .legacy-wujie-bars span:nth-child(2) { animation-delay: 0.2s; }
+  .legacy-wujie-bars span:nth-child(3) { animation-delay: 0.4s; }
+
+  /* ==================== 6. 动效定义 ==================== */
+  @keyframes wsvSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes wsvSpinReverse {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+  }
+  @keyframes wsvStarBreath {
+    0%, 100% { transform: scale(0.95); opacity: 0.88; }
+    50% { transform: scale(1.04); opacity: 1; }
+  }
+  @keyframes wsvAuraPulse {
+    0%, 100% { transform: scale(0.92); opacity: 0.65; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+  @keyframes wsvIndeterminate {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(340%); }
+  }
+  @keyframes wsvFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes wujieBar {
+    from { height: 8px; opacity: 0.4; }
+    to { height: 26px; opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wsv-orbit-ring, .wsv-star-core, .wsv-emblem-aura, .wsv-progress-bar {
+      animation: none !important;
+    }
+  }
+  @media (max-width: 820px) {
+    .portal-sider { display: none; }
+    .proto-bar { padding: 0 8px; }
+    .proto-bar-tag { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 原型场景控制条 ==================== -->
+<nav class="proto-bar" id="protoBar" aria-label="原型场景切换">
+  <div class="proto-bar-left">
+    <span class="proto-bar-tag">
+      <svg width="14" height="14" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-width="2.6" stroke-dasharray="18 8"/>
+        <path fill="currentColor" d="M24 12Q25.6 22.4 36 24 25.6 25.6 24 36 22.4 25.6 12 24 22.4 22.4 24 12Z"/>
+      </svg>
+      原型预览
+    </span>
+    <div class="proto-bar-tabs" role="tablist">
+      <button class="proto-tab is-active" data-scene="portal-boot" role="tab">1. 门户启动加载</button>
+      <button class="proto-tab" data-scene="oauth-wait" role="tab">2. 等待统一授权</button>
+      <button class="proto-tab" data-scene="stage-loading" role="tab">3. 子应用加载</button>
+      <button class="proto-tab" data-scene="stage-perm" role="tab">4. 权限加载</button>
+      <button class="proto-tab" data-scene="stage-403" role="tab">5. 无权限 403</button>
+      <button class="proto-tab" data-scene="auth-error" role="tab">6. 授权失败</button>
+    </div>
+  </div>
+  <div class="proto-actions">
+    <button class="proto-pill-btn is-accent" id="btnReplay" title="模拟完整加载交接过程">▶ 演示无缝过渡</button>
+    <button class="proto-pill-btn" id="btnSlow" title="预览超过 6 秒后的慢加载兜底提示">慢加载兜底</button>
+    <button class="proto-pill-btn" id="btnLegacy" title="对比当前线上旧版页面效果">对比旧版</button>
+    <button class="proto-pill-btn" id="btnLang" title="切换中英文">EN</button>
+    <button class="proto-close" id="btnHideBar" title="收起预览条，查看全屏纯净画面">✕</button>
+  </div>
+</nav>
+
+<button class="proto-reopen" id="btnShowBar" hidden>
+  <span>展开场景切换</span>
+</button>
+
+<div class="legacy-banner" id="legacyBanner" hidden>
+  <span>⚠</span>
+  <span id="legacyBannerText">当前显示：旧版线上效果（对比参考）</span>
+</div>
+
+<!-- ==================== 主渲染视口 ==================== -->
+<div class="viewport-root" id="viewportRoot"></div>
+
+<script>
+  const state = {
+    scene: 'portal-boot',
+    legacy: false,
+    slow: false,
+    lang: 'zh',
+    authStep: 1, // 0: 身份校验, 1: 权限同步, 2: 进入工作台
+    stagePhase: 'loading', // 'manifest' | 'mount' | 'auth' | 'done' | 'loading'
+    replaying: false,
+  };
+
+  let replayTimers = [];
+
+  function clearReplay() {
+    replayTimers.forEach(clearTimeout);
+    replayTimers = [];
+    state.replaying = false;
+  }
+
+  // 星垣星盘核心 SVG（与 PortalLoginArt.tsx 同源几何）
+  function renderStellarEmblem(mode = 'loading') {
+    const isAuth = mode === 'authorizing';
+    return `
+      <div class="wsv-emblem" aria-hidden="true">
+        <div class="wsv-emblem-aura"></div>
+        <svg class="wsv-orbit-ring wsv-orbit-ring--slow" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="29" stroke="#315ACB" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 5" />
+        </svg>
+        <svg class="wsv-orbit-ring" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="25" stroke="#DDE6F7" stroke-width="2" />
+          <path d="M32 7 A25 25 0 0 1 56.1 25.5" stroke="url(#wsvArcGrad)" stroke-width="2.4" stroke-linecap="round" />
+          <circle cx="56.1" cy="25.5" r="2.2" fill="#315ACB" />
+          ${isAuth ? `<path d="M32 57 A25 25 0 0 1 11.2 45.8" stroke="#6E94F0" stroke-opacity="0.65" stroke-width="1.8" stroke-linecap="round" />` : ''}
+          <defs>
+            <linearGradient id="wsvArcGrad" x1="32" y1="7" x2="57" y2="26" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#315ACB" stop-opacity="0.08" />
+              <stop offset="65%" stop-color="#315ACB" stop-opacity="0.88" />
+              <stop offset="100%" stop-color="#527CE8" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <svg class="wsv-star-core" viewBox="0 0 48 48" fill="none">
+          <g stroke="currentColor" stroke-opacity="0.34" stroke-width="1.35">
+            <path d="M17.6 15.9a10.4 10.4 0 0 1 12.8 0M32.1 17.6a10.4 10.4 0 0 1 0 12.8M30.4 32.1a10.4 10.4 0 0 1-12.8 0M15.9 30.4a10.4 10.4 0 0 1 0-12.8"/>
+          </g>
+          ${isAuth
+            ? `<path d="M24 13.5c2.6 1.8 5 2.7 7.4 3.1v4.6c0 4.8-2.9 7.8-7.4 9.9-4.5-2.1-7.4-5.1-7.4-9.9v-4.6c2.4-.4 4.8-1.3 7.4-3.1Z" fill="rgba(49,90,203,0.12)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+               <path fill="currentColor" d="M24 18.2Q24.7 21.8 28.3 22.5 24.7 23.2 24 26.8 23.3 23.2 19.7 22.5 23.3 21.8 24 18.2Z"/>`
+            : `<path fill="currentColor" d="M24 14.5Q25.4 22.6 33.5 24 25.4 25.4 24 33.5 22.6 25.4 14.5 24 22.6 22.6 24 14.5Z"/>`
+          }
+        </svg>
+      </div>
+    `;
+  }
+
+  function renderStatusBadge(type) {
+    const icons = {
+      forbidden: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.7" r="1.1" fill="currentColor" stroke="none"/></svg>`,
+      warning: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.8v5.2"/><circle cx="12" cy="16.2" r="0.9" fill="currentColor" stroke="none"/></svg>`,
+      error: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="m9.2 9.2 5.6 5.6m0-5.6-5.6 5.6"/></svg>`,
+      success: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="m8.5 12.3 2.4 2.4 4.8-5.1"/></svg>`,
+    };
+    return `<div class="wsv-status-badge wsv-status-badge--${type}" aria-hidden="true">${icons[type]}</div>`;
+  }
+
+  function renderBrandFoot() {
+    const label = state.lang === 'en' ? 'Stellar Enclosure · Enterprise Workbench' : '星垣工作台 · Stellar Enclosure';
+    return `
+      <div class="wsv-brand-foot">
+        <svg viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-width="2.4" stroke-dasharray="22 8"/>
+          <path fill="currentColor" d="M24 13Q25.4 22.6 35 24 25.4 25.4 24 35 22.6 25.4 13 24 22.6 22.6 24 13Z"/>
+        </svg>
+        <span>${label}</span>
+      </div>
+    `;
+  }
+
+  function renderSlowFallback() {
+    if (!state.slow) return '';
+    const isEn = state.lang === 'en';
+    return `
+      <div class="wsv-slow-hint">
+        <span class="wsv-slow-text">${isEn ? 'Still connecting to the service. You can wait or retry.' : '服务响应较慢，仍在持续连接中…'}</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-default btn-sm" onclick="handleMockRetry()">${isEn ? 'Retry Now' : '重新尝试'}</button>
+          <button class="btn btn-ghost-link btn-sm" onclick="handleResetToBoot()">${isEn ? 'Back to Portal' : '返回门户'}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPortalShell(stageContent, activeNav = 'kb', tabLabel = null) {
+    const isEn = state.lang === 'en';
+    const resolvedTab = tabLabel || (isEn ? 'Knowledge Workspace' : '知识库工作区');
+    return `
+      <div class="portal-shell">
+        <header class="portal-brandbar">
+          <div class="portal-brandbar-left">
+            <button class="portal-app-launcher" aria-label="应用中心">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <rect x="1.5" y="1.5" width="3.5" height="3.5" rx="0.8"/>
+                <rect x="6.25" y="1.5" width="3.5" height="3.5" rx="0.8"/>
+                <rect x="11" y="1.5" width="3.5" height="3.5" rx="0.8"/>
+                <rect x="1.5" y="6.25" width="3.5" height="3.5" rx="0.8"/>
+                <rect x="6.25" y="6.25" width="3.5" height="3.5" rx="0.8"/>
+                <rect x="11" y="6.25" width="3.5" height="3.5" rx="0.8"/>
+                <rect x="1.5" y="11" width="3.5" height="3.5" rx="0.8"/>
+                <rect x="6.25" y="11" width="3.5" height="3.5" rx="0.8"/>
+                <rect x="11" y="11" width="3.5" height="3.5" rx="0.8"/>
+              </svg>
+            </button>
+            <span class="portal-logo-badge">
+              <svg width="16" height="16" viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="2.8" stroke-dasharray="20 8"/>
+                <path fill="currentColor" d="M24 12Q25.6 22.4 36 24 25.6 25.6 24 36 22.4 25.6 12 24 22.4 22.4 24 12Z"/>
+              </svg>
+            </span>
+            <span class="portal-brand-name">${isEn ? 'Stellar Workbench' : '星垣工作台'}</span>
+            <span class="portal-tenant-tag">control</span>
+          </div>
+          <div class="portal-brandbar-right">
+            <div class="portal-user-chip">
+              <span class="portal-avatar">星</span>
+              <span>${isEn ? 'Stellar Admin' : '星垣超管'}</span>
+            </div>
+          </div>
+        </header>
+        <div class="portal-tabbar">
+          <span class="portal-tab-icon" title="收起侧栏">☰</span>
+          <span class="portal-tab-icon" title="工作台首页">⌂</span>
+          <span class="portal-tab-sep"></span>
+          <div class="portal-tab-item">${isEn ? 'Portal Home' : '工作台首页'}</div>
+          <div class="portal-tab-item is-active">
+            <span>${resolvedTab}</span>
+            <span style="opacity:.55;font-size:11px;">×</span>
+          </div>
+        </div>
+        <div class="portal-body">
+          <aside class="portal-sider">
+            <div class="portal-sider-group">${isEn ? 'YAOGUANG KNOWLEDGE' : '瑶光 · 知识与检索'}</div>
+            <div class="portal-sider-item ${activeNav === 'kb' ? 'is-active' : ''}">${isEn ? 'Knowledge Bases' : '知识库工作区'}</div>
+            <div class="portal-sider-item ${activeNav === 'wiki' ? 'is-active' : ''}">${isEn ? 'Enterprise Wiki' : '企业 Wiki 文档'}</div>
+            <div class="portal-sider-item ${activeNav === 'qa' ? 'is-active' : ''}">${isEn ? 'RAG Assistant' : '智能检索问答'}</div>
+            <div class="portal-sider-group">${isEn ? 'GOVERNANCE' : '平台治理'}</div>
+            <div class="portal-sider-item ${activeNav === 'perm' ? 'is-active' : ''}">${isEn ? 'Data Scopes & ACL' : '数据权限策略'}</div>
+          </aside>
+          <main class="portal-content">
+            ${stageContent}
+          </main>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLegacySpin(text) {
+    return `
+      <div class="legacy-spin-row">
+        <span class="legacy-antd-spin"><i></i><i></i><i></i><i></i></span>
+        <span style="color:rgba(0,0,0,0.45);font-size:14px;">${text}</span>
+      </div>
+    `;
+  }
+
+  function renderScene() {
+    const root = document.getElementById('viewportRoot');
+    const isEn = state.lang === 'en';
+    const banner = document.getElementById('legacyBanner');
+    const bannerText = document.getElementById('legacyBannerText');
+
+    // ========== 旧版对照视图 ==========
+    if (state.legacy) {
+      banner.hidden = false;
+      if (state.scene === 'portal-boot') {
+        bannerText.textContent = isEn
+          ? 'Legacy: .portal-center-loading CSS missing → spinner stuck at top-left (0, 0)'
+          : '当前显示旧版缺陷：.portal-center-loading 未定义，转圈和文字直接贴在左上角 (0, 0)';
+        root.innerHTML = `
+          <div class="legacy-fullscreen-topleft">
+            ${renderLegacySpin(isEn ? 'Loading…' : '正在加载…')}
+          </div>
+        `;
+        return;
+      }
+      if (state.scene === 'oauth-wait') {
+        bannerText.textContent = isEn
+          ? 'Legacy: bare AntD <Result> → pinned to top-center with empty bottom'
+          : '当前显示旧版缺陷：裸 AntD <Result> 仅水平居中、无垂直居中，文字飘在上方中间';
+        root.innerHTML = `
+          <div class="legacy-antd-result-top">
+            <div class="legacy-antd-result-icon">i</div>
+            <div class="legacy-antd-result-title">${isEn ? 'Completing application authorization' : '正在完成应用授权'}</div>
+          </div>
+        `;
+        return;
+      }
+      if (state.scene === 'stage-loading') {
+        bannerText.textContent = isEn
+          ? 'Legacy: bare <Spin> at top-left + Wujie grey bars flash'
+          : '当前显示旧版缺陷：工作台内裸 <Spin> / padding:24 钉在左上角，随后闪出 Wujie 灰竖条';
+        root.innerHTML = renderPortalShell(`
+          <div class="legacy-stage-topleft">
+            <div class="legacy-stage-pad24">
+              <span class="legacy-antd-spin"><i></i><i></i><i></i><i></i></span>
+              <span>${isEn ? 'Checking session…' : '校验登录态'}</span>
+            </div>
+            <div style="padding:0 24px;color:#94A3B8;font-size:12px;">
+              （挂载间隙还会闪现 Wujie 默认灰条：<span class="legacy-wujie-bars" style="vertical-align:middle;margin-left:6px;"><span></span><span></span><span></span></span>）
+            </div>
+          </div>
+        `);
+        return;
+      }
+      if (state.scene === 'stage-perm') {
+        bannerText.textContent = isEn
+          ? 'Legacy: <Result status="info" title="正在加载应用权限" /> pinned at top-center'
+          : '当前显示旧版缺陷：裸 <Result status="info"> 贴在工作台内容区上方中间，未垂直居中';
+        root.innerHTML = renderPortalShell(`
+          <div class="legacy-antd-result-top" style="background:transparent;">
+            <div class="legacy-antd-result-icon">i</div>
+            <div class="legacy-antd-result-title">${isEn ? 'Loading application permissions' : '正在加载应用权限'}</div>
+          </div>
+        `, 'perm');
+        return;
+      }
+      if (state.scene === 'stage-403') {
+        bannerText.textContent = isEn
+          ? 'Legacy: bare 403 <Result> pinned to top-center'
+          : '当前显示旧版缺陷：403 无权限页直接渲染裸 <Result>，同样飘在内容区上方';
+        root.innerHTML = renderPortalShell(`
+          <div class="legacy-antd-result-top" style="background:transparent;">
+            <div class="legacy-antd-result-icon is-403">403</div>
+            <div class="legacy-antd-result-title">${isEn ? 'No permission to access this application' : '当前账号无权访问此应用'}</div>
+          </div>
+        `, 'perm');
+        return;
+      }
+      if (state.scene === 'auth-error') {
+        bannerText.textContent = isEn
+          ? 'Legacy: bare error <Result> pinned to top-center'
+          : '当前显示旧版缺陷：授权失败页裸 <Result> 飘在顶部，下方大片空白';
+        root.innerHTML = `
+          <div class="legacy-antd-result-top">
+            <div class="legacy-antd-result-icon is-error">×</div>
+            <div class="legacy-antd-result-title">${isEn ? 'Unable to complete sign-in' : '无法完成登录'}</div>
+            <div style="margin-top:24px;">
+              <button class="btn btn-primary" onclick="handleMockRetry()">${isEn ? 'Sign In Again' : '重新登录'}</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+    }
+
+    banner.hidden = true;
+
+    // ========== 新版方案视图 ==========
+    if (state.scene === 'portal-boot') {
+      root.innerHTML = `
+        <main class="wsv-fullscreen" role="status" aria-live="polite">
+          <section class="wsv-card">
+            ${renderStellarEmblem('loading')}
+            <h1 class="wsv-title">${isEn ? 'Loading Stellar Workbench' : '正在加载星垣工作台'}</h1>
+            <p class="wsv-desc">${isEn ? 'Restoring your session and workspace configuration…' : '正在恢复当前会话与工作台配置，请稍候…'}</p>
+            <div class="wsv-progress-track" aria-hidden="true"><div class="wsv-progress-bar"></div></div>
+            ${renderSlowFallback()}
+          </section>
+          ${renderBrandFoot()}
+        </main>
+      `;
+      return;
+    }
+
+    if (state.scene === 'oauth-wait') {
+      const steps = isEn
+        ? ['Verify Identity', 'Sync Permissions', 'Enter Workspace']
+        : ['校验身份凭证', '同步应用权限', '进入工作台'];
+      const stepHtml = steps.map((label, idx) => {
+        const cls = idx < state.authStep ? 'is-done' : idx === state.authStep ? 'is-active' : '';
+        return `
+          ${idx > 0 ? '<span class="wsv-step-sep"></span>' : ''}
+          <span class="wsv-step ${cls}"><i class="wsv-step-dot"></i>${label}</span>
+        `;
+      }).join('');
+
+      const isDone = state.authStep >= 3;
+      root.innerHTML = `
+        <main class="wsv-fullscreen" role="status" aria-live="polite">
+          <section class="wsv-card">
+            ${isDone ? renderStatusBadge('success') : renderStellarEmblem('authorizing')}
+            <h1 class="wsv-title">${
+              isDone
+                ? (isEn ? 'Authorization Complete' : '应用授权已完成')
+                : (isEn ? 'Completing Identity Authorization' : '正在完成统一身份授权')
+            }</h1>
+            <p class="wsv-desc">${
+              isDone
+                ? (isEn ? 'Redirecting you back to Stellar Workbench…' : '身份与权限已就绪，正在自动返回工作台…')
+                : (isEn ? 'Exchanging OAuth credentials and syncing tenant permissions. You will be redirected automatically.' : '正在与统一身份中心交换授权凭证并同步租户权限，完成后将自动跳转。')
+            }</p>
+            ${!isDone ? `<div class="wsv-progress-track" aria-hidden="true"><div class="wsv-progress-bar"></div></div>` : ''}
+            <div class="wsv-steps" id="oauthSteps">${stepHtml}</div>
+            ${!isDone ? renderSlowFallback() : ''}
+          </section>
+          ${renderBrandFoot()}
+        </main>
+      `;
+      return;
+    }
+
+    if (state.scene === 'stage-loading') {
+      const phaseCopy = {
+        loading: {
+          title: isEn ? 'Loading Knowledge Workspace' : '正在加载「瑶光 · 知识库工作区」',
+          desc: isEn ? 'Initializing application module and verifying workspace session…' : '正在挂载子应用并校验当前租户访问会话…',
+        },
+        manifest: {
+          title: isEn ? 'Loading Knowledge Workspace' : '正在加载「瑶光 · 知识库工作区」',
+          desc: isEn ? 'Step 1/3 · Fetching application manifest…' : '步骤 1/3 · 获取子应用清单与运行契约…',
+        },
+        mount: {
+          title: isEn ? 'Loading Knowledge Workspace' : '正在加载「瑶光 · 知识库工作区」',
+          desc: isEn ? 'Step 2/3 · Mounting micro-frontend sandbox…' : '步骤 2/3 · 挂载微前端沙箱（已屏蔽 Wujie 默认灰条）…',
+        },
+        auth: {
+          title: isEn ? 'Loading Knowledge Workspace' : '正在加载「瑶光 · 知识库工作区」',
+          desc: isEn ? 'Step 3/3 · Verifying tenant session & data scopes…' : '步骤 3/3 · 校验当前登录态与数据权限范围…',
+        },
+      };
+
+      const activeCopy = phaseCopy[state.stagePhase] || phaseCopy.loading;
+      const showBiz = state.stagePhase === 'done' || state.stagePhase === 'fading';
+      const overlayFading = state.stagePhase === 'fading';
+
+      const bizContent = `
+        <div class="mock-business-page">
+          <div class="mock-biz-bar">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <strong style="font-size:14px;">${isEn ? 'Knowledge Bases' : '知识库列表'}</strong>
+              <span style="font-size:12px;color:var(--sub);">${isEn ? 'Seamless fade-in complete — zero jump or flash' : '180ms 平滑淡出完成 · 全程零跳动、无左上角闪屏'}</span>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="runReplay()">${isEn ? 'Replay Transition' : '重新演示过渡'}</button>
+          </div>
+          <div class="mock-biz-table">
+            <div class="mock-row"><span><strong>星垣平台官方知识库</strong> · 公共只读向量库 (control)</span><span style="color:var(--primary);">进入工作区 →</span></div>
+            <div class="mock-row"><span><strong>云原生架构运维手册</strong> · 混合检索 + 多模态分块</span><span style="color:var(--primary);">进入工作区 →</span></div>
+            <div class="mock-row"><span><strong>研发安全与权限治理规范</strong> · 组织级数据权限</span><span style="color:var(--primary);">进入工作区 →</span></div>
+          </div>
+        </div>
+      `;
+
+      const stageLoader = `
+        <div class="wsv-stage" role="status" aria-live="polite">
+          <div class="wsv-stage-inner">
+            ${renderStellarEmblem('loading')}
+            <h2 class="wsv-title" id="stageLoadingTitle">${activeCopy.title}</h2>
+            <p class="wsv-desc" id="stageLoadingDesc">${activeCopy.desc}</p>
+            <div class="wsv-progress-track" aria-hidden="true"><div class="wsv-progress-bar"></div></div>
+            ${renderSlowFallback()}
+          </div>
+        </div>
+      `;
+
+      const stageHtml = showBiz
+        ? `${bizContent}${state.stagePhase === 'fading' ? `<div class="stage-overlay is-fading">${stageLoader}</div>` : ''}`
+        : stageLoader;
+
+      root.innerHTML = renderPortalShell(stageHtml, 'kb');
+      return;
+    }
+
+    if (state.scene === 'stage-perm') {
+      root.innerHTML = renderPortalShell(`
+        <div class="wsv-stage" role="status" aria-live="polite">
+          <div class="wsv-stage-inner">
+            ${renderStellarEmblem('authorizing')}
+            <h2 class="wsv-title">${isEn ? 'Loading Application Permissions' : '正在加载应用权限'}</h2>
+            <p class="wsv-desc">${isEn ? 'Syncing your authorized applications and menu capabilities for tenant control…' : '正在同步当前租户（control）下可访问的应用与页面权限…'}</p>
+            <div class="wsv-progress-track" aria-hidden="true"><div class="wsv-progress-bar"></div></div>
+            ${renderSlowFallback()}
+          </div>
+        </div>
+      `, 'perm', isEn ? 'Permission Sync' : '应用权限同步');
+      return;
+    }
+
+    if (state.scene === 'stage-403') {
+      root.innerHTML = renderPortalShell(`
+        <div class="wsv-stage" role="alert">
+          <div class="wsv-stage-inner">
+            ${renderStatusBadge('forbidden')}
+            <h2 class="wsv-title">${isEn ? 'Access Restricted' : '当前账号暂无访问权限'}</h2>
+            <p class="wsv-desc">${isEn ? 'Your current identity does not have permission to open this workspace. Contact your tenant administrator if you need access.' : '当前身份尚未获得该工作区或页面的访问授权，如需开通请联系租户管理员。'}</p>
+            <div class="wsv-actions">
+              <button class="btn btn-primary" onclick="handleMockRetry()">${isEn ? 'Refresh Permissions' : '刷新权限'}</button>
+              <button class="btn btn-default" onclick="handleResetToBoot()">${isEn ? 'Back to Home' : '返回工作台首页'}</button>
+            </div>
+          </div>
+        </div>
+      `, 'perm', isEn ? 'Access Denied' : '访问受限');
+      return;
+    }
+
+    if (state.scene === 'auth-error') {
+      root.innerHTML = `
+        <main class="wsv-fullscreen" role="alert">
+          <section class="wsv-card">
+            ${renderStatusBadge('error')}
+            <h1 class="wsv-title">${isEn ? 'Authorization Failed' : '无法完成统一身份授权'}</h1>
+            <p class="wsv-desc">${isEn ? 'Unable to verify your sign-in session. Please sign in again to continue.' : '当前登录授权未通过或已失效，请重新登录以继续访问。'}</p>
+            <div class="wsv-actions">
+              <button class="btn btn-primary" onclick="handleMockRetry()">${isEn ? 'Sign In Again' : '重新登录'}</button>
+              <button class="btn btn-default" onclick="handleResetToBoot()">${isEn ? 'Return to Portal' : '返回门户'}</button>
+            </div>
+          </section>
+          ${renderBrandFoot()}
+        </main>
+      `;
+    }
+  }
+
+  function updateOAuthStepInPlace(step) {
+    state.authStep = step;
+    const container = document.getElementById('oauthSteps');
+    if (!container || step >= 3) {
+      renderScene();
+      return;
+    }
+    const items = container.querySelectorAll('.wsv-step');
+    items.forEach((el, idx) => {
+      el.classList.toggle('is-done', idx < step);
+      el.classList.toggle('is-active', idx === step);
+    });
+  }
+
+  function updateStagePhaseInPlace(phase) {
+    state.stagePhase = phase;
+    const isEn = state.lang === 'en';
+    const descMap = {
+      manifest: isEn ? 'Step 1/3 · Fetching application manifest…' : '步骤 1/3 · 获取子应用清单与运行契约…',
+      mount: isEn ? 'Step 2/3 · Mounting micro-frontend sandbox…' : '步骤 2/3 · 挂载微前端沙箱（已屏蔽 Wujie 默认灰条）…',
+      auth: isEn ? 'Step 3/3 · Verifying tenant session & data scopes…' : '步骤 3/3 · 校验当前登录态与数据权限范围…',
+    };
+    const descEl = document.getElementById('stageLoadingDesc');
+    if (descEl && descMap[phase]) {
+      descEl.textContent = descMap[phase];
+      return;
+    }
+    renderScene();
+  }
+
+  function runReplay() {
+    clearReplay();
+    state.legacy = false;
+    state.slow = false;
+    syncControlUI();
+
+    if (state.scene === 'oauth-wait') {
+      state.replaying = true;
+      state.authStep = 0;
+      renderScene();
+      replayTimers.push(setTimeout(() => updateOAuthStepInPlace(1), 950));
+      replayTimers.push(setTimeout(() => updateOAuthStepInPlace(2), 1900));
+      replayTimers.push(setTimeout(() => updateOAuthStepInPlace(3), 2850));
+      replayTimers.push(setTimeout(() => { state.authStep = 1; state.replaying = false; renderScene(); }, 4600));
+      return;
+    }
+
+    // 默认演示工作台内“清单 → 挂载 → 鉴权 → 180ms 淡出进入业务页”无缝交接（徽标持续旋转不重置）
+    state.scene = 'stage-loading';
+    state.replaying = true;
+    state.stagePhase = 'manifest';
+    syncControlUI();
+    renderScene();
+
+    replayTimers.push(setTimeout(() => updateStagePhaseInPlace('mount'), 950));
+    replayTimers.push(setTimeout(() => updateStagePhaseInPlace('auth'), 1900));
+    replayTimers.push(setTimeout(() => {
+      state.stagePhase = 'fading';
+      renderScene();
+    }, 2850));
+    replayTimers.push(setTimeout(() => {
+      state.stagePhase = 'done';
+      state.replaying = false;
+      renderScene();
+    }, 3080));
+  }
+
+  window.runReplay = runReplay;
+
+  window.handleMockRetry = function () {
+    clearReplay();
+    state.slow = false;
+    if (state.scene === 'auth-error') {
+      state.scene = 'oauth-wait';
+      state.authStep = 0;
+      syncControlUI();
+      runReplay();
+      return;
+    }
+    if (state.scene === 'stage-403') {
+      state.scene = 'stage-perm';
+      syncControlUI();
+      renderScene();
+      replayTimers.push(setTimeout(() => {
+        state.scene = 'stage-loading';
+        state.stagePhase = 'done';
+        syncControlUI();
+        renderScene();
+      }, 1100));
+      return;
+    }
+    renderScene();
+  };
+
+  window.handleResetToBoot = function () {
+    clearReplay();
+    state.slow = false;
+    state.scene = 'portal-boot';
+    syncControlUI();
+    renderScene();
+  };
+
+  function syncControlUI() {
+    document.querySelectorAll('.proto-tab').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.scene === state.scene);
+    });
+    document.getElementById('btnLegacy').classList.toggle('is-on', state.legacy);
+    document.getElementById('btnSlow').classList.toggle('is-on', state.slow);
+    document.getElementById('btnLang').textContent = state.lang === 'zh' ? 'EN' : '中文';
+  }
+
+  document.querySelectorAll('.proto-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      clearReplay();
+      state.scene = btn.dataset.scene;
+      state.stagePhase = 'loading';
+      state.authStep = 1;
+      syncControlUI();
+      renderScene();
+    });
+  });
+
+  document.getElementById('btnReplay').addEventListener('click', runReplay);
+
+  document.getElementById('btnLegacy').addEventListener('click', () => {
+    clearReplay();
+    state.legacy = !state.legacy;
+    if (state.legacy) state.slow = false;
+    syncControlUI();
+    renderScene();
+  });
+
+  document.getElementById('btnSlow').addEventListener('click', () => {
+    clearReplay();
+    state.slow = !state.slow;
+    if (state.slow) {
+      state.legacy = false;
+      if (state.scene === 'stage-403' || state.scene === 'auth-error') {
+        state.scene = 'oauth-wait';
+      }
+      state.stagePhase = 'loading';
+    }
+    syncControlUI();
+    renderScene();
+  });
+
+  document.getElementById('btnLang').addEventListener('click', () => {
+    state.lang = state.lang === 'zh' ? 'en' : 'zh';
+    syncControlUI();
+    renderScene();
+  });
+
+  document.getElementById('btnHideBar').addEventListener('click', () => {
+    document.getElementById('protoBar').classList.add('is-collapsed');
+    document.getElementById('btnShowBar').hidden = false;
+  });
+
+  document.getElementById('btnShowBar').addEventListener('click', () => {
+    document.getElementById('protoBar').classList.remove('is-collapsed');
+    document.getElementById('btnShowBar').hidden = true;
+  });
+
+  syncControlUI();
+  renderScene();
+</script>
+</body>
+</html>

@@ -1,0 +1,2565 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>个人资料 · 星垣工作台</title>
+<meta name="description" content="星垣企业数字平台个人资料页重构原型（基础信息、银行卡、证件信息、职员与履历、登录日志）。默认阅读态，点击编辑信息后修改保存。按 V 对比旧版。">
+<style>
+  :root {
+    --ink: #172a4b;
+    --ink-2: #304566;
+    --sub: #586d8b;
+    --muted: #7c8fa9;
+    --primary: #295dd2;
+    --primary-hover: #214eb5;
+    --primary-soft: #eaf1ff;
+    --line: #dde5f0;
+    --line-soft: #ebf0f7;
+    --card-edge: #e4ebf6;
+    --surface: #ffffff;
+    --base: #f3f6fb;
+    --success: #057b58;
+    --success-bg: #e3f8f0;
+    --danger: #cf2d3a;
+    --danger-bg: #fff1f2;
+    --purple: #6039c7;
+    --purple-bg: #f2edff;
+    --radius: 14px;
+    --elevation: 0 1px 2px rgba(30, 54, 86, .035), 0 8px 22px -14px rgba(36, 60, 105, .14);
+    --elevation-hover: 0 4px 14px rgba(34, 61, 108, .06), 0 12px 28px -14px rgba(33, 69, 130, .16);
+    --top-track: 56px;
+    --foot-track: 36px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "SFMono-Regular", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--base);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid #6d9fff; outline-offset: 2px; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+
+  /* ==================== Portal Shell ==================== */
+  .portal-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--top-track) minmax(0, 1fr) var(--foot-track);
+    grid-template-areas: "header" "workspace" "footer";
+    height: 100vh;
+    height: 100dvh;
+    background: var(--base);
+  }
+
+  /* Header Brandbar */
+  .portal-brandbar {
+    grid-area: header;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    height: var(--top-track);
+    background: linear-gradient(102deg, #101f3d 0%, #1a3664 48%, #11284d 100%);
+    color: #fff;
+    box-shadow: 0 1px 0 rgba(15, 41, 78, .12), 0 2px 12px rgba(10, 33, 71, .16);
+    position: relative;
+    z-index: 30;
+  }
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 100%;
+    padding: 0 24px 0 18px;
+    white-space: nowrap;
+  }
+  .brand-drawer-btn {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    border: 0;
+    background: transparent;
+    color: #ebf4ff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 9px;
+    position: relative;
+    transition: background .15s;
+  }
+  .brand-drawer-btn::after {
+    content: "";
+    position: absolute;
+    right: -10px; top: 7px; bottom: 7px;
+    width: 1px;
+    background: rgba(214, 228, 255, .24);
+  }
+  .brand-drawer-btn:hover { background: rgba(203, 230, 255, .15); }
+  .brand-logo {
+    width: 29px; height: 29px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 1px 6px rgba(131, 175, 255, .36));
+  }
+  .brand-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    color: #fff;
+  }
+
+  .tabbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+  .tabbar-fixed {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 12px;
+    border-right: 1px solid rgba(199, 222, 255, .22);
+    flex-shrink: 0;
+  }
+  .tab-btn, .tab-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #c7d7f6;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .tab-btn:hover, .tab-chip:hover { background: rgba(240, 247, 255, .1); color: #fff; }
+  .tab-chip.active {
+    background: rgba(201, 224, 255, .16);
+    border-color: rgba(193, 217, 255, .22);
+    color: #fff;
+    font-weight: 600;
+  }
+  .tab-chip .tab-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #8fbeff;
+    flex-shrink: 0;
+  }
+  .tab-chip .tab-close {
+    width: 18px; height: 18px;
+    border-radius: 5px;
+    display: inline-grid;
+    place-items: center;
+    color: #c7d7f6;
+    font-size: 12px;
+    margin-left: 4px;
+  }
+  .tab-chip .tab-close:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+
+  .brand-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 18px 0 12px;
+    position: relative;
+  }
+  .user-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 38px;
+    padding: 0 10px 0 6px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #fcfdff;
+    font-weight: 500;
+    transition: background .15s;
+  }
+  .user-trigger:hover { background: rgba(203, 230, 255, .16); }
+  .user-trigger-avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(229, 237, 255, .75);
+    background: #c9e4ff;
+    color: #163773;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .user-trigger-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .user-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 18px;
+    width: 220px;
+    background: #fff;
+    border: 1px solid var(--card-edge);
+    border-radius: 13px;
+    padding: 6px;
+    box-shadow: 0 12px 34px rgba(22, 61, 115, .16);
+    color: var(--ink);
+    z-index: 60;
+  }
+  .user-dropdown-head {
+    padding: 8px 10px 10px;
+    border-bottom: 1px solid var(--line-soft);
+    margin-bottom: 4px;
+  }
+  .user-dropdown-head strong { display: block; font-size: 14px; color: var(--ink); }
+  .user-dropdown-head span { display: block; font-size: 12px; color: var(--sub); }
+  .dropdown-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 13px;
+    text-align: left;
+  }
+  .dropdown-btn:hover { background: var(--primary-soft); color: var(--primary); }
+  .dropdown-btn.danger { color: var(--danger); }
+  .dropdown-btn.danger:hover { background: var(--danger-bg); }
+  .dropdown-sep { height: 1px; background: var(--line-soft); margin: 4px 6px; }
+
+  /* ==================== Workspace ==================== */
+  .portal-workspace {
+    grid-area: workspace;
+    overflow: auto;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: #cdd9eb transparent;
+    padding: clamp(18px, 1.8vw, 28px) clamp(16px, 2vw, 32px) 44px;
+  }
+
+  .profile-container {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  .page-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .page-title-wrap h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 650;
+    color: var(--ink);
+    letter-spacing: .01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .page-title-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--sub);
+  }
+  .page-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid #d5dfee;
+    background: #fff;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all .15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: #aac3f3; color: var(--primary); background: #f8fbff; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(165deg, #397afe, #2859dd);
+    border-color: #2c64e4;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(49, 111, 238, .22);
+  }
+  .btn-primary:hover:not(:disabled) { background: #2354cf; border-color: #2354cf; color: #fff; }
+  .btn-soft {
+    background: var(--primary-soft);
+    border-color: #d6e4ff;
+    color: var(--primary);
+  }
+  .btn-soft:hover:not(:disabled) { background: #dce8ff; border-color: #bdd3ff; }
+  .btn-danger-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--danger);
+  }
+  .btn-danger-ghost:hover:not(:disabled) { background: var(--danger-bg); border-color: #fecdd3; color: var(--danger); }
+  .btn-sm { height: 30px; padding: 0 11px; font-size: 12.5px; border-radius: 7px; }
+  .btn-xs { height: 26px; padding: 0 8px; font-size: 12px; border-radius: 6px; }
+  .btn-icon { width: 28px; height: 28px; padding: 0; border-radius: 7px; }
+  .btn-link {
+    border: 0; background: transparent; color: var(--primary); padding: 0 4px; height: auto; font-size: 12.5px; font-weight: 500;
+  }
+  .btn-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Two-Column Layout */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 272px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .profile-rail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--card-edge);
+    border-radius: var(--radius);
+    box-shadow: var(--elevation);
+    overflow: hidden;
+  }
+  .card.editing {
+    border-color: #9ec0fb;
+    box-shadow: 0 0 0 3px rgba(41, 93, 210, .08), var(--elevation);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--line-soft);
+    min-height: 54px;
+    flex-wrap: wrap;
+  }
+  .card-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .card-title-icon {
+    width: 30px; height: 30px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-soft);
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+  .card-title-icon.teal { background: #e3f7f5; color: #0f766e; }
+  .card-title-icon.purple { background: var(--purple-bg); color: var(--purple); }
+  .card-title { margin: 0; font-size: 15.5px; font-weight: 620; color: var(--ink); }
+  .card-subtitle { font-size: 12.5px; color: var(--sub); margin: 2px 0 0; }
+  .card-body { padding: 20px; }
+
+  /* Identity Card */
+  .identity-card {
+    background: radial-gradient(ellipse 115% 65% at 50% 0%, #e4eeff 0%, #f5f9ff 44%, #ffffff 78%);
+    padding: 24px 18px 20px;
+    text-align: center;
+  }
+  .avatar-box {
+    position: relative;
+    width: 86px; height: 86px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    box-shadow: 0 6px 18px rgba(41, 93, 210, .18);
+    background: linear-gradient(145deg, #dce8ff, #eef4ff);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: 700;
+    overflow: hidden;
+  }
+  .avatar-box.editable { cursor: pointer; }
+  .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(16, 31, 61, .58);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11px;
+    opacity: 0;
+    transition: opacity .16s ease;
+  }
+  .avatar-box.editable:hover .avatar-overlay { opacity: 1; }
+  .identity-name {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .identity-account {
+    margin: 3px 0 10px;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+  .identity-org-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eef4ff;
+    border: 1px solid #d7e4ff;
+    color: #204db6;
+    font-size: 12px;
+    font-weight: 500;
+    max-width: 100%;
+  }
+  .avatar-edit-actions {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #dce6f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Left Navigation */
+  .side-nav {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .side-nav-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-2);
+    text-align: left;
+    transition: all .15s ease;
+  }
+  .side-nav-btn:hover { background: #f4f8ff; color: var(--primary); }
+  .side-nav-btn.active {
+    background: #ebf2ff;
+    border-color: #d2e2ff;
+    color: var(--primary);
+  }
+  .side-nav-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: #f2f6fc;
+    color: #587096;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .side-nav-btn.active .side-nav-icon { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(41, 93, 210, .12); }
+  .side-nav-text { flex: 1; min-width: 0; }
+  .side-nav-text strong { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+  .side-nav-text small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side-nav-btn.active .side-nav-text small { color: #577ec9; }
+  .nav-badge {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #eef3fa;
+    color: var(--sub);
+    flex-shrink: 0;
+  }
+  .side-nav-btn.active .nav-badge { background: #d8e6ff; color: var(--primary); }
+
+  /* Right Content */
+  .content-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  /* Tags */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+  .tag-blue { background: #e8f0ff; color: #2052cb; }
+  .tag-success { background: var(--success-bg); color: var(--success); }
+  .tag-danger { background: var(--danger-bg); color: var(--danger); }
+  .tag-purple { background: var(--purple-bg); color: var(--purple); }
+  .tag-gray { background: #eff3f9; color: #546885; }
+  .tag-dot::before {
+    content: "";
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Forms (Edit Mode) */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.span-2 { grid-column: 1 / -1; }
+  .field-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 550;
+    color: #3a4f70;
+  }
+  .field-label .req { color: var(--danger); margin-left: 2px; }
+  .field-label .hint { font-size: 11.5px; font-weight: 400; color: var(--muted); }
+  .input, .select, .textarea {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 12px;
+    border: 1px solid #d5dfee;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 13.5px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .textarea { min-height: 84px; resize: vertical; line-height: 1.6; }
+  .input:hover, .select:hover, .textarea:hover { border-color: #9eb9ec; }
+  .input:focus, .select:focus, .textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(41, 93, 210, .12);
+  }
+  .input[readonly], .input:disabled {
+    background: #f6f8fc;
+    color: #546987;
+    border-color: #e4ebf5;
+    cursor: default;
+  }
+
+  /* Read-Only Info Grid (View Mode) */
+  .kv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .kv-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .kv-item {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f8faff;
+    border: 1px solid #e9eff8;
+    min-width: 0;
+  }
+  .kv-item .k {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .kv-item .v {
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 560;
+    color: var(--ink);
+    word-break: break-word;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .kv-item .v.prose {
+    font-weight: 420;
+    color: var(--ink-2);
+    line-height: 1.65;
+  }
+
+  /* Bank Card Grid */
+  .bank-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .bank-tile {
+    border: 1px solid #dce6f5;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #ffffff 0%, #f8faff 100%);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color .16s, box-shadow .16s;
+  }
+  .bank-tile:hover { border-color: #b5cefa; box-shadow: var(--elevation-hover); }
+  .bank-tile.is-salary { border-top: 3px solid #295dd2; }
+  .bank-tile.is-expense { border-top: 3px solid #0f9488; }
+  .bank-tile.is-other { border-top: 3px solid #7c5fd4; }
+  .bank-tile-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .bank-name-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .bank-emblem {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: #eaf1ff;
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13.5px;
+    flex-shrink: 0;
+  }
+  .bank-tile.is-expense .bank-emblem { background: #e1f7f4; color: #0f766e; }
+  .bank-tile.is-other .bank-emblem { background: var(--purple-bg); color: var(--purple); }
+  .bank-title { font-size: 14.5px; font-weight: 620; color: var(--ink); line-height: 1.35; }
+  .bank-sub { font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .bank-card-no {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #f1f6fd;
+    border: 1px solid #e1eaf7;
+  }
+  .bank-card-no code {
+    font-family: var(--mono);
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    color: var(--ink);
+  }
+  .bank-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+  .bank-meta b { color: var(--ink-2); font-weight: 560; }
+  .bank-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed #e2eaf6;
+    flex-wrap: wrap;
+  }
+
+  /* Attachment Chips */
+  .attach-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .attach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #f2f6fd;
+    border: 1px solid #dce6f5;
+    font-size: 12px;
+    color: #2f4b78;
+  }
+  .attach-chip button {
+    border: 0; background: transparent; color: var(--muted); padding: 0 2px; font-size: 12px; line-height: 1;
+  }
+  .attach-chip button:hover { color: var(--danger); }
+
+  /* Identity Doc Cards */
+  .doc-card {
+    border: 1px solid #dce6f5;
+    border-radius: 12px;
+    background: #fff;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .doc-card:last-child { margin-bottom: 0; }
+  .doc-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line-soft);
+    flex-wrap: wrap;
+  }
+  .doc-country {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 630;
+    color: var(--ink);
+  }
+
+  /* Timeline */
+  .timeline { display: flex; flex-direction: column; gap: 12px; }
+  .timeline-item {
+    position: relative;
+    padding: 14px 16px 14px 20px;
+    border: 1px solid #e4ecf7;
+    border-radius: 11px;
+    background: #fbfdff;
+  }
+  .timeline-item::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 14px; bottom: 14px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--primary);
+  }
+  .timeline-item.edu::before { background: #149e99; }
+  .timeline-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .timeline-title { font-size: 14.5px; font-weight: 620; color: var(--ink); }
+  .timeline-period { font-size: 12px; color: var(--sub); font-family: var(--mono); }
+  .timeline-body { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+  .timeline-note { margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+  /* Login Logs Table & Filter */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .filter-bar .input, .filter-bar .select {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 13px;
+    width: auto;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table.clean-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .clean-table th {
+    text-align: left;
+    padding: 11px 16px;
+    background: #f7faff;
+    color: #455b7a;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-bottom: 1px solid #e4ebf5;
+    white-space: nowrap;
+  }
+  .clean-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #edf1f7;
+    color: var(--ink-2);
+    vertical-align: middle;
+  }
+  .clean-table tr:last-child td { border-bottom: 0; }
+  .clean-table tbody tr:hover td { background: #f8fbff; }
+
+  /* Edit Action Bar inside card */
+  .edit-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  /* Legacy View */
+  .legacy-wrap { max-width: 1000px; margin: 0 auto; }
+  .legacy-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 11px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #9a3412;
+    margin-bottom: 18px;
+    font-size: 13px;
+  }
+  .legacy-grid {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* Footer */
+  .portal-foot {
+    grid-area: footer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    height: var(--foot-track);
+    padding: 0 16px 0 20px;
+    background: #fff;
+    border-top: 1px solid #d8e1ed;
+    font-size: 12px;
+    color: #596e89;
+    white-space: nowrap;
+    z-index: 25;
+  }
+  .foot-left, .foot-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .foot-sep { width: 1px; height: 13px; background: #d9e2ef; }
+  .foot-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 25px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid #dce5f2;
+    background: #f6f9fe;
+    color: #3a5277;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all .15s;
+  }
+  .foot-chip:hover { border-color: #acc6f5; color: var(--primary); background: #edf4ff; }
+  .foot-chip.active { background: #295dd2; border-color: #295dd2; color: #fff; }
+  .foot-chip kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px; height: 16px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, .75);
+    border: 1px solid #d1dceb;
+    color: #294568;
+    font-size: 10.5px;
+    font-family: var(--mono);
+  }
+  .foot-chip.active kbd { background: rgba(255, 255, 255, .2); border-color: rgba(255, 255, 255, .35); color: #fff; }
+
+  /* Modal & Toast */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 31, 61, .46);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+  }
+  .modal-box {
+    width: min(620px, 100%);
+    max-height: calc(100dvh - 40px);
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid var(--card-edge);
+    box-shadow: 0 20px 60px rgba(16, 29, 63, .28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 630; color: var(--ink); }
+  .modal-close {
+    width: 30px; height: 30px;
+    border: 0; border-radius: 8px;
+    background: transparent; color: var(--sub);
+    font-size: 18px; line-height: 1;
+  }
+  .modal-close:hover { background: #f1f5fb; color: var(--ink); }
+  .modal-body { padding: 20px; overflow: auto; }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--line-soft);
+    background: #fafcff;
+  }
+
+  .toast-stack {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 140;
+    pointer-events: none;
+  }
+  .toast {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: #14284d;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 0 10px 28px rgba(16, 31, 61, .24);
+    animation: toastIn .18s ease;
+  }
+  .toast.error { background: #b91c1c; }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .profile-grid { grid-template-columns: 240px minmax(0, 1fr); }
+    .bank-grid, .kv-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 820px) {
+    .profile-grid, .legacy-grid { grid-template-columns: minmax(0, 1fr); }
+    .profile-rail { position: static; }
+    .side-nav { flex-direction: row; overflow-x: auto; max-width: 100%; padding: 6px; scrollbar-width: none; }
+    .side-nav::-webkit-scrollbar { display: none; }
+    .side-nav-btn { width: auto; flex-shrink: 0; padding: 8px 12px; }
+    .side-nav-text small { display: none; }
+    .form-grid, .bank-grid, .kv-grid, .kv-grid-3 { grid-template-columns: minmax(0, 1fr); }
+    .kv-item { grid-column: auto !important; }
+    .tabbar-fixed { display: none; }
+    .brand-left { padding: 0 10px; }
+    .brand-title { font-size: 15.5px; }
+    .portal-foot { overflow-x: auto; scrollbar-width: none; }
+    .portal-foot::-webkit-scrollbar { display: none; }
+    .foot-left { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="portal-shell">
+  <!-- 顶部品牌与页签栏 -->
+  <header class="portal-brandbar">
+    <div class="brand-left">
+      <button class="brand-drawer-btn" type="button" title="应用中心" onclick="showToast('原型聚焦「个人资料」页')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>
+        </svg>
+      </button>
+      <svg class="brand-logo" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#gStar)" fill-opacity=".2" stroke="#9ec5ff" stroke-opacity=".5"/>
+        <path d="M18 7.5L20.7 15.3L28.5 18L20.7 20.7L18 28.5L15.3 20.7L7.5 18L15.3 15.3L18 7.5Z" fill="#eaf3ff"/>
+        <circle cx="26" cy="10" r="1.7" fill="#ffe0a3"/>
+        <defs><linearGradient id="gStar" x1="2" y1="2" x2="34" y2="34"><stop stop-color="#8ec5ff"/><stop offset="1" stop-color="#315acb"/></linearGradient></defs>
+      </svg>
+      <span class="brand-title">星垣工作台</span>
+    </div>
+
+    <div class="tabbar">
+      <div class="tabbar-fixed">
+        <button class="tab-btn" type="button" onclick="showToast('示意入口：Agent 助手 (/agent)')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.2 5.3L20 10.5l-5.8 2.2L12 18l-2.2-5.3L4 10.5l5.8-2.2L12 3z"/></svg>
+          <span>Agent 助手</span>
+        </button>
+        <button class="tab-btn" type="button" onclick="showToast('示意入口：门户首页 (/)')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+          <span>门户首页</span>
+        </button>
+      </div>
+      <div class="tab-chip active">
+        <span class="tab-dot"></span>
+        <span>个人资料</span>
+        <span class="tab-close" title="关闭页签" onclick="showToast('实际门户中将关闭当前页签并返回首页')">×</span>
+      </div>
+    </div>
+
+    <div class="brand-right">
+      <button class="user-trigger" id="btn-user-menu" type="button" aria-expanded="false">
+        <span class="user-trigger-avatar" id="header-avatar">马</span>
+        <span id="header-display-name">马里奥</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="user-dropdown" id="user-dropdown" hidden>
+        <div class="user-dropdown-head">
+          <strong id="dd-name">马里奥</strong>
+          <span id="dd-sub" class="mono">stellar-tester</span>
+        </div>
+        <button class="dropdown-btn" type="button" onclick="closeUserMenu(); setSection('basic')"><span>个人资料</span><span class="tag tag-blue">当前</span></button>
+        <button class="dropdown-btn" type="button" onclick="closeUserMenu(); switchDemoPersona()"><span>切换演示身份 (ToB / ToC)</span></button>
+        <div class="dropdown-sep"></div>
+        <button class="dropdown-btn danger" type="button" onclick="closeUserMenu(); showToast('统一退出登录（SSO）')"><span>退出登录</span></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 中间工作区 -->
+  <main class="portal-workspace" id="workspace-root"></main>
+
+  <!-- 底部状态栏 -->
+  <footer class="portal-foot">
+    <div class="foot-left">
+      <span style="font-weight:550;color:#344b6d;" id="foot-tenant">平台控制租户</span>
+      <span class="foot-sep"></span>
+      <span>个人中心</span>
+      <span style="color:#9bb0cb;">›</span>
+      <span style="color:#2b4162;font-weight:550;" id="foot-crumb">个人资料 · 基础信息</span>
+    </div>
+    <div class="foot-right">
+      <button type="button" class="foot-chip" id="btn-switch-persona" onclick="switchDemoPersona()">切换演示：纯自然人 (ToC)</button>
+      <button type="button" class="foot-chip" id="btn-toggle-legacy" onclick="toggleLegacyMode()">对比旧版 <kbd>V</kbd></button>
+      <span class="foot-sep"></span>
+      <span style="color:#70839e;">userSelf.html</span>
+    </div>
+  </footer>
+</div>
+
+<!-- 弹窗 -->
+<div class="modal-mask" id="modal-mask" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h3 id="modal-title">标题</h3>
+      <button type="button" class="modal-close" id="modal-close" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<!-- 轻提示 -->
+<div class="toast-stack" id="toast-stack"></div>
+
+<script>
+// ============================================================================
+// 证件类型枚举
+// ============================================================================
+const DOC_STATUS_ENUM = [
+  { value: 'CITIZENSHIP', label: '国籍' },
+  { value: 'PERMANENT_RESIDENT', label: '永居' },
+  { value: 'GREEN_CARD', label: '绿卡' },
+  { value: 'WORK_VISA', label: '工作签证 / 长期居留' },
+  { value: 'OTHER', label: '其他居留身份' }
+];
+const docTypeLabel = (code) => DOC_STATUS_ENUM.find(x => x.value === code)?.label || code || '—';
+const formatValidRange = (from, until) => {
+  if (from && until) return `${from} 至 ${until}`;
+  if (from) return `${from} 起（长期）`;
+  if (until) return `至 ${until}`;
+  return '—';
+};
+
+// ============================================================================
+// 数据模型：
+// - 不展示 Subject / TenantId / 角色等权限上下文（防社工）
+// - 默认阅读态，点击「编辑信息」后才可修改保存，无重置按钮
+// - 登录日志：仅展示本人登录记录（同源结构用于天权 身份与安全 / 登录日志）
+// ============================================================================
+const PERSONAS = {
+  tob: {
+    key: 'tob',
+    label: 'ToB 企业职员（马里奥）',
+    user: {
+      username: 'stellar-tester',
+      displayName: '马里奥',
+      realName: '马里奥',
+      avatarUrl: '',
+      gender: 'MALE',
+      ethnicity: '汉族',
+      mobile: '+8613800000001',
+      email: 'stellar-tester@egon.top',
+      bankCards: [
+        {
+          id: 'card-1',
+          bankName: '招商银行上海张江支行',
+          cardNo: '6225880112348899',
+          accountHolder: '马里奥',
+          usage: '工资卡',
+          currency: 'CNY',
+          note: '每月 10 日发薪主卡',
+          attachments: [{ name: '招行卡正面.jpg', size: '420 KB' }]
+        },
+        {
+          id: 'card-2',
+          bankName: '中国工商银行上海浦东支行',
+          cardNo: '6222021001007788',
+          accountHolder: '马里奥',
+          usage: '报销卡',
+          currency: 'CNY',
+          note: '差旅费用报销专用',
+          attachments: []
+        }
+      ],
+      identityDocs: [
+        {
+          id: 'doc-1',
+          country: '中国 (CN)',
+          docType: 'CITIZENSHIP',
+          idCardNo: '310115199001011234',
+          passportNo: 'E45891201',
+          driverLicenseNo: '310115199001011234 (C1)',
+          validFrom: '2015-01-01',
+          validUntil: '2035-01-01',
+          note: '常驻地法定证件',
+          attachments: [
+            { name: '中国身份证正反面.jpg', size: '612 KB' },
+            { name: '中国护照首页.jpg', size: '488 KB' }
+          ]
+        },
+        {
+          id: 'doc-2',
+          country: '新加坡 (SG)',
+          docType: 'PERMANENT_RESIDENT',
+          idCardNo: 'S9012345A',
+          passportNo: 'K8829103B',
+          driverLicenseNo: 'SG-DL-8812',
+          validFrom: '2022-08-30',
+          validUntil: '2032-08-30',
+          note: '亚太区出差居留证件',
+          attachments: [{ name: '新加坡永居扫描.pdf', size: '1.1 MB' }]
+        }
+      ],
+      // 本人登录日志（只读，DataScope = SELF）
+      loginLogs: [
+        { id: 'log-101', loginAt: '2026-12-12 20:48:11', result: 'SUCCESS', channel: 'BROWSER', platform: 'macOS · Chrome 131', clientName: '星垣统一门户 (Portal)', ip: '10.244.1.18', message: '账号密码登录成功' },
+        { id: 'log-102', loginAt: '2026-12-12 11:20:15', result: 'SUCCESS', channel: 'APP', platform: 'iOS 18 · iPhone 16 Pro', clientName: '星垣移动 App', ip: '172.20.10.4', message: '账号密码登录成功' },
+        { id: 'log-103', loginAt: '2026-12-11 22:04:39', result: 'FAILED', channel: 'BROWSER', platform: 'Windows 11 · Edge 131', clientName: '星垣统一门户 (Portal)', ip: '10.244.1.89', message: '密码校验失败' },
+        { id: 'log-104', loginAt: '2026-12-10 19:05:44', result: 'SUCCESS', channel: 'BROWSER', platform: 'Windows 11 · Edge 131', clientName: '星垣统一门户 (Portal)', ip: '10.244.1.89', message: '账号密码登录成功' },
+        { id: 'log-105', loginAt: '2026-12-09 09:12:04', result: 'SUCCESS', channel: 'BROWSER', platform: 'macOS · Chrome 131', clientName: '星垣统一门户 (Portal)', ip: '10.244.1.18', message: '账号密码登录成功' }
+      ]
+    },
+    staff: {
+      tenantName: '平台控制租户',
+      empNo: 'XY20260001',
+      orgName: '星垣科技有限公司',
+      deptName: '平台架构部',
+      extraDepts: ['技术研发中心'],
+      positionName: '首席架构师',
+      sequence: '基本序列',
+      grade: 'P9',
+      hireDate: '2024-01-05',
+      status: '在职',
+      bio: '长期深耕分布式基础架构、RBAC3 权限治理与云原生多租户平台底座建设。',
+      workExperiences: [
+        {
+          id: 'w-1',
+          startDate: '2024-01',
+          endDate: '至今',
+          company: '星垣科技有限公司',
+          title: '首席架构师',
+          note: '主导多租户统一身份、配置中心与网关底座架构',
+          attachments: [{ name: '入职任命书.pdf', size: '310 KB' }]
+        },
+        {
+          id: 'w-2',
+          startDate: '2019-07',
+          endDate: '2023-12',
+          company: '星云基础软件有限公司',
+          title: '高级技术专家',
+          note: '负责分布式配置中心与 API 网关体系',
+          attachments: [{ name: '离职证明.pdf', size: '245 KB' }]
+        }
+      ],
+      educationExperiences: [
+        {
+          id: 'e-1',
+          startDate: '2015-09',
+          endDate: '2019-06',
+          school: '上海交通大学',
+          major: '计算机科学与技术',
+          degree: '本科',
+          note: '全日制统招',
+          attachments: [
+            { name: '毕业证书.jpg', size: '512 KB' },
+            { name: '学位证书.jpg', size: '490 KB' }
+          ]
+        }
+      ],
+      resumes: [
+        { name: '马里奥-架构师履历-2026.pdf', size: '1.8 MB' },
+        { name: '技术专利清单.pdf', size: '920 KB' }
+      ]
+    }
+  },
+
+  toc: {
+    key: 'toc',
+    label: '纯自然人账号（无职员绑定 / ToC）',
+    user: {
+      username: 'li.ming',
+      displayName: '李明',
+      realName: '李明',
+      avatarUrl: '',
+      gender: 'MALE',
+      ethnicity: '满族',
+      mobile: '+8613800000005',
+      email: 'li.ming@egon.top',
+      bankCards: [
+        {
+          id: 'card-c1',
+          bankName: '中国银行北京朝阳支行',
+          cardNo: '6216610100009911',
+          accountHolder: '李明',
+          usage: '常用收款卡',
+          currency: 'CNY',
+          note: '个人常用结算卡',
+          attachments: []
+        }
+      ],
+      identityDocs: [
+        {
+          id: 'doc-c1',
+          country: '中国 (CN)',
+          docType: 'CITIZENSHIP',
+          idCardNo: '110105199603155678',
+          passportNo: '',
+          driverLicenseNo: '110105199603155678 (C1)',
+          validFrom: '2015-03-15',
+          validUntil: '2035-03-15',
+          note: '',
+          attachments: []
+        }
+      ],
+      loginLogs: [
+        { id: 'log-c1', loginAt: '2026-12-12 19:20:08', result: 'SUCCESS', channel: 'BROWSER', platform: 'macOS · Safari 18', clientName: '星垣统一门户 (Portal)', ip: '116.228.14.90', message: '账号密码登录成功' },
+        { id: 'log-c2', loginAt: '2026-12-10 08:42:17', result: 'SUCCESS', channel: 'APP', platform: 'Android 15 · 星垣 App', clientName: '星垣移动 App', ip: '116.228.14.90', message: '账号密码登录成功' }
+      ]
+    },
+    staff: null
+  }
+};
+
+// ============================================================================
+// 状态
+// ============================================================================
+const STATE = {
+  personaKey: 'tob',
+  section: 'basic',     // basic | finance | identity | staff | loginLogs
+  editing: false,       // 默认阅读态；点击「编辑信息」进入编辑态
+  legacyMode: false,
+  revealed: new Set(),
+  basicDraft: null,
+  logFilter: { result: '', keyword: '' }
+};
+
+function cur() { return PERSONAS[STATE.personaKey]; }
+
+function initBasicDraft() {
+  const { user, staff } = cur();
+  STATE.basicDraft = {
+    displayName: user.displayName,
+    realName: user.realName,
+    gender: user.gender,
+    ethnicity: user.ethnicity,
+    mobile: user.mobile,
+    email: user.email,
+    avatarUrl: user.avatarUrl,
+    bio: staff ? staff.bio : ''
+  };
+}
+
+// ============================================================================
+// 工具函数
+// ============================================================================
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const genderText = (g) => g === 'MALE' ? '男' : g === 'FEMALE' ? '女' : '保密';
+const maskMiddle = (val, head = 4, tail = 4) => {
+  if (!val) return '—';
+  const str = String(val);
+  if (str.length <= head + tail) return str;
+  return `${str.slice(0, head)} ${'*'.repeat(Math.min(8, str.length - head - tail))} ${str.slice(-tail)}`;
+};
+const maskCard = (cardNo) => {
+  if (!cardNo) return '—';
+  const clean = cardNo.replace(/\s+/g, '');
+  if (clean.length <= 8) return clean;
+  return `${clean.slice(0, 4)} **** **** ${clean.slice(-4)}`;
+};
+const formatCardFull = (cardNo) => String(cardNo || '').replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim();
+
+function showToast(text, isError = false) {
+  const stack = document.getElementById('toast-stack');
+  const el = document.createElement('div');
+  el.className = `toast ${isError ? 'error' : ''}`;
+  el.textContent = text;
+  stack.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .2s'; setTimeout(() => el.remove(), 220); }, 2200);
+}
+
+function copyText(text, label = '内容') {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(`已复制${label}`)).catch(() => showToast(`已复制${label}`));
+  } else {
+    showToast(`已复制${label}`);
+  }
+}
+
+function toggleReveal(key) {
+  if (STATE.revealed.has(key)) STATE.revealed.delete(key);
+  else STATE.revealed.add(key);
+  render();
+}
+
+// ============================================================================
+// 图标
+// ============================================================================
+const ICONS = {
+  user: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.4-4 5-6 8-6s6.6 2 8 6"/></svg>`,
+  finance: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/></svg>`,
+  idcard: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4.5" width="18" height="15" rx="2.2"/><circle cx="9" cy="11" r="2.2"/><path d="M6.5 16c.8-1.4 2-2 2.5-2s1.7.6 2.5 2"/><path d="M14 10h4.5M14 13.5h3.5"/></svg>`,
+  career: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="7" width="18" height="13" rx="2.2"/><path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2"/><path d="M3 12.5h18"/></svg>`,
+  log: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  edit: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`,
+  eye: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`,
+  eyeOff: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3l18 18"/><path d="M10.6 10.6a2.5 2.5 0 0 0 2.8 2.8"/><path d="M9.5 5.6A10.7 10.7 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a18 18 0 0 1-3.3 4.1"/><path d="M6.3 6.3A18 18 0 0 0 2 12s3.8 6.5 10 6.5c1.5 0 2.9-.3 4.2-.9"/></svg>`,
+  copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  plus: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>`,
+  camera: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H9l1.3-2h3.4L15 6h2.5A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9z"/><circle cx="12" cy="13" r="3.2"/></svg>`,
+  clip: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.4 11.1l-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg>`
+};
+
+// ============================================================================
+// 顶栏与底栏同步
+// ============================================================================
+function syncChrome() {
+  const { user, staff } = cur();
+  const initial = (user.displayName || user.username || 'U').slice(0, 1);
+
+  document.getElementById('header-display-name').textContent = user.displayName || user.username;
+  document.getElementById('header-avatar').innerHTML = user.avatarUrl ? `<img src="${esc(user.avatarUrl)}" alt="头像">` : esc(initial);
+  document.getElementById('dd-name').textContent = user.displayName || user.username;
+  document.getElementById('dd-sub').textContent = user.username;
+  document.getElementById('foot-tenant').textContent = staff ? staff.tenantName : '个人账号';
+
+  const secNames = {
+    basic: '基础信息',
+    finance: '银行卡',
+    identity: '证件信息',
+    staff: '职员与履历',
+    loginLogs: '登录日志'
+  };
+  document.getElementById('foot-crumb').textContent = STATE.legacyMode
+    ? '个人资料（旧版对比）'
+    : `个人资料 · ${secNames[STATE.section] || '基础信息'}${STATE.editing && STATE.section !== 'loginLogs' ? '（编辑中）' : ''}`;
+
+  document.getElementById('btn-toggle-legacy').classList.toggle('active', STATE.legacyMode);
+  document.getElementById('btn-switch-persona').textContent = STATE.personaKey === 'tob'
+    ? '切换演示：纯自然人 (ToC)'
+    : '切换演示：企业职员 (ToB)';
+}
+
+// ============================================================================
+// 主渲染
+// ============================================================================
+function render() {
+  const { staff } = cur();
+  if (!staff && STATE.section === 'staff') STATE.section = 'basic';
+  syncChrome();
+  const root = document.getElementById('workspace-root');
+  if (STATE.legacyMode) {
+    root.innerHTML = renderLegacyView();
+    return;
+  }
+  root.innerHTML = renderRefactoredView();
+  wireActiveSection();
+}
+
+function renderRefactoredView() {
+  const { user, staff } = cur();
+  const isEdit = STATE.editing;
+  const canEditSection = STATE.section !== 'loginLogs';
+  const shownName = isEdit && STATE.basicDraft ? STATE.basicDraft.displayName : user.displayName;
+  const shownAvatar = isEdit && STATE.basicDraft ? STATE.basicDraft.avatarUrl : user.avatarUrl;
+  const initial = (shownName || user.username).slice(0, 1);
+  const avatarHtml = shownAvatar ? `<img src="${esc(shownAvatar)}" alt="头像">` : esc(initial);
+
+  const navItems = [
+    { key: 'basic', icon: ICONS.user, title: '基础信息', sub: '个人基本资料与联系方式', badge: '' },
+    { key: 'finance', icon: ICONS.finance, title: '银行卡', sub: '银行卡与收款账户', badge: `${user.bankCards.length}` },
+    { key: 'identity', icon: ICONS.idcard, title: '证件信息', sub: '按国家聚合证件类型与法定证件', badge: `${user.identityDocs.length}` }
+  ];
+  if (staff) {
+    navItems.push({ key: 'staff', icon: ICONS.career, title: '职员与履历', sub: '任职信息、工作与教育经历', badge: staff.grade });
+  }
+  navItems.push({ key: 'loginLogs', icon: ICONS.log, title: '登录日志', sub: '本人登录时间、设备与结果记录', badge: `${user.loginLogs.length}` });
+
+  let mainHtml = '';
+  if (STATE.section === 'basic') mainHtml = renderBasicSection();
+  else if (STATE.section === 'finance') mainHtml = renderFinanceSection();
+  else if (STATE.section === 'identity') mainHtml = renderIdentitySection();
+  else if (STATE.section === 'staff' && staff) mainHtml = renderStaffSection();
+  else if (STATE.section === 'loginLogs') mainHtml = renderLoginLogsSection();
+
+  // 顶部主操作按钮：登录日志为纯只读，无编辑按钮；其余分区默认阅读态显示「编辑信息」
+  let topActionsHtml = '';
+  if (canEditSection) {
+    if (!isEdit) {
+      topActionsHtml = `<button type="button" class="btn btn-primary" id="btn-enter-edit">${ICONS.edit} 编辑信息</button>`;
+    } else if (STATE.section === 'basic') {
+      topActionsHtml = `
+        <button type="button" class="btn" id="btn-cancel-edit">取消</button>
+        <button type="button" class="btn btn-primary" id="btn-save-basic">保存</button>
+      `;
+    } else {
+      topActionsHtml = `<button type="button" class="btn btn-primary" id="btn-finish-edit">完成编辑</button>`;
+    }
+  }
+
+  return `
+    <div class="profile-container">
+      <div class="page-top">
+        <div class="page-title-wrap">
+          <h1>
+            个人资料
+            ${isEdit && canEditSection ? `<span class="tag tag-blue">编辑模式</span>` : ''}
+          </h1>
+          <p class="page-title-sub">${isEdit && canEditSection ? '当前处于编辑状态，修改后保存即可生效。' : '查看个人基础资料、银行卡、证件信息与本人登录记录。'}</p>
+        </div>
+        <div class="page-actions">${topActionsHtml}</div>
+      </div>
+
+      <div class="profile-grid">
+        <aside class="profile-rail">
+          <div class="card identity-card">
+            ${isEdit && canEditSection ? `
+              <label class="avatar-box editable" title="点击更换头像">
+                ${avatarHtml}
+                <span class="avatar-overlay">${ICONS.camera}<span>更换头像</span></span>
+                <input type="file" id="avatar-file-input" accept="image/png,image/jpeg,image/gif" hidden>
+              </label>
+            ` : `
+              <div class="avatar-box">${avatarHtml}</div>
+            `}
+            <h2 class="identity-name">${esc(shownName || user.username)}</h2>
+            <div class="identity-account mono">${esc(user.username)}</div>
+            ${staff
+              ? `<div class="identity-org-pill">${esc(staff.deptName)} · ${esc(staff.positionName)}</div>`
+              : `<div class="identity-org-pill">个人账号</div>`
+            }
+            ${isEdit && canEditSection ? `
+              <div class="avatar-edit-actions">
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <button type="button" class="btn btn-xs" onclick="document.getElementById('avatar-file-input').click()">更换头像</button>
+                  ${shownAvatar ? `<button type="button" class="btn btn-xs btn-danger-ghost" onclick="removeAvatar()">移除头像</button>` : ''}
+                </div>
+                <span style="font-size:11.5px;color:var(--muted);">PNG、JPEG 或 GIF，最大 2 MB</span>
+              </div>
+            ` : ''}
+          </div>
+
+          <nav class="card side-nav" aria-label="个人资料导航">
+            ${navItems.map(item => `
+              <button type="button" class="side-nav-btn ${STATE.section === item.key ? 'active' : ''}" onclick="setSection('${item.key}')">
+                <span class="side-nav-icon">${item.icon}</span>
+                <span class="side-nav-text">
+                  <strong>${item.title}</strong>
+                  <small>${item.sub}</small>
+                </span>
+                ${item.badge ? `<span class="nav-badge">${esc(item.badge)}</span>` : ''}
+              </button>
+            `).join('')}
+          </nav>
+        </aside>
+
+        <div class="content-stack">
+          ${mainHtml}
+        </div>
+      </div>
+    </div>
+    <input type="file" id="resume-file-input" hidden>
+  `;
+}
+
+// ============================================================================
+// 1. 基础信息（仅展示个人基础信息与登录账号，不展示权限/租户/主体标识上下文）
+// ============================================================================
+function renderBasicSection() {
+  const { user, staff } = cur();
+  const isEdit = STATE.editing;
+  const d = STATE.basicDraft || user;
+
+  return `
+    <section class="card ${isEdit ? 'editing' : ''}">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="card-title-icon">${ICONS.user}</span>
+          <div>
+            <h2 class="card-title">基础信息</h2>
+            <p class="card-subtitle">${isEdit ? '修改后点击保存直接生效' : '个人基础资料'}</p>
+          </div>
+        </div>
+        ${isEdit ? `<span class="tag tag-blue">编辑中</span>` : ''}
+      </div>
+      <div class="card-body">
+        ${isEdit ? `
+          <div class="form-grid">
+            <div class="field">
+              <label class="field-label"><span>登录账号</span><span class="hint">不可修改</span></label>
+              <input class="input mono" value="${esc(user.username)}" readonly>
+            </div>
+            <div class="field">
+              <label class="field-label"><span>显示名称<span class="req">*</span></span></label>
+              <input class="input" id="f-displayName" maxlength="200" value="${esc(d.displayName)}" placeholder="请输入显示名称">
+            </div>
+            <div class="field">
+              <label class="field-label"><span>真实姓名<span class="req">*</span></span></label>
+              <input class="input" id="f-realName" maxlength="128" value="${esc(d.realName)}" placeholder="请输入真实姓名">
+            </div>
+            <div class="field">
+              <label class="field-label"><span>性别</span></label>
+              <select class="select" id="f-gender">
+                <option value="MALE" ${d.gender === 'MALE' ? 'selected' : ''}>男</option>
+                <option value="FEMALE" ${d.gender === 'FEMALE' ? 'selected' : ''}>女</option>
+                <option value="UNDISCLOSED" ${d.gender === 'UNDISCLOSED' ? 'selected' : ''}>保密</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label"><span>民族 / 种族</span></label>
+              <input class="input" id="f-ethnicity" maxlength="64" value="${esc(d.ethnicity)}" placeholder="如：汉族">
+            </div>
+            <div class="field">
+              <label class="field-label"><span>手机号</span></label>
+              <input class="input mono" id="f-mobile" type="tel" maxlength="32" value="${esc(d.mobile)}" placeholder="例如 +8613800000000">
+            </div>
+            <div class="field span-2">
+              <label class="field-label"><span>邮箱</span></label>
+              <input class="input" id="f-email" type="email" maxlength="254" value="${esc(d.email)}" placeholder="name@example.com">
+            </div>
+            ${staff ? `
+              <div class="field span-2">
+                <label class="field-label"><span>个人介绍</span></label>
+                <textarea class="textarea" id="f-bio" placeholder="简要介绍专业方向或个人说明...">${esc(d.bio)}</textarea>
+              </div>
+            ` : ''}
+          </div>
+          <div class="edit-footer">
+            <button type="button" class="btn" id="btn-cancel-edit-bottom">取消</button>
+            <button type="button" class="btn btn-primary" id="btn-save-basic-bottom">保存</button>
+          </div>
+        ` : `
+          <div class="kv-grid">
+            <div class="kv-item">
+              <div class="k"><span>登录账号</span></div>
+              <div class="v mono">${esc(user.username)}</div>
+            </div>
+            <div class="kv-item">
+              <div class="k"><span>显示名称</span></div>
+              <div class="v">${esc(user.displayName || '—')}</div>
+            </div>
+            <div class="kv-item">
+              <div class="k"><span>真实姓名</span></div>
+              <div class="v">${esc(user.realName || '—')}</div>
+            </div>
+            <div class="kv-item">
+              <div class="k"><span>性别</span></div>
+              <div class="v">${esc(genderText(user.gender))}</div>
+            </div>
+            <div class="kv-item">
+              <div class="k"><span>民族 / 种族</span></div>
+              <div class="v">${esc(user.ethnicity || '—')}</div>
+            </div>
+            <div class="kv-item">
+              <div class="k"><span>手机号</span></div>
+              <div class="v mono">${esc(user.mobile || '—')}</div>
+            </div>
+            <div class="kv-item" style="grid-column: span 2;">
+              <div class="k"><span>邮箱</span></div>
+              <div class="v">${esc(user.email || '—')}</div>
+            </div>
+            ${staff ? `
+              <div class="kv-item" style="grid-column: span 2;">
+                <div class="k"><span>个人介绍</span></div>
+                <div class="v prose">${esc(staff.bio || '—')}</div>
+              </div>
+            ` : ''}
+          </div>
+        `}
+      </div>
+    </section>
+  `;
+}
+
+// ============================================================================
+// 2. 银行卡（直接改直接生效）
+// ============================================================================
+function renderFinanceSection() {
+  const { user } = cur();
+  const isEdit = STATE.editing;
+  return `
+    <section class="card ${isEdit ? 'editing' : ''}">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="card-title-icon">${ICONS.finance}</span>
+          <div>
+            <h2 class="card-title">银行卡</h2>
+            <p class="card-subtitle">${isEdit ? '直接新增、修改或删除，保存后立即生效' : '已登记的个人银行卡'}</p>
+          </div>
+        </div>
+        ${isEdit ? `<button type="button" class="btn btn-soft btn-sm" onclick="openBankCardModal(null)">${ICONS.plus} 新增银行卡</button>` : ''}
+      </div>
+      <div class="card-body">
+        ${user.bankCards.length === 0 ? `
+          <div style="text-align:center;padding:34px 16px;color:var(--sub);">
+            <div style="font-size:15px;font-weight:600;color:var(--ink);margin-bottom:6px;">暂未添加个人银行卡</div>
+            <div style="font-size:13px;${isEdit ? 'margin-bottom:14px;' : ''}">${isEdit ? '可在此添加个人银行卡信息。' : '点击右上角「编辑信息」可维护个人银行卡。'}</div>
+            ${isEdit ? `<button type="button" class="btn btn-primary" onclick="openBankCardModal(null)">${ICONS.plus} 新增银行卡</button>` : ''}
+          </div>
+        ` : `
+          <div class="bank-grid">
+            ${user.bankCards.map(c => {
+              const rKey = `card:${c.id}`;
+              const isOpen = STATE.revealed.has(rKey);
+              const toneClass = c.usage === '工资卡' ? 'is-salary' : c.usage === '报销卡' ? 'is-expense' : 'is-other';
+              return `
+                <div class="bank-tile ${toneClass}">
+                  <div class="bank-tile-head">
+                    <div class="bank-name-wrap">
+                      <span class="bank-emblem">${esc(c.bankName.slice(0, 2))}</span>
+                      <div style="min-width:0;">
+                        <div class="bank-title">${esc(c.bankName)}</div>
+                        <div class="bank-sub">持卡人：${esc(c.accountHolder || user.realName)} · ${esc(c.currency || 'CNY')}</div>
+                      </div>
+                    </div>
+                    <span class="tag ${c.usage === '工资卡' ? 'tag-blue' : c.usage === '报销卡' ? 'tag-success' : 'tag-purple'}">${esc(c.usage || '结算卡')}</span>
+                  </div>
+
+                  <div class="bank-card-no">
+                    <code>${isOpen ? esc(formatCardFull(c.cardNo)) : esc(maskCard(c.cardNo))}</code>
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" class="btn btn-icon" style="background:#fff;" title="${isOpen ? '隐藏卡号' : '查看完整卡号'}" onclick="toggleReveal('${rKey}')">${isOpen ? ICONS.eyeOff : ICONS.eye}</button>
+                      <button type="button" class="btn btn-icon" style="background:#fff;" title="复制卡号" onclick="copyText('${esc(c.cardNo)}','银行卡号')">${ICONS.copy}</button>
+                    </div>
+                  </div>
+
+                  ${c.note ? `<div class="bank-meta"><span>备注：<b>${esc(c.note)}</b></span></div>` : ''}
+
+                  ${((c.attachments || []).length > 0 || isEdit) ? `
+                    <div class="bank-footer">
+                      <div class="attach-list">
+                        ${(c.attachments || []).length
+                          ? c.attachments.map((a, idx) => `
+                              <span class="attach-chip">${ICONS.clip}${esc(a.name)}
+                                ${isEdit ? `<button type="button" title="移除附件" onclick="removeCardAttachment('${c.id}', ${idx})">×</button>` : ''}
+                              </span>
+                            `).join('')
+                          : (isEdit ? `<button type="button" class="btn-link" style="font-size:12px;" onclick="addMockCardAttachment('${c.id}')">+ 上传卡面附件</button>` : '')
+                        }
+                      </div>
+                      ${isEdit ? `
+                        <div style="display:flex;gap:4px;">
+                          <button type="button" class="btn btn-xs" onclick="openBankCardModal('${c.id}')">编辑</button>
+                          <button type="button" class="btn btn-xs btn-danger-ghost" onclick="deleteBankCard('${c.id}')">删除</button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      </div>
+    </section>
+  `;
+}
+
+// ============================================================================
+// 3. 证件信息（证件类型枚举：国籍 / 永居 / 绿卡 等，按国家聚合）
+// ============================================================================
+function renderIdentitySection() {
+  const { user } = cur();
+  const isEdit = STATE.editing;
+  return `
+    <section class="card ${isEdit ? 'editing' : ''}">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="card-title-icon">${ICONS.idcard}</span>
+          <div>
+            <h2 class="card-title">国籍与法定证件列表</h2>
+            <p class="card-subtitle">${isEdit ? '按国家/地区及证件类型（国籍/永居/绿卡等）维护个人证件' : '按国家/地区聚合的个人法定证件'}</p>
+          </div>
+        </div>
+        ${isEdit ? `<button type="button" class="btn btn-soft btn-sm" onclick="openIdentityDocModal(null)">${ICONS.plus} 添加国家证件组</button>` : ''}
+      </div>
+      <div class="card-body">
+        ${user.identityDocs.length === 0 ? `
+          <div style="text-align:center;padding:34px 16px;color:var(--sub);">
+            <div style="font-size:15px;font-weight:600;color:var(--ink);margin-bottom:6px;">暂未添加证件记录</div>
+            ${isEdit ? `<button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="openIdentityDocModal(null)">${ICONS.plus} 添加国家证件组</button>` : `<div style="font-size:13px;">点击右上角「编辑信息」可添加国家证件组。</div>`}
+          </div>
+        ` : user.identityDocs.map(doc => {
+          const idKey = `doc:${doc.id}:id`;
+          const ppKey = `doc:${doc.id}:pp`;
+          return `
+            <div class="doc-card">
+              <div class="doc-card-head">
+                <div class="doc-country">
+                  <span>${esc(doc.country)}</span>
+                  <span class="tag tag-blue">${esc(docTypeLabel(doc.docType))}</span>
+                </div>
+                ${isEdit ? `
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="btn btn-xs" onclick="openIdentityDocModal('${doc.id}')">编辑</button>
+                    <button type="button" class="btn btn-xs btn-danger-ghost" onclick="deleteIdentityDoc('${doc.id}')">删除</button>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="kv-grid-3">
+                <div class="kv-item">
+                  <div class="k">
+                    <span>身份证 / 国民号</span>
+                    ${doc.idCardNo ? `<button type="button" class="btn-link" onclick="toggleReveal('${idKey}')">${STATE.revealed.has(idKey) ? '隐藏' : '明文'}</button>` : ''}
+                  </div>
+                  <div class="v mono">${doc.idCardNo ? (STATE.revealed.has(idKey) ? esc(doc.idCardNo) : esc(maskMiddle(doc.idCardNo, 6, 4))) : '—'}</div>
+                </div>
+                <div class="kv-item">
+                  <div class="k">
+                    <span>护照号</span>
+                    ${doc.passportNo ? `<button type="button" class="btn-link" onclick="toggleReveal('${ppKey}')">${STATE.revealed.has(ppKey) ? '隐藏' : '明文'}</button>` : ''}
+                  </div>
+                  <div class="v mono">${doc.passportNo ? (STATE.revealed.has(ppKey) ? esc(doc.passportNo) : esc(maskMiddle(doc.passportNo, 2, 3))) : '—'}</div>
+                </div>
+                <div class="kv-item">
+                  <div class="k"><span>驾照号及车型</span></div>
+                  <div class="v mono" style="font-size:13px;">${esc(doc.driverLicenseNo || '—')}</div>
+                </div>
+                <div class="kv-item">
+                  <div class="k"><span>证件有效期</span></div>
+                  <div class="v mono" style="font-size:13px;">${esc(formatValidRange(doc.validFrom, doc.validUntil))}</div>
+                </div>
+                <div class="kv-item" style="grid-column: span 2;">
+                  <div class="k"><span>备注</span></div>
+                  <div class="v" style="font-size:13px;font-weight:450;">${esc(doc.note || '—')}</div>
+                </div>
+              </div>
+              ${((doc.attachments || []).length > 0 || isEdit) ? `
+                <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                  <div class="attach-list">
+                    ${(doc.attachments || []).length ? doc.attachments.map((a, idx) => `
+                      <span class="attach-chip">${ICONS.clip}${esc(a.name)}
+                        ${isEdit ? `<button type="button" title="移除附件" onclick="removeDocAttachment('${doc.id}', ${idx})">×</button>` : ''}
+                      </span>
+                    `).join('') : `<span style="font-size:12px;color:var(--muted);">暂无证件照片或扫描件</span>`}
+                  </div>
+                  ${isEdit ? `<button type="button" class="btn btn-xs" onclick="addMockDocAttachment('${doc.id}')">+ 上传证件照片</button>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </section>
+  `;
+}
+
+// ============================================================================
+// 4. 职员与履历（不展示角色/权限上下文，仅任职信息 + 自助履历）
+// ============================================================================
+function renderStaffSection() {
+  const { staff } = cur();
+  const isEdit = STATE.editing;
+  return `
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="card-title-icon">${ICONS.career}</span>
+          <div>
+            <h2 class="card-title">任职信息</h2>
+            <p class="card-subtitle">组织、部门与岗位由企业管理员维护</p>
+          </div>
+        </div>
+        <span class="tag tag-gray">只读</span>
+      </div>
+      <div class="card-body">
+        <div class="kv-grid-3">
+          <div class="kv-item"><div class="k"><span>工号</span></div><div class="v mono">${esc(staff.empNo)}</div></div>
+          <div class="kv-item"><div class="k"><span>状态</span></div><div class="v"><span class="tag tag-success tag-dot">${esc(staff.status)}</span></div></div>
+          <div class="kv-item"><div class="k"><span>入职日期</span></div><div class="v mono">${esc(staff.hireDate)}</div></div>
+          <div class="kv-item"><div class="k"><span>所属组织</span></div><div class="v">${esc(staff.orgName)}</div></div>
+          <div class="kv-item">
+            <div class="k"><span>部门</span></div>
+            <div class="v">${esc(staff.deptName)} ${staff.extraDepts.map(x => `<span class="tag tag-gray">兼：${esc(x)}</span>`).join('')}</div>
+          </div>
+          <div class="kv-item">
+            <div class="k"><span>岗位与职级</span></div>
+            <div class="v">${esc(staff.positionName)} <span class="tag tag-blue">${esc(staff.sequence)} · ${esc(staff.grade)}</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card ${isEdit ? 'editing' : ''}">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="card-title-icon teal">${ICONS.career}</span>
+          <div>
+            <h2 class="card-title">工作经历</h2>
+            <p class="card-subtitle">${isEdit ? '支持新增、编辑与删除，直接生效' : '个人工作履历'}</p>
+          </div>
+        </div>
+        ${isEdit ? `<button type="button" class="btn btn-soft btn-sm" onclick="openWorkExpModal(null)">${ICONS.plus} 新增工作经历</button>` : ''}
+      </div>
+      <div class="card-body">
+        ${staff.workExperiences.length === 0 ? `<div style="text-align:center;padding:24px;color:var(--sub);">暂无工作经历</div>` : `
+          <div class="timeline">
+            ${staff.workExperiences.map(w => `
+              <div class="timeline-item">
+                <div class="timeline-head">
+                  <div>
+                    <div class="timeline-title">${esc(w.company)} · ${esc(w.title)}</div>
+                    <div class="timeline-period">${esc(w.startDate)} — ${esc(w.endDate || '至今')}</div>
+                  </div>
+                  ${isEdit ? `
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" class="btn btn-xs" onclick="openWorkExpModal('${w.id}')">编辑</button>
+                      <button type="button" class="btn btn-xs btn-danger-ghost" onclick="deleteWorkExp('${w.id}')">删除</button>
+                    </div>
+                  ` : ''}
+                </div>
+                ${w.note ? `<div class="timeline-body">${esc(w.note)}</div>` : ''}
+                ${(w.attachments || []).length ? `<div class="attach-list" style="margin-top:8px;">${w.attachments.map(a => `<span class="attach-chip">${ICONS.clip}${esc(a.name)}</span>`).join('')}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </section>
+
+    <section class="card ${isEdit ? 'editing' : ''}">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="card-title-icon purple">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.5"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">教育经历与个人简历</h2>
+            <p class="card-subtitle">${isEdit ? '支持维护学历与个人简历附件' : '教育背景及简历附件'}</p>
+          </div>
+        </div>
+        ${isEdit ? `<button type="button" class="btn btn-soft btn-sm" onclick="openEduExpModal(null)">${ICONS.plus} 新增教育经历</button>` : ''}
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:16px;">
+        ${staff.educationExperiences.length === 0 ? `<div style="text-align:center;padding:18px;color:var(--sub);">暂无教育经历</div>` : `
+          <div class="timeline">
+            ${staff.educationExperiences.map(ed => `
+              <div class="timeline-item edu">
+                <div class="timeline-head">
+                  <div>
+                    <div class="timeline-title">${esc(ed.school)} · ${esc(ed.major)} <span class="tag tag-blue">${esc(ed.degree)}</span></div>
+                    <div class="timeline-period">${esc(ed.startDate)} — ${esc(ed.endDate)}</div>
+                  </div>
+                  ${isEdit ? `
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" class="btn btn-xs" onclick="openEduExpModal('${ed.id}')">编辑</button>
+                      <button type="button" class="btn btn-xs btn-danger-ghost" onclick="deleteEduExp('${ed.id}')">删除</button>
+                    </div>
+                  ` : ''}
+                </div>
+                ${ed.note ? `<div class="timeline-note">备注：${esc(ed.note)}</div>` : ''}
+                ${(ed.attachments || []).length ? `<div class="attach-list" style="margin-top:8px;">${ed.attachments.map(a => `<span class="attach-chip">${ICONS.clip}${esc(a.name)}</span>`).join('')}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `}
+
+        <div style="padding-top:14px;border-top:1px dashed var(--line);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <strong style="font-size:13.5px;color:var(--ink);">个人简历附件 (${staff.resumes.length})</strong>
+            ${isEdit ? `<button type="button" class="btn btn-xs" onclick="triggerResumeUpload()">+ 上传简历</button>` : ''}
+          </div>
+          <div class="attach-list">
+            ${staff.resumes.length ? staff.resumes.map((r, idx) => `
+              <span class="attach-chip">${ICONS.clip}<span>${esc(r.name)}</span> <span style="color:var(--muted);">(${esc(r.size || 'PDF')})</span>
+                ${isEdit ? `<button type="button" title="移除" onclick="removeResume(${idx})">×</button>` : ''}
+              </span>
+            `).join('') : `<span style="font-size:12.5px;color:var(--muted);">暂无简历附件</span>`}
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+// ============================================================================
+// 5. 登录日志（仅展示本人登录记录，只读）
+// ============================================================================
+function renderLoginLogsSection() {
+  const { user } = cur();
+  const f = STATE.logFilter;
+  const kw = f.keyword.trim().toLowerCase();
+  const rows = user.loginLogs.filter(item =>
+    (!f.result || item.result === f.result) &&
+    (!kw || item.ip.toLowerCase().includes(kw) || item.platform.toLowerCase().includes(kw) || item.clientName.toLowerCase().includes(kw) || item.message.toLowerCase().includes(kw))
+  );
+
+  return `
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="card-title-icon">${ICONS.log}</span>
+          <div>
+            <h2 class="card-title">本人登录日志</h2>
+            <p class="card-subtitle">仅展示当前账号本人的登录记录（共 ${rows.length} 条）</p>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <select class="select" id="log-f-result">
+            <option value="">全部结果</option>
+            <option value="SUCCESS" ${f.result === 'SUCCESS' ? 'selected' : ''}>成功</option>
+            <option value="FAILED" ${f.result === 'FAILED' ? 'selected' : ''}>失败</option>
+          </select>
+          <input class="input" id="log-f-keyword" style="width:180px;" placeholder="搜索 IP / 终端 / 客户端" value="${esc(f.keyword)}">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="clean-table">
+          <thead>
+            <tr>
+              <th>登录时间</th>
+              <th>结果</th>
+              <th>端类型</th>
+              <th>终端平台</th>
+              <th>客户端</th>
+              <th>登录 IP</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.length === 0 ? `
+              <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px;">暂无匹配的登录记录</td></tr>
+            ` : rows.map(l => `
+              <tr>
+                <td class="mono" style="font-size:12.5px;white-space:nowrap;">${esc(l.loginAt)}</td>
+                <td>
+                  ${l.result === 'SUCCESS'
+                    ? `<span class="tag tag-success tag-dot">成功</span>`
+                    : `<span class="tag tag-danger tag-dot">失败</span>`}
+                </td>
+                <td><span class="tag tag-gray">${esc(l.channel)}</span></td>
+                <td>${esc(l.platform)}</td>
+                <td>${esc(l.clientName)}</td>
+                <td class="mono" style="font-size:12.5px;">${esc(l.ip)}</td>
+                <td style="color:var(--sub);">${esc(l.message)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+}
+
+// ============================================================================
+// 旧版对比视图（还原现网 PortalProfilePage.tsx）
+// ============================================================================
+function renderLegacyView() {
+  const { user, staff } = cur();
+  return `
+    <div class="legacy-wrap">
+      <div class="legacy-banner">
+        <div><strong>旧版个人资料页（现网 PortalProfilePage.tsx）：</strong>进入即裸露输入框与重置按钮、暴露权限上下文（主体标识/租户），缺少银行卡、证件及登录日志。</div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="toggleLegacyMode()">切回重构新版 (V)</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <h2 style="margin:0;font-size:21px;font-weight:600;">个人资料</h2>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn">重置</button>
+          <button type="button" class="btn btn-primary">保存资料</button>
+        </div>
+      </div>
+      <div class="legacy-grid">
+        <div class="card" style="padding:24px;text-align:center;">
+          <div style="width:96px;height:96px;margin:0 auto 14px;border-radius:50%;background:#eaf0fd;color:#315acb;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;">${esc(user.displayName.slice(0, 1))}</div>
+          <div style="font-size:18px;font-weight:600;">${esc(user.displayName)}</div>
+          <div style="font-size:13px;color:var(--sub);margin:4px 0 14px;">${esc(user.username)}</div>
+          <button type="button" class="btn btn-sm">更换头像</button>
+          <div style="font-size:12px;color:var(--muted);margin-top:8px;">PNG、JPEG 或 GIF，最大 2 MB</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div class="card">
+            <div class="card-head"><h3 class="card-title">基本信息</h3></div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="field"><label class="field-label"><span>显示名称</span></label><input class="input" value="${esc(user.displayName)}"></div>
+                <div class="field"><label class="field-label"><span>性别</span></label><input class="input" value="${genderText(user.gender)}"></div>
+                <div class="field"><label class="field-label"><span>手机号</span></label><input class="input" value="${esc(user.mobile)}"></div>
+                <div class="field"><label class="field-label"><span>邮箱</span></label><input class="input" value="${esc(user.email)}"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3 class="card-title">账号信息（旧版冗余暴露）</h3></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;">
+              <div><span style="color:var(--sub);display:inline-block;width:110px;">登录账号：</span><span class="mono">${esc(user.username)}</span></div>
+              <div><span style="color:var(--sub);display:inline-block;width:110px;">主体标识：</span><span class="mono">sub:stellar:usr-1001</span></div>
+              <div><span style="color:var(--sub);display:inline-block;width:110px;">当前租户：</span><span>${staff ? 'control' : '—'}</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 事件绑定
+// ============================================================================
+function enterEditMode() {
+  initBasicDraft();
+  STATE.editing = true;
+  render();
+}
+
+function cancelEditMode() {
+  STATE.editing = false;
+  STATE.basicDraft = null;
+  render();
+}
+
+function saveBasicEdit() {
+  const d = STATE.basicDraft;
+  if (!d.displayName.trim()) return showToast('请输入显示名称', true);
+  if (!d.realName.trim()) return showToast('请输入真实姓名', true);
+  if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) return showToast('请输入有效邮箱', true);
+  const { user, staff } = cur();
+  user.displayName = d.displayName.trim();
+  user.realName = d.realName.trim();
+  user.gender = d.gender;
+  user.ethnicity = d.ethnicity.trim();
+  user.mobile = d.mobile.trim();
+  user.email = d.email.trim();
+  user.avatarUrl = d.avatarUrl;
+  if (staff) staff.bio = d.bio.trim();
+  STATE.editing = false;
+  STATE.basicDraft = null;
+  render();
+  showToast('保存成功');
+}
+
+function wireActiveSection() {
+  document.getElementById('btn-enter-edit')?.addEventListener('click', enterEditMode);
+  document.getElementById('btn-cancel-edit')?.addEventListener('click', cancelEditMode);
+  document.getElementById('btn-cancel-edit-bottom')?.addEventListener('click', cancelEditMode);
+  document.getElementById('btn-save-basic')?.addEventListener('click', saveBasicEdit);
+  document.getElementById('btn-save-basic-bottom')?.addEventListener('click', saveBasicEdit);
+  document.getElementById('btn-finish-edit')?.addEventListener('click', () => {
+    STATE.editing = false;
+    STATE.basicDraft = null;
+    render();
+    showToast('已退出编辑模式');
+  });
+
+  document.getElementById('avatar-file-input')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/gif'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      showToast('请选择 2 MB 以内的 PNG、JPEG 或 GIF 图片', true);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (STATE.section === 'basic' && STATE.basicDraft) {
+        STATE.basicDraft.avatarUrl = reader.result;
+      } else {
+        cur().user.avatarUrl = reader.result;
+      }
+      render();
+      showToast(STATE.section === 'basic' ? '头像已选择，点击保存生效' : '头像已更新');
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('resume-file-input')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !cur().staff) return;
+    const kb = Math.max(1, Math.round(file.size / 1024));
+    cur().staff.resumes.push({ name: file.name, size: kb > 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB` });
+    render();
+    showToast(`已上传：${file.name}`);
+  });
+
+  if (STATE.editing && STATE.section === 'basic' && STATE.basicDraft) {
+    const map = [
+      ['f-displayName', 'displayName'],
+      ['f-realName', 'realName'],
+      ['f-gender', 'gender'],
+      ['f-ethnicity', 'ethnicity'],
+      ['f-mobile', 'mobile'],
+      ['f-email', 'email'],
+      ['f-bio', 'bio']
+    ];
+    map.forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+        STATE.basicDraft[key] = el.value;
+      });
+    });
+  }
+
+  if (STATE.section === 'loginLogs') {
+    document.getElementById('log-f-result')?.addEventListener('change', (e) => {
+      STATE.logFilter.result = e.target.value;
+      render();
+    });
+    document.getElementById('log-f-keyword')?.addEventListener('input', (e) => {
+      STATE.logFilter.keyword = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const input = document.getElementById('log-f-keyword');
+      if (input) { input.focus(); input.setSelectionRange(pos, pos); }
+    });
+  }
+}
+
+// ============================================================================
+// 弹窗与业务操作（直改直生效）
+// ============================================================================
+let modalCleanup = null;
+function openModal({ title, bodyHtml, okText = '保存', onOk, dangerOk = false }) {
+  const mask = document.getElementById('modal-mask');
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('modal-foot').innerHTML = `
+    <button type="button" class="btn" id="modal-cancel">取消</button>
+    <button type="button" class="btn ${dangerOk ? '' : 'btn-primary'}" style="${dangerOk ? 'background:#cf2d3a;border-color:#cf2d3a;color:#fff;' : ''}" id="modal-ok">${esc(okText)}</button>
+  `;
+  mask.hidden = false;
+  const close = () => { mask.hidden = true; modalCleanup = null; };
+  modalCleanup = close;
+  document.getElementById('modal-close').onclick = close;
+  document.getElementById('modal-cancel').onclick = close;
+  document.getElementById('modal-ok').onclick = () => {
+    if (onOk && onOk() === false) return;
+    close();
+  };
+}
+
+function setSection(sec) {
+  STATE.section = sec;
+  if (sec === 'loginLogs') {
+    STATE.editing = false;
+    STATE.basicDraft = null;
+  } else if (STATE.editing && sec === 'basic') {
+    initBasicDraft();
+  }
+  render();
+  document.getElementById('workspace-root').scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleLegacyMode() {
+  STATE.legacyMode = !STATE.legacyMode;
+  render();
+}
+
+function switchDemoPersona() {
+  STATE.personaKey = STATE.personaKey === 'tob' ? 'toc' : 'tob';
+  STATE.editing = false;
+  STATE.basicDraft = null;
+  STATE.revealed.clear();
+  STATE.logFilter = { result: '', keyword: '' };
+  render();
+  showToast(`已切换：${cur().label}`);
+}
+
+function removeAvatar() {
+  if (STATE.section === 'basic' && STATE.basicDraft) {
+    STATE.basicDraft.avatarUrl = '';
+  } else {
+    cur().user.avatarUrl = '';
+  }
+  render();
+  showToast(STATE.section === 'basic' ? '已移除头像，点击保存生效' : '已移除头像');
+}
+
+// --- 银行卡 CRUD ---
+function openBankCardModal(cardId) {
+  const { user } = cur();
+  const editing = cardId ? user.bankCards.find(c => c.id === cardId) : null;
+  openModal({
+    title: editing ? '编辑银行卡' : '新增银行卡',
+    bodyHtml: `
+      <div class="form-grid">
+        <div class="field span-2">
+          <label class="field-label"><span>开户行<span class="req">*</span></span></label>
+          <input class="input" id="m-bankName" value="${esc(editing?.bankName || '')}" placeholder="如：招商银行上海张江支行">
+        </div>
+        <div class="field span-2">
+          <label class="field-label"><span>银行卡号<span class="req">*</span></span></label>
+          <input class="input mono" id="m-cardNo" value="${esc(editing?.cardNo || '')}" placeholder="请输入银行卡号">
+        </div>
+        <div class="field">
+          <label class="field-label"><span>持卡人</span></label>
+          <input class="input" id="m-holder" value="${esc(editing?.accountHolder || user.realName)}">
+        </div>
+        <div class="field">
+          <label class="field-label"><span>用途</span></label>
+          <select class="select" id="m-usage">
+            ${['工资卡', '报销卡', '常用收款卡', '外币卡', '其他'].map(u => `<option value="${u}" ${(editing?.usage || '常用收款卡') === u ? 'selected' : ''}>${u}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label"><span>币种</span></label>
+          <select class="select" id="m-currency">
+            ${['CNY', 'USD', 'SGD', 'HKD', 'EUR'].map(c => `<option value="${c}" ${(editing?.currency || 'CNY') === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label"><span>卡面附件名（可选）</span></label>
+          <input class="input" id="m-attName" value="${esc(editing?.attachments?.[0]?.name || '')}" placeholder="如：招行卡正面.jpg">
+        </div>
+        <div class="field span-2">
+          <label class="field-label"><span>备注</span></label>
+          <input class="input" id="m-note" value="${esc(editing?.note || '')}" placeholder="如：工资卡 / 报销卡说明">
+        </div>
+      </div>
+    `,
+    onOk: () => {
+      const bankName = document.getElementById('m-bankName').value.trim();
+      const cardNo = document.getElementById('m-cardNo').value.replace(/\s+/g, '');
+      const accountHolder = document.getElementById('m-holder').value.trim() || user.realName;
+      const usage = document.getElementById('m-usage').value;
+      const currency = document.getElementById('m-currency').value;
+      const note = document.getElementById('m-note').value.trim();
+      const attName = document.getElementById('m-attName').value.trim();
+      if (!bankName || !cardNo) { showToast('请填写开户行与银行卡号', true); return false; }
+      const attachments = attName ? [{ name: attName, size: '380 KB' }] : [];
+      if (editing) {
+        Object.assign(editing, { bankName, cardNo, accountHolder, usage, currency, note, attachments });
+        showToast('银行卡已更新');
+      } else {
+        user.bankCards.push({ id: `card-${Date.now()}`, bankName, cardNo, accountHolder, usage, currency, note, attachments });
+        showToast('银行卡已添加');
+      }
+      render();
+    }
+  });
+}
+
+function deleteBankCard(cardId) {
+  const { user } = cur();
+  const c = user.bankCards.find(x => x.id === cardId);
+  if (!c) return;
+  openModal({
+    title: '删除银行卡',
+    okText: '确认删除',
+    dangerOk: true,
+    bodyHtml: `<p style="margin:0;color:var(--ink-2);">确定删除 <strong>${esc(c.bankName)}</strong>（<span class="mono">${esc(maskCard(c.cardNo))}</span>）吗？</p>`,
+    onOk: () => {
+      user.bankCards = user.bankCards.filter(x => x.id !== cardId);
+      render();
+      showToast('已删除银行卡');
+    }
+  });
+}
+
+function addMockCardAttachment(cardId) {
+  const c = cur().user.bankCards.find(x => x.id === cardId);
+  if (!c) return;
+  c.attachments.push({ name: `${c.bankName.slice(0, 4)}卡面.jpg`, size: '360 KB' });
+  render();
+  showToast('已上传银行卡附件');
+}
+
+function removeCardAttachment(cardId, idx) {
+  const c = cur().user.bankCards.find(x => x.id === cardId);
+  if (!c) return;
+  c.attachments.splice(idx, 1);
+  render();
+  showToast('已移除附件');
+}
+
+// --- 国家证件组 CRUD（枚举证件类型） ---
+function openIdentityDocModal(docId) {
+  const { user } = cur();
+  const editing = docId ? user.identityDocs.find(x => x.id === docId) : null;
+  openModal({
+    title: editing ? `编辑证件 · ${editing.country}` : '添加国家证件组',
+    bodyHtml: `
+      <div class="form-grid">
+        <div class="field"><label class="field-label"><span>国家 / 签发地<span class="req">*</span></span></label><input class="input" id="m-doc-country" value="${esc(editing?.country || '')}" placeholder="如：中国 (CN) / 新加坡 (SG)"></div>
+        <div class="field"><label class="field-label"><span>证件类型<span class="req">*</span></span></label>
+          <select class="select" id="m-doc-type">
+            ${DOC_STATUS_ENUM.map(opt => `<option value="${opt.value}" ${(editing?.docType || 'CITIZENSHIP') === opt.value ? 'selected' : ''}>${esc(opt.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label class="field-label"><span>身份证 / 国民号</span></label><input class="input mono" id="m-doc-id" value="${esc(editing?.idCardNo || '')}"></div>
+        <div class="field"><label class="field-label"><span>护照号</span></label><input class="input mono" id="m-doc-pp" value="${esc(editing?.passportNo || '')}"></div>
+        <div class="field"><label class="field-label"><span>驾照号及车型</span></label><input class="input mono" id="m-doc-dl" value="${esc(editing?.driverLicenseNo || '')}" placeholder="如 3101... (C1)"></div>
+        <div class="field span-2">
+          <label class="field-label"><span>证件有效期（时间区间）</span><span class="hint">截止日期留空表示长期有效</span></label>
+          <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;">
+            <input class="input" type="date" id="m-doc-from" value="${esc(editing?.validFrom || '')}">
+            <span style="color:var(--muted);font-size:13px;">至</span>
+            <input class="input" type="date" id="m-doc-exp" value="${esc(editing?.validUntil || '')}">
+          </div>
+        </div>
+        <div class="field span-2"><label class="field-label"><span>备注</span></label><input class="input" id="m-doc-note" value="${esc(editing?.note || '')}" placeholder="签发机关或补充说明"></div>
+      </div>
+    `,
+    onOk: () => {
+      const country = document.getElementById('m-doc-country').value.trim();
+      const docType = document.getElementById('m-doc-type').value;
+      const validFrom = document.getElementById('m-doc-from').value;
+      const validUntil = document.getElementById('m-doc-exp').value;
+      if (!country) { showToast('请输入国家 / 签发地', true); return false; }
+      if (validFrom && validUntil && validFrom > validUntil) { showToast('证件有效期的起始日期不能晚于截止日期', true); return false; }
+      const payload = {
+        country,
+        docType,
+        idCardNo: document.getElementById('m-doc-id').value.trim(),
+        passportNo: document.getElementById('m-doc-pp').value.trim(),
+        driverLicenseNo: document.getElementById('m-doc-dl').value.trim(),
+        validFrom,
+        validUntil,
+        note: document.getElementById('m-doc-note').value.trim()
+      };
+      if (editing) {
+        Object.assign(editing, payload);
+        showToast('证件信息已更新');
+      } else {
+        user.identityDocs.push({ id: `doc-${Date.now()}`, ...payload, attachments: [] });
+        showToast('已添加国家证件组');
+      }
+      render();
+    }
+  });
+}
+
+function deleteIdentityDoc(docId) {
+  const { user } = cur();
+  const doc = user.identityDocs.find(x => x.id === docId);
+  if (!doc) return;
+  openModal({
+    title: '删除国家证件组',
+    okText: '确认删除',
+    dangerOk: true,
+    bodyHtml: `<p style="margin:0;">确定删除「<strong>${esc(doc.country)}</strong>」的证件记录吗？</p>`,
+    onOk: () => {
+      user.identityDocs = user.identityDocs.filter(x => x.id !== docId);
+      render();
+      showToast('已删除证件组');
+    }
+  });
+}
+
+function addMockDocAttachment(docId) {
+  const doc = cur().user.identityDocs.find(x => x.id === docId);
+  if (!doc) return;
+  const name = `${doc.country.split(' ')[0]}证件扫描件_${doc.attachments.length + 1}.jpg`;
+  doc.attachments.push({ name, size: '480 KB' });
+  render();
+  showToast(`已上传：${name}`);
+}
+
+function removeDocAttachment(docId, idx) {
+  const doc = cur().user.identityDocs.find(x => x.id === docId);
+  if (!doc) return;
+  doc.attachments.splice(idx, 1);
+  render();
+  showToast('已移除附件');
+}
+
+// --- 履历 CRUD ---
+function openWorkExpModal(id) {
+  const { staff } = cur();
+  if (!staff) return;
+  const editing = id ? staff.workExperiences.find(x => x.id === id) : null;
+  openModal({
+    title: editing ? '编辑工作经历' : '新增工作经历',
+    bodyHtml: `
+      <div class="form-grid">
+        <div class="field"><label class="field-label"><span>公司名称<span class="req">*</span></span></label><input class="input" id="m-w-co" value="${esc(editing?.company || '')}"></div>
+        <div class="field"><label class="field-label"><span>职位<span class="req">*</span></span></label><input class="input" id="m-w-title" value="${esc(editing?.title || '')}"></div>
+        <div class="field"><label class="field-label"><span>开始年月</span></label><input class="input" id="m-w-start" value="${esc(editing?.startDate || '')}" placeholder="如 2022-03"></div>
+        <div class="field"><label class="field-label"><span>结束年月</span></label><input class="input" id="m-w-end" value="${esc(editing?.endDate || '')}" placeholder="如 2024-06 或 至今"></div>
+        <div class="field span-2"><label class="field-label"><span>备注 / 职责说明</span></label><textarea class="textarea" id="m-w-note">${esc(editing?.note || '')}</textarea></div>
+      </div>
+    `,
+    onOk: () => {
+      const company = document.getElementById('m-w-co').value.trim();
+      const title = document.getElementById('m-w-title').value.trim();
+      if (!company || !title) { showToast('请填写公司名称与职位', true); return false; }
+      const payload = {
+        company, title,
+        startDate: document.getElementById('m-w-start').value.trim(),
+        endDate: document.getElementById('m-w-end').value.trim() || '至今',
+        note: document.getElementById('m-w-note').value.trim()
+      };
+      if (editing) Object.assign(editing, payload);
+      else staff.workExperiences.unshift({ id: `w-${Date.now()}`, ...payload, attachments: [] });
+      render();
+      showToast('工作经历已保存');
+    }
+  });
+}
+
+function deleteWorkExp(id) {
+  cur().staff.workExperiences = cur().staff.workExperiences.filter(x => x.id !== id);
+  render();
+  showToast('已删除工作经历');
+}
+
+function openEduExpModal(id) {
+  const { staff } = cur();
+  if (!staff) return;
+  const editing = id ? staff.educationExperiences.find(x => x.id === id) : null;
+  openModal({
+    title: editing ? '编辑教育经历' : '新增教育经历',
+    bodyHtml: `
+      <div class="form-grid">
+        <div class="field"><label class="field-label"><span>院校名称<span class="req">*</span></span></label><input class="input" id="m-e-school" value="${esc(editing?.school || '')}"></div>
+        <div class="field"><label class="field-label"><span>专业<span class="req">*</span></span></label><input class="input" id="m-e-major" value="${esc(editing?.major || '')}"></div>
+        <div class="field"><label class="field-label"><span>学历</span></label>
+          <select class="select" id="m-e-degree">
+            ${['本科', '硕士', '博士', '专科', '其他'].map(d => `<option value="${d}" ${(editing?.degree || '本科') === d ? 'selected' : ''}>${d}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label class="field-label"><span>起止年月</span></label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input class="input" id="m-e-start" value="${esc(editing?.startDate || '')}" placeholder="2015-09">
+            <input class="input" id="m-e-end" value="${esc(editing?.endDate || '')}" placeholder="2019-06">
+          </div>
+        </div>
+        <div class="field span-2"><label class="field-label"><span>备注</span></label><input class="input" id="m-e-note" value="${esc(editing?.note || '')}"></div>
+      </div>
+    `,
+    onOk: () => {
+      const school = document.getElementById('m-e-school').value.trim();
+      const major = document.getElementById('m-e-major').value.trim();
+      if (!school || !major) { showToast('请填写院校与专业', true); return false; }
+      const payload = {
+        school, major,
+        degree: document.getElementById('m-e-degree').value,
+        startDate: document.getElementById('m-e-start').value.trim(),
+        endDate: document.getElementById('m-e-end').value.trim(),
+        note: document.getElementById('m-e-note').value.trim()
+      };
+      if (editing) Object.assign(editing, payload);
+      else staff.educationExperiences.unshift({ id: `e-${Date.now()}`, ...payload, attachments: [] });
+      render();
+      showToast('教育经历已保存');
+    }
+  });
+}
+
+function deleteEduExp(id) {
+  cur().staff.educationExperiences = cur().staff.educationExperiences.filter(x => x.id !== id);
+  render();
+  showToast('已删除教育经历');
+}
+
+function triggerResumeUpload() { document.getElementById('resume-file-input')?.click(); }
+function removeResume(idx) {
+  cur().staff.resumes.splice(idx, 1);
+  render();
+  showToast('已移除简历附件');
+}
+
+// ============================================================================
+// 全局交互与快捷键
+// ============================================================================
+const btnUserMenu = document.getElementById('btn-user-menu');
+const userDropdown = document.getElementById('user-dropdown');
+function closeUserMenu() { userDropdown.hidden = true; btnUserMenu.setAttribute('aria-expanded', 'false'); }
+btnUserMenu.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const next = userDropdown.hidden;
+  userDropdown.hidden = !next;
+  btnUserMenu.setAttribute('aria-expanded', String(next));
+});
+document.addEventListener('click', (e) => {
+  if (!userDropdown.hidden && !userDropdown.contains(e.target) && e.target !== btnUserMenu) closeUserMenu();
+});
+document.getElementById('modal-mask').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget && modalCleanup) modalCleanup();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && modalCleanup) { modalCleanup(); return; }
+  if (e.defaultPrevented || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.target?.closest?.('input,textarea,select,[contenteditable]')) return;
+  if (e.key.toLowerCase() === 'v') toggleLegacyMode();
+});
+
+render();
+</script>
+</body>
+</html>
